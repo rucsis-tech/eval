@@ -105,7 +105,7 @@ class Member extends Model {
         // Email設定の確認
         if (empty($Member->email)) {
             $Auth = self::table('user_auth')->where('uid', $uid)->orderBy('updated_at', 'DESC')->first();
-            $Member->save(['email' => $Auth->email]);;
+            if ($Auth) $Member->save(['email' => $Auth->email]);;
         }
 
         // ランク名設定
