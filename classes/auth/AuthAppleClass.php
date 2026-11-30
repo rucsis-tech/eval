@@ -12,7 +12,7 @@ class AuthAppleClass extends AuthClass {
      * @throws \Exception
      */
     static
-    public function getLoginURL($redirect_url, $state): string {
+    public function getLoginURL($redirect_url, $state=''): string {
         $query = array(
             'client_id' => config('GOOGLE_CLIENT_ID'),
             'redirect_uri' => $redirect_url,

@@ -27,20 +27,20 @@
             <a class="d-item" href="/pages/ambassadors">アンバサダー<span class="chev">›</span></a>
             <a class="d-item" href="/enquete/enquete_top">アンケート<span class="em">🎁ptがもらえる</span><span class="chev">›</span></a>
         </nav>
-        <nav class="d-sec" id="d-acc-guest"{if $member_type|default:'guest' != 'guest'} hidden{/if}>
-            <p class="d-sec-t">アカウント</p>
+        <nav class="d-sec" id="d-acc-guest"{if $member_type != 'guest'} hidden{/if}>
+            <p class="d-sec-t">アカウント {$member_type}</p>
             <a class="d-btn primary" href="/auth/entry">無料会員登録（30秒で完了） ▶</a>
             <a class="d-btn ghost" href="/auth/login">ログイン</a>
         </nav>
-        <nav class="d-sec" id="d-acc-free"{if $member_type|default:'guest' != 'free'} hidden{/if}>
-            <p class="d-sec-t">アカウント</p>
+        <nav class="d-sec" id="d-acc-free"{if $member_type != 'free'} hidden{/if}>
+            <p class="d-sec-t">アカウント {$member_type}</p>
             <a class="d-item" href="/mypage/mypage">マイページ<span class="chev">›</span></a>
             <a class="d-item" href="/mypage/mypage">購入履歴<span class="chev">›</span></a>
             <a class="d-btn primary" href="/settle/settle_subsc">サブスクに申し込む（初月無料） ▶</a>
             <a class="d-item d-logout" href="/">ログアウト</a>
         </nav>
-        <nav class="d-sec" id="d-acc-subsc"{if $member_type|default:'guest' != 'subsc'} hidden{/if}>
-            <p class="d-sec-t">アカウント</p>
+        <nav class="d-sec" id="d-acc-subsc"{if $member_type != 'subsc'} hidden{/if}>
+            <p class="d-sec-t">アカウント {$member_type}</p>
             <a class="d-item" href="/mypage/mypage">マイページ<span class="chev">›</span></a>
             <a class="d-item" href="/mypage/mypage">購入履歴<span class="chev">›</span></a>
             <a class="d-item" href="/mypage/mypage">サブスクのプラン確認・変更<span class="chev">›</span></a>

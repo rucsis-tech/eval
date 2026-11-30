@@ -28,7 +28,7 @@ class MyAuthClass extends DBClass {
     const TYPE_LOGIN_CODE = 'login-code';
     const TYPE_TOKEN = 'token';
     const TYPE_TOW_STEP = 'tow-step';
-    const TYPE_VERIFY = 'verify';
+    const TYPE_VERIFY_CODE = 'verify';
 
     const EXPIRES_IN = 2592000;     // トークン有効期限
     const EXPIRES_REGISTER = 86400; // 登録メール期限
@@ -168,7 +168,7 @@ class MyAuthClass extends DBClass {
         $Auth = self::create($email, $work);
         if ($password) $Auth->setPassword($password);
 
-        $work['state'] = AuthMailClass::getLoginState(0);
+        if (empty($work['state'])) $work['state'] = AuthMailClass::getLoginState(0);
         $work['code'] = self::saveTmp(self::TYPE_LOGIN_CODE, $email, []);
         $work['gid'] = $Auth->gid;
 
@@ -203,6 +203,8 @@ class MyAuthClass extends DBClass {
         unset($profile['state']);
         unset($profile['scope']);
         unset($profile['redirect_url']);
+        unset($profile['verify_code']);
+        unset($profile['retry']);
 
         $sql = "INSERT INTO `auth_base` ( `gid`,`email`,`profile`,`refresh`) VALUES ( ?, ?, ?, ? )";
         self::sql($sql, [$gid, $email, json_encode($profile), self::makeHash(20)]);
@@ -288,7 +290,7 @@ class MyAuthClass extends DBClass {
         if (empty($verify_code)) throw new Exception('no verify_code');
 
         $Tmp = self::table('auth_tmp')
-            ->where('type', MyAuthClass::TYPE_VERIFY)
+            ->where('type', MyAuthClass::TYPE_VERIFY_CODE)
             ->where('created_at', '>', date('Y-m-d H:i:s', time() - 60 * 10))
             ->where('email', $email)
             ->first();
@@ -296,7 +298,7 @@ class MyAuthClass extends DBClass {
 
         $work = $Tmp->work();
         if ($work['retry'] > 5) {
-            self::resetTmp(MyAuthClass::TYPE_VERIFY, $email);
+            self::resetTmp(MyAuthClass::TYPE_VERIFY_CODE, $email);
             throw new Exception('retry over');
         }
 
@@ -425,7 +427,7 @@ class MyAuthClass extends DBClass {
      */
     public function setPassword($password): void {
         $this->json('profile', [
-            'checked' => CryptClass::encrypt($password, $this->gid),
+            'checked' => '',// CryptClass::encrypt($password, $this->gid), // 保存しない
             'pass_hash' => password_hash($password, PASSWORD_DEFAULT),
         ]);
         // DB保存
@@ -446,6 +448,7 @@ class MyAuthClass extends DBClass {
         $profile['email'] = $this->email;
         $profile['displayName'] = $profile['nickname'] ?? '';
         $profile['pictureUrl'] = $profile['pictureUrl'] ?? '';
+        unset($profile['pass_hash']);
 
         return $profile;
     }

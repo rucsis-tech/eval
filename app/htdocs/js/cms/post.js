@@ -32,7 +32,7 @@ function postJsonError() {
 
 }
 
-function form_post(url, data) {
+function postFrom(url, data) {
     const form = document.createElement('form');
 
     form.method = 'POST';

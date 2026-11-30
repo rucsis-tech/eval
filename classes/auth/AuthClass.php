@@ -47,7 +47,7 @@ class AuthClass {
      */
 
     static
-    public function getLoginURL($redirect_url, $state): string {
+    public function getLoginURL($redirect_url, $state = ''): string {
         return "";
     }
 

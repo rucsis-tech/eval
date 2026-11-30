@@ -1,6 +1,8 @@
 <?php
 //ログイン
 
+use classes\auth\MyAuthMailClass;
+
 (function () {
 
     $Smarty = new SmartyClass();
@@ -14,15 +16,15 @@
     $home_url = $protocol . $host . "/";
     $Smarty->assign('home_url', $home_url);
 
-	//パンくず情報
-	$first_name = "";
-	$first_url = "";
-	$second_name = "";
-	$second_url = "";
-	$third_name = "";
-	$third_url = "";
-	$fourth_name = "";
-	$fourth_url = "";
+    //パンくず情報
+    $first_name = "";
+    $first_url = "";
+    $second_name = "";
+    $second_url = "";
+    $third_name = "";
+    $third_url = "";
+    $fourth_name = "";
+    $fourth_url = "";
 
     $Smarty->assign('first_name', $first_name);
     $Smarty->assign('second_name', $second_name);
@@ -38,10 +40,42 @@
         // 'close_url' => '/path',      // 任意: 閉じる／戻るの遷移先URL。未指定時は common.js で履歴戻り /
     ]);
 
+    $redirect_url = $_REQUEST['redirect_url'] ?? BASE_URL;
+    $Smarty->assign('redirect_url', $redirect_url);
+
     $title = "ログイン";
     $title_url = $home_url . "auth/login";
     $Smarty->assign('title', $title);
     $Smarty->assign('title_url', $title_url);
-    $Smarty->display("auth/login.tpl");
+
+    $Smarty->actionGET(function ($Smarty) {
+        $Smarty->display("auth/login.tpl");
+    });
+
+    $Smarty->actionPOST(function ($Smarty) {
+
+        // メールアドレス受け取り、送信
+
+        try {
+            // アドレスチェック
+            $email = $_POST["email"] ?? null;
+            $checked = MailRucsisClass::checkAddress($email);
+            if ($checked !== true) throw new Exception($checked);
+
+            // 送信
+            $MyAuthMail = new MyAuthMailClass(App::mail());
+            $response = $MyAuthMail->verifyCodeMail($email);
+
+            $Smarty->location("/auth/register?email={$email}");
+
+        } catch (Exception $e) {
+
+            $Smarty->assign('response', $response ?? []);
+            $Smarty->assign('message', $e->getMessage());
+            $Smarty->display('auth/login.tpl');
+
+        }
+
+    });
 
 })();

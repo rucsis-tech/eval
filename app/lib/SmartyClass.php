@@ -13,6 +13,7 @@ class SmartyClass extends Smarty {
     public string $method = '';
     public array $messages = [];
     public Member|null $Member = null;
+    public SubscriptionEx|null $Subscription = null;
     public bool $isLogin = false;
     private string $cookie_name = 'app_msg';
 
@@ -48,25 +49,12 @@ class SmartyClass extends Smarty {
 
             // セッションログイン処理
             SessionClass::checkWebSession();
-            if (SessionClass::$REDIRECT_URL) {
-                header("Location: " . SessionClass::$REDIRECT_URL);
-                exit();
-            }
-            if (SessionClass::$WORK) {
-                // アクセストークン等ありそうなので
-                User::logined();
-            }
 
-            // --------------------------------------------------------------------------------
-
-            // 必要あればリダイレクト
-            if (SessionClass::$REDIRECT_URL) {
-                $this->location(SessionClass::$REDIRECT_URL);
-            }
+            $User = User::logined();
 
             $this->Member = Member::getMember(User::logined()->uid);
             if ($this->Member->uid) {
-                // EMAIL確認
+                // Member - EMAIL確認
                 if (empty($this->Member->email)) {
                     $Auth = Model::table('user_auth')->where(['uid' => $this->Member->uid])->first();
                     $this->Member->save(['email' => $Auth->email ?? '']);
@@ -81,12 +69,27 @@ class SmartyClass extends Smarty {
                     // 毎回じゃなくていいので更新
                     Member::conditionAt($this->Member->uid, member::CONDITION_ACCESSED_AT);
                 }
+                // last_login 更新
+                if (\classes\SessionClass::$STATE) {
+                    self::sql("UPDATE member_condition SET ua_id=$ua_id , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID()]);
+                }
                 //サブスク
                 $this->Subscription = SubscriptionEx::currentQuery($this->Member->uid, SubscriptionEx::KIND_CENTER)->first();
                 $this->Member->subscription_id = $this->Subscription->id ?? ($this->Member->subscription_id == -1 ? -1 : 0);
             }
 
+            // 必要あればリダイレクト
+            if (SessionClass::$REDIRECT_URL) $this->location(SessionClass::$REDIRECT_URL);
+
             $this->assign("Member", $this->Member);
+            $this->assign("is_login", !empty($this->Member->uid));
+            if ($this->Member->uid) {
+                $member_type = ($this->Subscription) ? 'subsc' : 'free';
+            } else {
+                $member_type = 'guest';
+            }
+            $this->assign("member_type", $member_type);
+
 
             // UID記録
             App::setCookieUID(User::logined()->uid);

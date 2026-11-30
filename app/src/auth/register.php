@@ -1,6 +1,9 @@
 <?php
 //会員登録（コード認証）
 
+use classes\auth\AuthMailClass;
+use classes\auth\MyAuthClass;
+
 (function () {
 
     $Smarty = new SmartyClass();
@@ -14,15 +17,15 @@
     $home_url = $protocol . $host . "/";
     $Smarty->assign('home_url', $home_url);
 
-	//パンくず情報
-	$first_name = "";
-	$first_url = "";
-	$second_name = "";
-	$second_url = "";
-	$third_name = "";
-	$third_url = "";
-	$fourth_name = "";
-	$fourth_url = "";
+    //パンくず情報
+    $first_name = "";
+    $first_url = "";
+    $second_name = "";
+    $second_url = "";
+    $third_name = "";
+    $third_url = "";
+    $fourth_name = "";
+    $fourth_url = "";
 
     $Smarty->assign('first_name', $first_name);
     $Smarty->assign('second_name', $second_name);
@@ -34,7 +37,7 @@
     $Smarty->assign('fourth_url', $fourth_url);
 
     // コード送信先メール（未指定時はモック表示用）
-    $email = isset($_GET['email']) ? trim((string) $_GET['email']) : '';
+    $email = isset($_GET['email']) ? trim((string)$_GET['email']) : '';
     if ($email === '') {
         $email = 'mail@example.com';
     }
@@ -50,6 +53,67 @@
     $Smarty->assign('title', $title);
     $Smarty->assign('title_url', $title_url);
 
-    $Smarty->display("auth/register.tpl");  // ※テンプレ確認用に追加。実装後はこの行とregister.tplを削除する
+
+    $Smarty->actionGET(function ($Smarty) {
+        $Smarty->display("auth/register.tpl");
+    });
+
+
+    // -----------------------------------------------------------------------------------------------------
+    //　認証コード確認実施
+    // -----------------------------------------------------------------------------------------------------
+
+    $Smarty->actionPOST(function ($Smarty) {
+
+        try {
+
+            $email = $_POST["email"];
+            $verify_code = $_POST["verify_code"];
+            $Tmp = MyAuthClass::table('auth_tmp')
+                ->where('email', $email)
+                ->where('type', 'IN', [MyAuthClass::TYPE_ENTRY, MyAuthClass::TYPE_VERIFY_CODE])
+                ->where('created_at', '>', Model::date(-86400 * 3))
+                ->first();
+
+            if (empty($Tmp)) throw new AppException('認証コード登録がありません');
+
+            $entry_code = $Tmp->work('verify_code');
+            if ($verify_code != $entry_code) throw new AppException('認証コードが違います');
+
+            $redirect_url = BASE_URL;
+
+            if ($Tmp->type == MyAuthClass::TYPE_ENTRY) {
+                // 新規登録
+                $redirect_url = "/auth/finish";
+                Model::begin();
+                $work = MyAuthClass::register($email, $Tmp->hash, $email);
+                Model::commit();
+                $state = $work['state'] ?? '';
+                $code = $work['code'] ?? '';
+
+            } else {
+                // 既存ログイン MyAuthClass::TYPE_VERIFY_CODE
+                $Exists = MyAuthClass::first('email', $email);
+                if (empty($Exists)) throw new AppException('未登録メールアドレスです');
+
+                $work = $Tmp->work();
+                $code = MyAuthClass::saveTmp(MyAuthClass::TYPE_LOGIN_CODE, $email, []);
+                $state = $work['state'] ?? AuthMailClass::getLoginState();
+
+            }
+
+            if (isset($work['redirect_url'])) {
+                $redirect_url = empty($work['redirect_url']) ? BASE_URL : $work['redirect_url'];
+            }
+
+            $Smarty->location($redirect_url . "?code=$code&state=$state");
+
+        } catch (AppException $e) {
+
+            $Smarty->assign('error', $e->getMessage());
+            $Smarty->display("auth/register.tpl");
+
+        }
+    });
 
 })();

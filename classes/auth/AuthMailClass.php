@@ -18,7 +18,9 @@ class AuthMailClass extends AuthClass {
      * @throws Exception
      */
     static
-    public function getLoginURL($redirect_url, $state): string {
+    public function getLoginURL($redirect_url, $state = ''): string {
+
+        if (empty($state)) $state = self::getLoginState();
         $query = array(
             'client_id' => config('APP_NAME'),
             'redirect_uri' => $redirect_url,

@@ -13,7 +13,7 @@ class SessionClass extends DBClass {
     static string $GUID = '';
     static string $PROVIDER = '';
     static string $STATE = '';
-    static string $WORK = '';
+    static array $WORK = [];
 
 
     static string $EMAIL = '';
@@ -159,6 +159,7 @@ class SessionClass extends DBClass {
         }
 
         $session = $res[0];
+        $session['work'] = json_decode($session['work'] , true);
         if (strtotime($session['created_at']) < time() - 86400 * 10) {
             // 限界日時更新のため created_at を書き換え
             self::sql("UPDATE `sessions` SET created_at = ? WHERE `token` = ? ", [self::date(), $token]);
@@ -203,8 +204,9 @@ class SessionClass extends DBClass {
         }
 
         $session = array(
-            "guid" => $profile['guid'],
-            "provider" => $API::$provider,
+            'guid' => $profile['guid'],
+            'provider' => $API::$provider,
+            'work' => $profile,
         );
 
         self::$EMAIL = $profile['email'] ?? '';
@@ -254,16 +256,16 @@ class SessionClass extends DBClass {
 
         $session['token'] = hash('sha256', $session['guid'] . microtime());
         $session['provider'] = $session['provider'] ?? '';
-        $work = null;
-        if (self::$ACCESS_TOKEN) {
-            $work = json_encode(['access_token' => self::$ACCESS_TOKEN, 'refresh_token' => self::$REFRESH_TOKEN]);
-        }
+        $work = empty($session['work']) ? [] : $session['work'];
+        if (self::$ACCESS_TOKEN) $work['access_token'] = self::$ACCESS_TOKEN;
+        if (self::$REFRESH_TOKEN) $work['refresh_token'] = self::$REFRESH_TOKEN;
+        $session['work'] = $work;
 
         $values = [
             $session['token'],
             $session['guid'],
             $session['provider'],
-            $work,
+            json_encode($work, JSON_UNESCAPED_UNICODE),
         ];
 
         self::begin();
@@ -294,7 +296,7 @@ class SessionClass extends DBClass {
         self::$GUID = $session['guid'] ?? '';
         self::$STATE = $session['state'] ?? '';
         self::$PROVIDER = $session['provider'] ?? '';
-        self::$WORK = $session['work'] ?? '';
+        self::$WORK = $session['work'] ?? [];
     }
 
 

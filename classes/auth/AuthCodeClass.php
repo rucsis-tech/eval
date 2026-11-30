@@ -10,16 +10,16 @@ class AuthCodeClass extends AuthClass {
     public static string $provider = 'CODE';
 
     /**
-     * @param $redirect_url_url
+     * @param $redirect_url
      * @param $uid
      * @param $seed
      * @return string
      * @throws Exception
      */
     static
-    public function getLoginURL($redirect_url_url, $uid, $seed = null): string {
+    public function getLoginURL($redirect_url, $uid, $seed = null): string {
 
-        if (empty($redirect_url_url)) $redirect_url_url = BASE_URL;
+        if (empty($redirect_url)) $redirect_url = BASE_URL;
 
         $UserAuth = DBClass::table('user_auth')
             ->where('uid', $uid)
@@ -36,7 +36,7 @@ class AuthCodeClass extends AuthClass {
             'state' => self::getLoginState($uid, $seed),
             'code' => $code,
         );
-        return $redirect_url_url . '?' . http_build_query($query);
+        return $redirect_url . '?' . http_build_query($query);
     }
 
 

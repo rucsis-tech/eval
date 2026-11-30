@@ -17,7 +17,9 @@ class AuthLineClass extends AuthClass {
      */
 
     static
-    public function getLoginURL($redirect_url, $state): string {
+    public function getLoginURL($redirect_url, $state = ''): string {
+
+        if (empty($state)) $state = self::getLoginState();
 
         $url = "https://access.line.me/oauth2/v2.1/authorize?response_type=code"
             . "&client_id=" . config('CLIENT_ID_LINE')

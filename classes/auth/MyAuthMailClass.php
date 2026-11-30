@@ -5,6 +5,7 @@ namespace classes\auth;
 use classes\CryptClass;
 use classes\MailClass;
 use Exception;
+use Random\RandomException;
 
 class MyAuthMailClass extends MyAuthClass {
 
@@ -29,19 +30,16 @@ class MyAuthMailClass extends MyAuthClass {
      * 仮登録を行いメール送信
      * @param $email
      * @param $password
-     * @param $work
+     * @param array $work
      * @return bool|array
      * @throws \Exception
      */
-    public function entryMail($email, $password, $work): bool|array {
+    public function entryMail($email, $password, array $work = []): bool|array {
         if (empty($email)) throw new Exception("メールアドレスがありません", 1);
         if (empty($password)) throw new Exception("パスワードがありません", 1);
 
         if (self::first('email', $email)) {
-            // 登録済み
-            // throw new Exception(" Already Mail " . $params['mail']);
-
-            // 登録済み送信
+            // 登録済み // 登録済み送信
             $work['to'] = $email;
             $work['res'] = $this->Mail->sendMail('auth/EntryAlready', $work);
             $work['send'] = 'alreadyEntryMailBody';
@@ -50,14 +48,51 @@ class MyAuthMailClass extends MyAuthClass {
             // TMP仮登録
 
             $work['pass_hash'] = password_hash($password, PASSWORD_DEFAULT);
-            $work['checked'] = CryptClass::encrypt($password, $email);
+            $work['checked'] = ''; //CryptClass::encrypt($password, $email);
             $hash = self::saveTmp(MyAuthMailClass::TYPE_ENTRY, $email, $work);
 
             // ------------------------------
             // 仮登録メール送信
             $work['to'] = $email;
             $work['url'] = BASE_URL . "auth/register?hash=$hash&email=" . rawurlencode($email);
-            $work['res'] = $this->Mail->sendMail('auth/Entry', $work);
+            $work['res'] = $this->Mail->sendMail('auth/EntryCode', $work);
+
+        }
+
+        return $work;
+
+    }
+
+    /**
+     * 仮登録を行うエントリーコード入りメール送信
+     * @param $email
+     * @param array $work
+     * @return bool|array
+     * @throws \Exception
+     */
+    public function entryVerifyCodeMail($email, array $work = []): bool|array {
+
+        if (self::first('email', $email)) {
+            // 登録済み // 登録済み送信
+            $work['to'] = $email;
+            $work['res'] = $this->Mail->sendMail('auth/EntryAlready', $work);
+            $work['send'] = 'alreadyEntryMailBody';
+        } else {
+
+            $verify_code = random_int(100000, 999999);
+
+            // ------------------------------
+            // TMP仮登録
+            $work['pass_hash'] = password_hash($email, PASSWORD_DEFAULT);
+            $work['verify_code'] = $verify_code;
+            $work['retry'] = 0;
+            $hash = self::saveTmp(MyAuthMailClass::TYPE_ENTRY, $email, $work);
+
+            // ------------------------------
+            // 仮登録メール送信
+            $work['to'] = $email;
+            $work['url'] = BASE_URL;
+            $work['res'] = $this->Mail->sendMail('auth/EntryVerifyCode', $work);
 
         }
 
@@ -140,18 +175,24 @@ class MyAuthMailClass extends MyAuthClass {
     /**
      * メール送信用の6桁の数字コードを発行
      * @param $email
-     * @return string
-     * @throws \Random\RandomException
+     * @param int $id
+     * @return array
+     * @throws RandomException
      */
-    public function verifyMail($email, $id = 0): array {
+    public function verifyCodeMail($email, $id = 0): array {
 
         // コード発行
         $verify_code = random_int(100000, 999999);
-        $this->saveTmp(MyAuthClass::TYPE_VERIFY, $email, ['verify_code' => $verify_code, 'retry' => 0]);
+        $this->saveTmp(MyAuthClass::TYPE_VERIFY_CODE, $email, ['verify_code' => $verify_code, 'retry' => 0]);
 
         if (empty($email)) throw new Exception("メールアドレスが入力されていません", 1);
         $base = self::first('email', $email);
-        $work = ['email' => $email, 'to' => $email, 'verify_code' => $verify_code, 'state' => (AuthMailClass::getLoginState($id))];
+        $work = [
+            'email' => $email,
+            'to' => $email,
+            'verify_code' => $verify_code,
+            'state' => (AuthMailClass::getLoginState($id))
+        ];
         if (empty($base)) {
             // メールアドレスが存在しない場合、存在しないメール送信
             $work['res'] = $this->Mail->sendMail('auth/VerifyNone', $work);

@@ -59,8 +59,6 @@ class User extends Model {
     static
     public function create($guid, $provider, $email = ''): User {
 
-
-
         // 新規 user_master レコード
         for ($i = 0; $i < 100; $i++) {
             $uid = self::makeCode();
@@ -85,6 +83,21 @@ class User extends Model {
 
     }
 
+    /**
+     * ゲストユーザー情報
+     * @return self
+     */
+    static
+    public function createGuest(): self {
+        // ゲストユーザー
+        $User = new User();
+        $User->uid = 0;
+        $User->name = 'GUEST';
+        $User->developer = self::DEVELOPER_NONE;
+        $User->disabled_at = null;
+        $User->auth_email = '';
+        return $User;
+    }
 
     /**
      * ログイン時ユーザー取得
@@ -93,70 +106,34 @@ class User extends Model {
      */
     static
     public function getLoginUser(): self {
-        if (self::$Current && self::$Current->uid) {
-            return self::$Current;
-        }
 
         $guid = SessionClass::$GUID;
         $provider = SessionClass::getProvider();
         $state = SessionClass::$STATE ?? '';
 
-        if (empty($provider)) {
-            // ゲストユーザー
-            $User = new User();
-            $User->uid = 0;
-            $User->name = 'GUEST';
-            $User->developer = self::DEVELOPER_NONE;
-            $User->disabled_at = null;
-            $User->auth_email = '';
-            return $User;
-        }
+        // 情報ないのでゲスト
+        if (empty($provider)) return self::createGuest();
 
+        // ----------------------------------------------------------------------------------
         // ログインユーザーを認証情報guidから取得
         $User = self::getByGUID($guid);
+        // user_auth に連携情報なし
         if (empty($User)) {
-            // --------------------------------------------------
-            // user_auth に連携なし
 
             // 他のAUTHから連携してログインしたか？
-            if ($state) {
-                $User = self::where('link_state', $state)->first();
+            if ($state) $User = self::where('link_state', $state)->first();
+            // 未登録・新規作成
+            if (empty($User)) $User = self::create($guid, $provider);
+            else
                 // 新規 user_auth レコードで連携
                 self::insert(['uid' => $User->uid, 'guid' => $guid, 'provider' => $provider, 'email' => '',], 'user_auth');
-            }
-            // 未登録・新規作成
-            if (empty($User)) {
-                $User = self::create($guid, $provider);
-            }
+
             $User = self::getByGUID($guid);
         }
 
-        // $access_token がある場合はログイン直後なのでプロファイルチェック
-        $works = SessionClass::getWorks();
-        if (!empty($works['access_token'])) {
-            $access_token = $works['access_token'] ?? '';
-            $refresh_token = $works['refresh_token'] ?? '';
-
-            $profile = $User->getProfile($provider, $access_token);
-            // todo 期限切れ・認証不可など
-            $email = $profile['email'] ?? '';
-            // メールアドレス更新
-            if ($email && $email != $User->auth_email) {
-                self::table('user_auth')->where('guid', $guid)->update(['email' => $email]);
-                $User->auth_email = $email;
-            }
-            // $access_token $refresh_token 更新
-            self::from('user_auth')->where('guid', $guid)->update([
-                'access_token' => $access_token,
-                'refresh_token' => $refresh_token,
-                'expire_at' => self::date(86400 * 30),
-            ]);
-            // セッションから削除
-            SessionClass::setWorks(NULL);
-
-            $ua_id = AppLog::class::getUAID();
-            self::sql("UPDATE member_condition SET ua_id=$ua_id , last_login_at = NOW() WHERE uid='{$User->uid}'");
-        }
+        // ----------------------------------------------------------------------------------
+        // プロファイルチェック
+        $User->updateProfile();
 
         self::$Current = $User;
         LogClass::$UNIQ = $User->uid;
@@ -168,14 +145,14 @@ class User extends Model {
      * @throws Exception
      */
     public static function getByGUID($guid): User|null {
-        return self::select(['user_master.*', 'user_auth.email AS auth_email', 'user_auth.provider'])
+        return self::select(['user_master.*', 'user_auth.email AS auth_email', 'user_auth.provider', 'guid', 'access_token'])
             ->where('user_auth.guid', $guid)
             ->join('user_auth', 'user_auth.uid=user_master.uid')
             ->first();
     }
 
     public static function getByUID($uid): User|null {
-        return self::select(['user_master.*', 'user_auth.email AS auth_email', 'user_auth.provider', 'user_auth.guid'])
+        return self::select(['user_master.*', 'user_auth.email AS auth_email', 'user_auth.provider', 'guid', 'access_token'])
             ->where('user_master.uid', $uid)
             ->join('user_auth', 'user_auth.uid=user_master.uid')
             ->first();
@@ -228,17 +205,26 @@ class User extends Model {
 
     // -----------------------------------------------------------------------------------------------------------------
 
+    private function updateProfile() {
 
-    public function profile() {
-        if ($this->provider == \classes\auth\AuthMailClass::$provider) {
-            $Auth = self::table('user_auth')
-                ->where('user_auth.uid', $this->uid)
-                ->where('user_auth.provider', $this->provider)
-                ->first();
-            return $this->getProfile($this->provider, $Auth->access_token);
-        } else {
-            return [];
+        $profile = SessionClass::$WORK;
+        // todo 期限切れ・認証不可など
+        $email = $profile['email'] ?? '';
+        // メールアドレス更新
+        if ($email && $email != $this->auth_email) {
+            self::table('user_auth')->where('guid', $this->guid)->update(['email' => $email]);
+            $this->auth_email = $email;
         }
+        // $access_token $refresh_token 更新
+        $access_token = $profile['access_token'] ?? '';
+        if ($access_token && $access_token != $this->access_token) {
+            self::from('user_auth')->where('guid', $this->guid)->update([
+                'access_token' => $access_token,
+                'refresh_token' => $profile['refresh_token'] ?? '',
+                'expire_at' => self::date(86400 * 30),
+            ]);
+        }
+
     }
 
     /**
@@ -287,17 +273,4 @@ class User extends Model {
     }
 
 
-    public function getPassword() {
-        $Auth = self::table('user_auth')
-            ->where('provider', $this->provider)
-            ->where('uid', $this->uid)
-            ->first();
-
-        $profile = $this->getProfile($this->provider ?? '', $Auth->access_token ?? '');
-
-        $password = !empty($profile['p']) ? $profile['p'] : '';
-        if (empty($password) && !empty($profile['checked'])) $password = CryptClass::decrypt($profile['checked'], $profile['userId']);
-
-        return $password;
-    }
 }

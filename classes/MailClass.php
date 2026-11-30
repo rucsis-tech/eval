@@ -246,7 +246,7 @@ class MailClass {
      * @param $email
      * @return string
      */
-    static public function checkAddress($email) {
+    static public function checkAddress($email): true|string {
 
         $email = trim($email);
 
@@ -257,33 +257,24 @@ class MailClass {
         // 使用文字チェック
 
         $messages = [];
-        $alert = '';
 
         for ($i = 0; $i < mb_strlen($email, 'UTF-8'); $i++) {
             $msg = '';
             $lt = mb_substr($email, $i, 1, 'UTF-8');
 
             if (!preg_match("/[a-zA-Z0-9_.+@\-]/", $lt))
-                $msg = "使用できない文字が含まれています";
+                $msg = "使用できない文字({$lt})が含まれています";
 
             if (mb_strwidth($lt, 'UTF-8') === 2)
-                $msg = "全角文字が含まれています";
+                $msg = "全角文字({$lt})が含まれています";
 
             if ($lt === ' ')
                 $msg = "スペースが含まれています";
 
-            if ($msg) {
-                $messages[$msg] = 1;
-                $alert .= "<span style=\"background-color:yellow;color:red;font-weight: bold;\"> {$lt} </span> ";
-            } else {
-                $alert .= $lt;
-            }
+            if ($msg) $messages[$msg] = 1;
 
         }
-        if ($messages) {
-            $msg = implode("<br>", array_keys($messages));
-            return "{$msg}<br>{$alert}";
-        }
+        if ($messages) return implode("\n", array_keys($messages));
 
         if (!str_contains($email, '@'))
             return "@ がありません";
@@ -303,10 +294,8 @@ class MailClass {
             return "最後に . があります";
 
 
-
-
         if (!preg_match("/^[a-zA-Z0-9_+\-]+(.[a-zA-Z0-9_+\-]+)*@([a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9]*\.)+[a-zA-Z]{2,}$/", $email)) {
-            return "無効な形式のメールアドレスです<br>{$alert}";
+            return "無効な形式のメールアドレスです";
         }
 
         // ドメインチェック
@@ -340,11 +329,11 @@ class MailClass {
 
             }
 
-            return "ドメイン(@{$domain})が見つかりません<br>{$msg}";
+            return "ドメイン(@{$domain})が見つかりません\n{$msg}";
         }
 
         // 有効
-        return "OK";
+        return true;
 
     }
 }
