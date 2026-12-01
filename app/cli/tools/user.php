@@ -59,7 +59,7 @@ $Console->action(function (Console $Console) {
 
     if (isset($commands['p'])) {
         echo "CHANGE PASS $email -p\n";
-        $password = $commands['p'];
+        $password = trim($commands['p']);
         $Base = MyAuthClass::first('email', $email);
         if ($Base) {
             $Base->setPassword($password);

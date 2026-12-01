@@ -209,7 +209,7 @@ class Admin extends Model {
 
         // パスワード設定
         $Auth = \classes\auth\MyAuthClass::first('email', $email);
-        $Auth->setPassword($email);
+        $Auth->setPassword($password);
 
         // 新規 admin_condition
         $AdminCondition = self::first('uid', $User->uid);
