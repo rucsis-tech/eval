@@ -8,6 +8,33 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    //引数として開催日コードを取得
+    if( empty($_GET['code']) ){
+        //開催日コードが無い場合にデフォルトの開催日コードを採用する
+        $kaisai_days_base = Race::getKaisaiDays();
+        $kaisai_list_base = Race::getKaisaiList($kaisai_days_base[0]);
+        $kaisai_day = $kaisai_days_base[0];
+    }else{
+        $kaisai_day = $_GET['code'];
+        $kaisai_list_base = Race::getKaisaiList($kaisai_day);
+    }
+    //var_dump($kaisai_list_base);
+
+    //win5のあるレースを抽出
+    $win5_list = [];
+    foreach ( $kaisai_list_base as $item ) {
+        foreach ( $item->races as $race ) {
+            //var_dump($race->info);
+            if ($race->info["win5"] == 1) {
+                $win5_list[] = $race;
+            }
+        }
+    }
+    //var_dump($win5_list);
+    $Smarty->assign('win5_list', $win5_list);
+
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
