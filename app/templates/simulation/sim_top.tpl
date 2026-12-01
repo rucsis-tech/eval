@@ -17,24 +17,35 @@
 
         <div class="g-main">
             <div class="selector">
-                <div class="tabs date">
-                    <a href="#">7/12(日)</a><a class="on" href="#">7/14(火)</a><a href="#">7/15(水)</a>
+                <div class="tabs date d4">
+                {foreach from=$kaisai_date_list item=tab}
+                    <a href="{$tab['href']|escape:'html'}" class="{if $tab['is_current']}on{/if}">{$tab['display_date']|escape}</a>
+                {/foreach}
                 </div>
                 <div class="tabs venue">
-                    <a class="on" href="#">東京</a><a href="#">京都</a><a href="#">福島</a>
-                    <a class="local" href="#">門別</a><a class="local" href="#">高知</a><a class="local" href="#">大井</a>
-                    <a class="local" href="#">川崎</a><a class="local" href="#">名古屋</a><a class="local" href="#">佐賀</a>
+                {foreach from=$kaisai_place_list item=venue}
+                    <a href="{$venue['href']|escape:'html'}"{if $venue['class']} class="{$venue['class']|escape}"{/if}>{$venue['label']|escape}</a>
+                {/foreach}
                 </div>
                 <div class="tabs race">
-                    <a class="done" href="#">1R</a><a class="done" href="#">2R</a><a href="#">3R</a><a href="#">4R</a>
-                    <a href="#">5R</a><a href="#">6R</a><a href="#">7R</a><a href="#">8R</a>
-                    <a href="#">9R</a><a href="#">10R</a><a class="on" href="#">11R</a><a href="#">12R</a>
+                {foreach from=$race_tab_list item=rtab}
+                    <a href="{$rtab['href']|escape:'html'}"{if $rtab['class']} class="{$rtab['class']|escape}"{/if}>{$rtab['label']|escape}</a>
+                {/foreach}
                 </div>
                 <div class="race-info">
-                    <b>東京11R</b> <b>ヴィクトリアマイル</b>
-                    <span class="g1">GI</span><span class="win5">WIN5</span>
-                    芝1600m <span class="going">良</span>
-                    <span class="time">発走 15:40</span>
+                    {if $race_joho['jyo_name']}
+                        <b>{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R</b>
+                    {else}
+                        <b>{$race_joho['race_bango']|escape}R</b>
+                    {/if}
+                    <b>{$race_joho['kyosomei']|escape}</b>
+                    {$race_joho['course_label']|escape}
+                    {if $race_joho['going']}
+                        <span class="going">{$race_joho['going']|escape}</span>
+                    {/if}
+                    {if $race_joho['hasso']}
+                        <span class="time">発走 {$race_joho['hasso']|escape}</span>
+                    {/if}
                 </div>
             </div>
 
@@ -69,8 +80,26 @@
 
             <div class="sel-wrap" id="selWrap">
                 <table class="sel-t" id="selTable">
-                    <thead><tr id="selHead"></tr></thead>
-                    <tbody id="selBody"></tbody>
+                    <thead>
+                        <tr id="selHead">
+                            <th style="width:26px">枠</th>
+                            <th style="width:30px">番</th>
+                            <th style="width:30px">印</th>
+                            <th>馬名</th>
+                        </tr>
+                    </thead>
+                    <tbody id="selBody">
+                        {foreach from=$race_uma_list item=uma name=simUma}
+                            {if $uma['umaban']|default:0 > 0}
+                                <tr data-umaban="{$uma['umaban']|escape}">
+                                    <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['wakuban']|escape}</span></td>
+                                    <td style="font-weight:800">{$uma['umaban']|escape}</td>
+                                    <td><span class="mk none">−</span></td>
+                                    <td class="name">{$uma['bamei']|default:''|escape}<span class="prob" data-win="ー" data-fuku="ー">ー</span></td>
+                                </tr>
+                            {/if}
+                        {/foreach}
+                    </tbody>
                 </table>
             </div>
             <p class="sel-note" id="selNote"></p>

@@ -1,32 +1,62 @@
 ﻿/**
- * P4 的中確率シミュレーション（モック）
+ * P4 的中確率シミュレーション
+ * 出走馬行は sim_top.tpl（Smarty / $race_uma_list）で生成。本ファイルは買い方・券種・確率表示切替・計算。
  */
 (function () {
     'use strict';
 
-// 出走馬データ（ヴィクトリアマイル18頭サンプル）
-// win=勝利確率% fuku=複勝確率% mark=予想印（TOP連動想定）
-const HORSES = [
-  {num:1, waku:1, name:'カピリナ',        win:24.5, fuku:55.2, mark:'▲'},
-  {num:2, waku:1, name:'ワイドラトゥール', win:18.2, fuku:48.6, mark:''},
-  {num:3, waku:2, name:'マピュース',      win:12.8, fuku:39.4, mark:''},
-  {num:4, waku:2, name:'エリカエクスプレス', win:9.6, fuku:33.8, mark:'◯'},
-  {num:5, waku:3, name:'ケリフレッドアスク', win:6.2, fuku:25.1, mark:''},
-  {num:6, waku:3, name:'ラヴァンダ',      win:8.4, fuku:30.2, mark:'◎'},
-  {num:7, waku:4, name:'クイーンズウォーク', win:4.8, fuku:21.5, mark:''},
-  {num:8, waku:4, name:'カムニャック',    win:3.9, fuku:18.9, mark:''},
-  {num:9, waku:5, name:'ココナッツブラウン', win:2.6, fuku:14.2, mark:'△'},
-  {num:10, waku:5, name:'ドロップオブライト', win:2.1, fuku:12.0, mark:''},
-  {num:11, waku:6, name:'ボンドガール',   win:1.8, fuku:10.6, mark:''},
-  {num:12, waku:6, name:'エンブロイダリー', win:1.6, fuku:9.8, mark:'☆'},
-  {num:13, waku:7, name:'カナテープ',     win:1.2, fuku:7.9, mark:''},
-  {num:14, waku:7, name:'ジョスラン',     win:0.9, fuku:6.4, mark:''},
-  {num:15, waku:7, name:'アイサンサン',   win:0.6, fuku:4.8, mark:''},
-  {num:16, waku:8, name:'ニシノティアモ', win:0.4, fuku:3.5, mark:''},
-  {num:17, waku:8, name:'パラディレーヌ', win:0.3, fuku:2.9, mark:''},
-  {num:18, waku:8, name:'チェルヴィニア', win:0.1, fuku:1.7, mark:''},
-];
-const byNum = {}; HORSES.forEach(h => byNum[h.num] = h);
+let HORSES = [];
+let byNum = {};
+
+const selHead = document.getElementById('selHead');
+const selBody = document.getElementById('selBody');
+
+function parseProbRaw(raw){
+  if(raw == null || raw === '' || raw === 'ー' || raw === '−' || raw === '-.-') return null;
+  const s = String(raw).replace(/%$/, '');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+function refreshHorseIndex(){
+  HORSES = [];
+  byNum = {};
+  selBody.querySelectorAll('tr[data-umaban]').forEach(tr => {
+    const num = parseInt(tr.dataset.umaban, 10);
+    const prob = tr.querySelector('.prob');
+    const mk = tr.querySelector('.mk');
+    let mark = '';
+    if(mk && !mk.classList.contains('none')){
+      const t = mk.textContent.trim();
+      mark = (t === '−' || t === '') ? '' : t;
+    }
+    const h = {
+      num,
+      waku: parseInt(tr.querySelector('.waku')?.textContent, 10) || 0,
+      name: tr.querySelector('.name')?.childNodes[0]?.textContent?.trim() || '',
+      win: prob?.dataset.win ?? 'ー',
+      fuku: prob?.dataset.fuku ?? 'ー',
+      mark,
+    };
+    HORSES.push(h);
+    byNum[num] = h;
+  });
+}
+
+function probWinNum(h){
+  return parseProbRaw(h.win);
+}
+
+function updateProbLabels(){
+  selBody.querySelectorAll('tr[data-umaban] .prob').forEach(prob => {
+    const raw = probMode === 'win' ? prob.dataset.win : prob.dataset.fuku;
+    const n = parseProbRaw(raw);
+    prob.textContent = n != null ? n.toFixed(1) + '%' : 'ー';
+    const hi = n != null && (probMode === 'win' ? n >= 8 : n >= 30);
+    prob.classList.toggle('hi', hi);
+  });
+  refreshHorseIndex();
+}
 
 // 券種ごとの買い方（※人気順は全券種共通の時短オプションとして付与）
 const KINDS = {
@@ -58,32 +88,34 @@ function colsFor(kind, method){
   return [{key:'axis',label:'軸馬',type:'radio'},{key:'aite',label:'相手',type:'check'}];
 }
 
-// ---- テーブル描画 ----
-const selHead = document.getElementById('selHead');
-const selBody = document.getElementById('selBody');
+// ---- 買い方に応じた選択列（馬行は Smarty 済み） ----
 function renderTable(){
   const cols = colsFor(kind, method);
-  selHead.innerHTML =
-    '<th style="width:26px">枠</th><th style="width:30px">番</th><th style="width:30px">印</th><th>馬名</th>'
-    + cols.map(c => `<th style="width:${cols.length>=3?'44':'52'}px">${c.label}</th>`).join('');
-  selBody.innerHTML = HORSES.map(h => {
-    const p = probMode === 'win' ? h.win : h.fuku;
-    const hi = (probMode === 'win' ? h.win >= 8 : h.fuku >= 30);
-    const inputs = cols.map(c => {
+  selHead.querySelectorAll('.sel-head-pick').forEach(el => el.remove());
+  cols.forEach(c => {
+    const th = document.createElement('th');
+    th.className = 'sel-head-pick';
+    th.style.width = (cols.length >= 3 ? '44' : '52') + 'px';
+    th.textContent = c.label;
+    selHead.appendChild(th);
+  });
+  selBody.querySelectorAll('tr[data-umaban]').forEach(tr => {
+    tr.querySelectorAll('.sel-pick').forEach(td => td.remove());
+    const num = tr.dataset.umaban;
+    cols.forEach(c => {
+      const td = document.createElement('td');
+      td.className = 'sel-pick';
       const t = c.type === 'radio' ? 'radio' : 'checkbox';
       const name = c.type === 'radio' ? `name="${c.key}"` : '';
-      return `<td><input class="pick" type="${t}" ${name} data-key="${c.key}" data-num="${h.num}" ${c.max?`data-max="${c.max}"`:''}></td>`;
-    }).join('');
-    return `<tr>
-      <td><span class="waku w${h.waku}">${h.waku}</span></td>
-      <td style="font-weight:800">${h.num}</td>
-      <td><span class="mk${h.mark?'':' none'}">${h.mark || '−'}</span></td>
-      <td class="name">${h.name}<span class="prob${hi?' hi':''}">${p.toFixed(1)}%</span></td>
-      ${inputs}</tr>`;
-  }).join('');
-  // 入力イベント
+      const maxAttr = c.max ? ` data-max="${c.max}"` : '';
+      td.innerHTML = `<input class="pick" type="${t}" ${name} data-key="${c.key}" data-num="${num}"${maxAttr}>`;
+      tr.appendChild(td);
+    });
+  });
   selBody.querySelectorAll('.pick').forEach(el => el.addEventListener('change', onPick));
-  updateNote(); updateCount();
+  updateProbLabels();
+  updateNote();
+  updateCount();
 }
 
 function onPick(e){
@@ -154,10 +186,22 @@ function perms(arr, n){
 }
 
 // ---- 的中確率（Harville式・勝利確率ベースの参考値） ----
-const P = {}; HORSES.forEach(h => P[h.num] = h.win / 100);
-const pTan = (a,b,c) => c === undefined
-  ? P[a] * P[b] / (1 - P[a])
-  : P[a] * P[b] / (1 - P[a]) * P[c] / (1 - P[a] - P[b]);
+// 勝利確率がDB未連携などで無い馬は winRate=0 で計算するが、結果表の表示は 0.00%／NaN% にせず「ー」にする（comboHasWinProb / formatHitCell / formatEvCell）。
+function winRate(h){
+  const n = probWinNum(h);
+  return n != null ? n / 100 : 0;
+}
+/** 組み合わせに含む馬すべてに勝利確率があるか（data-win が数値でない場合は未連携） */
+function comboHasWinProb(c){
+  return c.every(n => byNum[n] && probWinNum(byNum[n]) != null);
+}
+const pTan = (a,b,c) => {
+  const pa = winRate(byNum[a]);
+  const pb = winRate(byNum[b]);
+  if(c === undefined) return pa * pb / (1 - pa);
+  const pc = winRate(byNum[c]);
+  return pa * pb / (1 - pa) * pc / (1 - pa - pb);
+};
 function hitProb(c){
   if(kind === 'umatan') return pTan(c[0], c[1]);
   if(kind === 'umaren') return pTan(c[0], c[1]) + pTan(c[1], c[0]);
@@ -175,7 +219,22 @@ function oddsOf(c, hit){
   const j = 0.8 + (seed % 61) / 100;      // 0.80〜1.40
   return 0.775 / hit * j;
 }
-function evPct(c, hit){ return Math.round(hit * oddsOf(c, hit) * 100); }
+function evPct(c, hit){
+  if(!Number.isFinite(hit) || hit <= 0) return null; // hit=0 だと 0.775/hit で NaN になるため
+  return Math.round(hit * oddsOf(c, hit) * 100);
+}
+function formatHitCell(c, hit){
+  if(!comboHasWinProb(c) || !Number.isFinite(hit)) return { text: 'ー', hi: false };
+  const hp = hit * 100;
+  const hpTxt = hp >= 10 ? hp.toFixed(1) : hp.toFixed(2);
+  return { text: hpTxt + '%', hi: hp >= 5 };
+}
+function formatEvCell(c, hit){
+  if(!comboHasWinProb(c) || !Number.isFinite(hit) || hit <= 0) return { text: 'ー', hi: false };
+  const ev = evPct(c, hit);
+  if(ev == null || !Number.isFinite(ev)) return { text: 'ー', hi: false };
+  return { text: ev + '%', hi: ev >= 100 };
+}
 // 券種の全組み合わせ（人気順リスト用）
 function allCombos(){
   const nums = HORSES.map(h => h.num);
@@ -222,15 +281,14 @@ function renderResHead(withRank){
 function rowHTML(r, rank){
   const sep = KINDS[kind].ordered ? ' → ' : ' − ';
   const mk = r.c.map(n => byNum[n].mark || '無').join(KINDS[kind].ordered ? '→' : '−');
-  const hp = r.hit * 100;
-  const hpTxt = hp >= 10 ? hp.toFixed(1) : hp.toFixed(2);
-  const ev = evPct(r.c, r.hit);
+  const hitCell = formatHitCell(r.c, r.hit);
+  const evCell = formatEvCell(r.c, r.hit);
   return `<tr>
     ${rank ? `<td class="rank">${rank}</td>` : ''}
     <td class="marks">${mk}</td>
     <td class="combo">${r.c.join(sep)}</td>
-    <td class="hit${hp >= 5 ? ' hi' : ''}">${hpTxt}%</td>
-    <td class="ev${ev >= 100 ? ' hi' : ''}">${ev}%</td></tr>`;
+    <td class="hit${hitCell.hi ? ' hi' : ''}">${hitCell.text}</td>
+    <td class="ev${evCell.hi ? ' hi' : ''}">${evCell.text}</td></tr>`;
 }
 calcBtn.addEventListener('click', () => {
   const cs = combos();
@@ -247,8 +305,12 @@ calcBtn.addEventListener('click', () => {
 // ---- 人気順ビュー：現在オッズの人気順に組み合わせ＋的中確率＋期待値を表示 ----
 function renderNinki(){
   const rows = allCombos()
-    .map(c => { const hit = hitProb(c); return {c, hit, odds: oddsOf(c, hit)}; })
-    .sort((a,b) => a.odds - b.odds)   // オッズ昇順＝人気順
+    .map(c => {
+      const hit = hitProb(c);
+      const ready = comboHasWinProb(c) && Number.isFinite(hit) && hit > 0;
+      return {c, hit, odds: ready ? oddsOf(c, hit) : Infinity};
+    })
+    .sort((a,b) => a.odds - b.odds)   // オッズ昇順＝人気順（確率未連携は odds=Infinity で末尾）
     .slice(0, ninkiN);
   renderResHead(true);
   resBody.innerHTML = rows.map((r, i) => rowHTML(r, i + 1)).join('');
@@ -284,15 +346,8 @@ const modeFuku = document.getElementById('modeFuku');
   probMode = (b === modeWin) ? 'win' : 'fuku';
   modeWin.classList.toggle('on', probMode === 'win');
   modeFuku.classList.toggle('on', probMode === 'fuku');
-  // 選択状態を保持したまま表示のみ更新
-  const saved = Array.from(selBody.querySelectorAll('.pick:checked')).map(el => el.dataset.key + ':' + el.dataset.num);
-  renderTable();
-  saved.forEach(s => {
-    const [k2, n] = s.split(':');
-    const el = selBody.querySelector(`.pick[data-key="${k2}"][data-num="${n}"]`);
-    if(el) el.checked = true;
-  });
-  updateCount();
+  updateProbLabels();
+  updateNote();
 }));
 
 // ---- 全体描画：人気順は選択UIを畳んで人気順リストを直接表示 ----
@@ -324,6 +379,7 @@ document.querySelectorAll('.demo-switch button').forEach(b => b.addEventListener
 }));
 applyWin5(true);
 
+refreshHorseIndex();
 renderMethods();
 renderAll();
 })();
