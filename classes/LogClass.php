@@ -211,12 +211,8 @@ class LogClass {
         if (DBClass::isCli()) echo "\n$uniq $mode $kind\n$message\n";
 
         try {
-            return DBClass::insert([
-                'uniq' => $uniq,
-                'mode' => $mode,
-                'kind' => $kind,
-                'message' => $message,
-            ], self::logDB('access_log'));
+            return DBClass::sql("INSERT INTO ? SET uniq=?,mode=?,kind=LEFT(?,255),message=?  ",
+                [self::logDB('access_log'), $uniq, $mode, $kind, $message]);
         } catch (Exception $e) {
 
             return false;

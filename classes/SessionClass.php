@@ -189,6 +189,7 @@ class SessionClass extends DBClass {
         // $code から アクセストークン取得
         $API = AuthClass::getAuthAPI($states['provider']);
         $tokenData = $API->token($code);
+        LogClass::info($tokenData,'AUTH-API');
 
         if (!empty($tokenData['error'])) throw new Exception('State Token Error:' . json_encode($tokenData));
 
