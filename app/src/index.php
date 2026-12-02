@@ -105,7 +105,7 @@ function validateRaceCode( $rc )
     $Smarty->assign('kaisai_list', $kaisai_list );
     //var_dump($kaisai_list);
 
-    // 開催３タブリスト作成
+    // 開催４タブリスト作成
     if ( count($kaisai_days) >= 3 ) { //3日開催か？※3日開催が2週続く場合は未対応
         $first_day = $kaisai_days[0];
         $second_day = $kaisai_days[1];
@@ -483,7 +483,7 @@ function validateRaceCode( $rc )
 
 
 
-    // 結果・払戻（commit 5～7＝レース確定。haraimodoshi は race_info.result 内）
+    // 結果・払戻（commit 5〜7＝レース確定。haraimodoshi は race_info.result 内）
     $result_open = 0;
     $payout_rows = [];
     $race_result = [];
@@ -529,9 +529,9 @@ function validateRaceCode( $rc )
                 if ($umaban !== '' && in_array($pkey, $payout_arrow_keys, true)) {
                     $umaban = str_replace('-', '→', $umaban);
                 }
-                $combo_lines[] = $umaban !== '' ? $umaban : '―';
+                $combo_lines[] = $umaban !== '' ? $umaban : '−';
                 $kingaku = trim((string)($pitem['kingaku'] ?? ''));
-                $yen_lines[] = $kingaku !== '' ? $kingaku . '円' : '―';
+                $yen_lines[] = $kingaku !== '' ? $kingaku . '円' : '−';
             }
             if ($combo_lines === []) {
                 continue;
