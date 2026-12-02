@@ -370,14 +370,18 @@ function renderAll(){
 const win5Top = document.getElementById('win5Top');
 const win5Btm = document.getElementById('win5Btm');
 function applyWin5(onSale){
+  if (!win5Top || !win5Btm) return;
   win5Top.hidden = !onSale;
   win5Btm.hidden = onSale;
 }
-document.querySelectorAll('.demo-switch button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.demo-switch button').forEach(x => x.classList.toggle('on', x === b));
-  applyWin5(b.dataset.w === '1');
-}));
-applyWin5(true);
+const demoWin5 = document.querySelector('.demo-switch');
+if (demoWin5) {
+  demoWin5.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    demoWin5.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    applyWin5(b.dataset.w === '1');
+  }));
+  applyWin5(true);
+}
 
 refreshHorseIndex();
 renderMethods();

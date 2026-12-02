@@ -50,9 +50,7 @@ function validateRaceCode( $rc )
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
-
     $error_code = 0;
-
 
     //--------------------------------------------------
     // レース情報取得
@@ -107,20 +105,34 @@ function validateRaceCode( $rc )
     $Smarty->assign('kaisai_list', $kaisai_list );
     //var_dump($kaisai_list);
 
-    // 開催３タブリスト作成
+    // 開催４タブリスト作成
     if ( count($kaisai_days) >= 3 ) { //3日開催か？※3日開催が2週続く場合は未対応
-        $first_day = date('Y-m-d', strtotime('-7 day', strtotime($kaisai_days[1])));;
-        $second_day = $kaisai_days[0];
-        $third_day = $kaisai_days[1];
-        $fourth_day = $kaisai_days[2];
-        $target_days = [$first_day, $second_day, $third_day, $fourth_day];
+        $first_day = $kaisai_days[0];
+        $second_day = $kaisai_days[1];
+        $third_day = $kaisai_days[2];
+        $fourth_day = date('Y-m-d', strtotime('+7 day', strtotime($kaisai_days[0])));
     }else{
-        $first_day = date('Y-m-d', strtotime('-8 day', strtotime($kaisai_days[1])));;
-        $second_day = date('Y-m-d', strtotime('-7 day', strtotime($kaisai_days[1])));;
-        $third_day = $kaisai_days[0];
-        $fourth_day = $kaisai_days[1];
-        $target_days = [$first_day, $second_day, $third_day, $fourth_day];
+        if ( count($kaisai_days) == 2 ) { //開催日が2日あるか？
+            $first_day = $kaisai_days[0];
+            $second_day = $kaisai_days[1];
+            $third_day = date('Y-m-d', strtotime('+7 day', strtotime($kaisai_days[0])));
+            $fourth_day = date('Y-m-d', strtotime('+8 day', strtotime($kaisai_days[0])));
+        }else{
+            if ( count($kaisai_days) == 1 ) { //開催日が1日か？年末年始などの変則の場合はそれぞれ都度対応
+                $first_day = $kaisai_days[0];
+                $second_day = date('Y-m-d', strtotime('+7 day', strtotime($kaisai_days[0])));
+                $third_day = date('Y-m-d', strtotime('+8 day', strtotime($kaisai_days[0])));
+                $fourth_day = date('Y-m-d', strtotime('+14 day', strtotime($kaisai_days[0])));
+            }else{
+                $first_day = "";
+                $second_day = "";
+                $third_day = "";
+                $fourth_day = "";
+            }
+        }
     }
+    $target_days = [$first_day, $second_day, $third_day, $fourth_day];
+
     //var_dump($target_days);
     $week = ['日', '月', '火', '水', '木', '金', '土'];
     $date01 = new DateTime($target_days[0]);
@@ -506,6 +518,32 @@ _999:
     if (!isset($tab_mode)) {
         $Smarty->assign('tab_mode', TAB_MODE_SHUTUBA);
     }
+
+
+    //--------------------------------------------------
+    // sim_win5へのリンクボタンの有無に使用 (sim_win5/php から改変)
+    //--------------------------------------------------
+
+    // 開催日: sim_win5 は ?code=、sim_top は ?rc= の先頭8桁（YYYYMMDD）。rc 無しは sim_win5 と同様デフォルト日
+    if (!empty($_GET['rc']) && strlen((string) $_GET['rc']) >= 8) {
+        $kaisai_day = substr((string) $_GET['rc'], 0, 8);
+        $kaisai_list_base = Race::getKaisaiList($kaisai_day);
+    } else {
+        $kaisai_days_base = Race::getKaisaiDays();
+        $kaisai_day = $kaisai_days_base[0] ?? '';
+        $kaisai_list_base = $kaisai_day !== '' ? Race::getKaisaiList($kaisai_day) : [];
+    }
+
+    $win5_list = [];
+    foreach ($kaisai_list_base as $item) {
+        foreach ($item->races as $race) {
+            if (($race->info['win5'] ?? 0) == 1) {
+                $win5_list[] = $race;
+            }
+        }
+    }
+    $Smarty->assign('win5_list', $win5_list);
+    $Smarty->assign('show_win5_link', count($win5_list) > 0);
 
 
     // フルパス記述用トップURL取得

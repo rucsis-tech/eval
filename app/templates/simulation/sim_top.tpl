@@ -6,6 +6,13 @@
 {/block}
 
 {block name="content"}
+    {* WIN5：URL の ?rc= の先頭8桁（YYYYMMDD）のみ code= で渡す。rc 無しはクエリなし *}
+    {assign var=sim_win5_href value='/simulation/sim_win5'}
+    {assign var=query_rc value=$smarty.get.rc|default:''}
+    {if $query_rc|strlen >= 8}
+        {assign var=win5_day_code value=$query_rc|truncate:8:''}
+        {assign var=sim_win5_href value='/simulation/sim_win5?code='|cat:$win5_day_code}
+    {/if}
     <div class="pc-wrap pc-sim pc-grid">
 
         <div class="g-full">
@@ -49,9 +56,11 @@
                 </div>
             </div>
 
-            <a class="btn-win5" id="win5Top" href="/simulation/sim_win5">
-                <span class="w5b">WIN5</span>的中確率算出 ▶<small>本日15:00 販売締切</small>
-            </a>
+            {if $show_win5_link|default:false}
+                <a class="btn-win5" id="win5Top" href="{$sim_win5_href|escape:'html'}">
+                    <span class="w5b">WIN5</span>的中確率算出 ▶<small>本日15:00 販売締切</small>
+                </a>
+            {/if}
 
             <div class="sub-title"><h2>券種</h2><span class="en">BET TYPE</span></div>
             <div class="chip-row" id="kindChips">
@@ -125,16 +134,20 @@
                 <p class="res-note">※ 的中確率はEvalの勝利確率から算出した参考値（<b>計算時点の確率</b>に基づきます。好走確率は発走約30分前に最終補正され確定するため、確定後の再計算をおすすめします）。期待値は現在オッズ（5分毎更新）に基づくLIVE値（赤＝100%超）。実装時は30〜50件超でページ分割も可。</p>
             </div>
 
+            {if $show_win5_link|default:false}
             <div class="demo-switch">
                 <span class="d-lbl">モック確認用：WIN5販売時間</span>
                 <button type="button" class="on" data-w="1">販売中（上部表示）</button>
                 <button type="button" data-w="0">時間外（下部表示）</button>
             </div>
+            {/if}
 
             <div class="btm-btns">
                 <a class="ghost" href="#">買い目を保存して投票を続ける</a>
                 <a class="primary" href="#">金額入力へ ▶</a>
-                <a class="plain" id="win5Btm" href="/simulation/sim_win5" hidden>WIN5 的中確率算出</a>
+                {if $show_win5_link|default:false}
+                <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}" hidden>WIN5 的中確率算出</a>
+                {/if}
                 <a class="plain" href="/">TOPへ戻る</a>
             </div>
         </div>
