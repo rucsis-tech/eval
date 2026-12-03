@@ -22,13 +22,14 @@ class MyAuthClass extends DBClass {
     protected static string $primaryKey = 'gid';
 
     const SALT = '4847918231';
-    const TYPE_ENTRY = 'entry';
-    const TYPE_RESET = 'reset';
-    const TYPE_CHANGE = 'change';
-    const TYPE_LOGIN_CODE = 'login-code';
-    const TYPE_TOKEN = 'token';
+    const TYPE_ENTRY = 'entry';             // 新規登録
+    const TYPE_RESET = 'reset';             // パウワードリセット
+    const TYPE_CHANGE = 'change';           // メアド変更
+    const TYPE_LOGIN_CODE = 'login-code';   // コードURLログイン
+    const TYPE_TOKEN = 'token';             // トークン保存
     const TYPE_TOW_STEP = 'tow-step';
-    const TYPE_VERIFY_CODE = 'verify';
+    const TYPE_VERIFY_CODE = 'verify-code';   //6桁コード認証
+    const TYPE_SOCIAL_LOGIN = 'social-login'; // 連携ログイン検証用
 
     const EXPIRES_IN = 2592000;     // トークン有効期限
     const EXPIRES_REGISTER = 86400; // 登録メール期限
