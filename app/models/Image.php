@@ -8,8 +8,8 @@ class Image extends Model {
     const CATEGORY_WP_EYECATCH = 'wp_eyecatch';
     const CATEGORY_AUTHOR = 'author';
     const CATEGORY_AUTHOR_HEADER = 'author_header';
-    const CATEGORY_WEEKLY_SERIES = 'wk_series';
-    const CATEGORY_WEEKLY_THUMBNAIL = 'wk_thumbnail';
+    const CATEGORY_TOPIC = 'topic';
+    const CATEGORY_TOPIC_THUMBNAIL = 'topic_thumb';
     const CATEGORY_RECOMMEND = 'recommend';
     const CATEGORY_ICON = 'icon';
     const CLOUDFRONT = 'https://d1yfn3shv1fajd.cloudfront.net/';
@@ -24,8 +24,9 @@ class Image extends Model {
      */
 
     static
-    public function transcript($category, $rid, $path, $origin = null) {
-        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    public function transcript($category, $rid, $path, $origin = '', $override = true) {
+        $ext = strtolower(pathinfo($origin, PATHINFO_EXTENSION));
+        if (empty($ext)) strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $type = $ext;
         if ($ext == 'jpg') $type = 'jpeg';
         if ($ext == 'jpeg') $ext = 'jpg';
@@ -39,7 +40,7 @@ class Image extends Model {
             $ExistsQuery->where('origin', $origin);
         }
         $Exists = $ExistsQuery->first();
-        if ($Exists) {
+        if ($Exists && $override) {
             // 既存上書き
             $id = $Exists->id;
             list($s3_path, $hash) = explode('?', $Exists->src);
@@ -84,5 +85,9 @@ class Image extends Model {
         Image::transcript($category, $rid, $origin);
     }
 
+
+    public function datalize() {
+        $this->url = AWSS3::getCFURL($this->src);
+    }
 
 }

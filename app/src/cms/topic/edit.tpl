@@ -92,7 +92,9 @@
             </form>
 
         </div>
-
+        <div class="d-flex flex-wrap w-50" id="editors">
+            <vue-banner ref="banner" class="panel" :origin="OriginBanner" :id="{$Topic->id}"></vue-banner>
+        </div>
     </div>
 {/if}
 
@@ -100,15 +102,54 @@
 {if $template_type=='foot'}
     <!-- FOOT ------------------------------------------------------------------------------------------------------->
     <!-- FOOT ------------------------------------------------------------------------------------------------------->
-    <script src="/cms/jslib/toggle_change.js"></script>
-    <script src="/cms/jslib/upload_image.js"></script>
+
     <script src="/cms/jslib/datetimepicker.js"></script>
-{literal}
+    <script src="/cms/jslib/upload_image.js"></script>
     <script>
-        createDatetimepicker({id: 'start_at'});
-        createDatetimepicker({id: 'end_at'});
+        const OriginBanner = null;//$Content|json}
+        const OriginCondition = null;//$Condition|json}
+
+    </script>
+{literal}
+    <script type="module">
+        import {createApp} from "/js/admin/vue.esm-browser.prod.js"
+
+        import VueBanner from '/cms/topic/vue/banner.src.vue'
+
+        const content = createApp({
+            components: {
+                'vue-banner': VueBanner,
+            },
+
+            mounted() {
+                console.log('MOUNTED', this)
+            },
+            computed: {},
+            methods: {
+                // race_code が変更された
+                changeRaceCode: function (race_code) {
+                    console.log(race_code);
+                    this.$refs.raceMark.changeRaceCode(race_code)
+                    this.$refs.kaime.changeRaceCode(race_code)
+                },
+                // 印が変更された
+                changeMark: function () {
+                    this.$refs.kaime.changeMark()
+                },
+
+                post: function (event) {
+                }
+            },
+            data() {
+                return {
+                    OriginBanner: OriginBanner,
+                }
+            },
+        }).mount('#editors');
+
     </script>
 {/literal}
+
 {/if}
 
 

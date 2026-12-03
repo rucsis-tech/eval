@@ -23,7 +23,7 @@
 
         if (!empty($_POST['image_tmp'])) {
             $tmp = APP_ROOT . 'htdocs/images/tmp/' . $_POST['image_tmp'];
-            $Image = Image::transcript(Image::CATEGORY_RECOMMEND, $id, $tmp, $_POST['image_origin']);
+            $Image = Image::transcript(Image::CATEGORY_TOPIC_THUMBNAIL, $id, $tmp, $_POST['image_origin']);
             Info::where("id", $id)
                 ->update(['image_id' => $Image->id,]);
         }
