@@ -123,7 +123,16 @@
                 </table>
                 <p class="prob-note">※ 好走確率は前日公開の値から、<b style="color:var(--text)">発走約30分前にオッズを取り込んで最終補正され確定</b>します（「最終」横の時刻＝確定時刻／▲▼は公開時の値からの変動）。的中実績・ランキングの集計は最終（確定）の値を使用。期待値は発走まで5分毎に更新。複勝期待値は複勝オッズの変動幅に対応したレンジ表示（赤＝下限でも100%超／橙＝上限で100%超）。印＝あなたの予想印（タップで順送り・長押しで一覧から選択）。</p>
 
-                <a class="btn-sim" href="/simulation/sim_top" id="simBtn">的中確率シミュレーションをする ▶</a>
+                {* P4 sim_top へ: URL の ?rc= 優先、無ければ表示中レース $current_raceCode *}
+                {assign var=sim_top_href value='/simulation/sim_top'}
+                {assign var=sim_rc value=$smarty.get.rc|default:''}
+                {if $sim_rc == '' && $current_raceCode|default:'' != ''}
+                    {assign var=sim_rc value=$current_raceCode}
+                {/if}
+                {if $sim_rc != ''}
+                    {assign var=sim_top_href value='/simulation/sim_top?rc='|cat:($sim_rc|escape:'url')}
+                {/if}
+                <a class="btn-sim" href="{$sim_top_href|escape:'html'}" id="simBtn">的中確率シミュレーションをする ▶</a>
                 </div><!-- /viewShutsuba -->
 
                 <!-- ===== 結果・払戻しビュー（結果取得後のみ機能） ===== -->

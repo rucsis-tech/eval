@@ -19,7 +19,7 @@
         {/if}
 
         {include file="layout/nav_pc.tpl"}
-        {include file="layout/nav_sp.tpl"}
+        {include file="layout/gnav.tpl"}
 
         {* メインコンテンツ *}
         {block name="content"}{/block}
