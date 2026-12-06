@@ -96,9 +96,9 @@ export default {
      */
     onClickDelete: function (event) {
       let id = event.target.getAttribute('id');
-      let image_id = id.split('-')[0];
+      let image_id = id.split('-')[1];
 
-      postJsonRequest('/cms/topic/_image.php', {mode: 'delete', id: this.id, image_id: image_id}).then((response) => {
+      postJsonRequest('/cms/topic/_image.php', {mode: 'delete', id: this.id, delete_image_id: image_id}).then((response) => {
         console.log(response);
         this.List = response.List;
       })

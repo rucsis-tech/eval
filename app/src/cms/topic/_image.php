@@ -17,6 +17,11 @@ $API->action(function ($API, $request) {
 
     }
 
+    if (isset($request['delete_image_id'])) {
+        $Image = Image::first($request['delete_image_id']);
+        $Image->deleteImage();
+    }
+
     $List = Image::where('category', Image::CATEGORY_TOPIC)
         ->where('rid', $id)
         ->all();

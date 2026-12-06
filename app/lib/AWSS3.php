@@ -5,17 +5,17 @@ use classes\AWSClass;
 class AWSS3 {
 
     private static $S3Instance;        // s3インスタンス
-    private static $bucket = 'winsight';
+    private static $bucket = 'eval-mode';
     // S3
-    public static $S3_URL = 'https://winsight.s3-ap-northeast-1.amazonaws.com/';
+    public static $S3_URL = 'https://eval-mode.s3-ap-northeast-1.amazonaws.com/';
     public static $CLOUDFRONT_URL = 'https://d1yfn3shv1fajd.cloudfront.net/';
 
     static
     public function getEnvDir() {
         if (App::isLocal()) {
-            return 'local25/';
+            return 'local/';
         } else if (App::isDevelop()) {
-            return 'develop25/';
+            return 'develop/';
         }
         return 'release/';
     }

@@ -178,6 +178,7 @@ class Race extends Model {
     }
 
     static function getWeekInfo($day_time = 0) {
+        $target_day = self::day($day_time);
         if (empty($day_time)) $day_time = time();
         $day_time = strtotime(date('Y-m-d', $day_time));
 
@@ -215,7 +216,7 @@ class Race extends Model {
         $end_time = $next_time - 86400;
 
         return [
-            'target_day' => self::day($day_time),
+            'target_day' => $target_day,
             'week_label' => $type_label,
             'start_day_time' => $start_time,
             'end_day_time' => $end_time,

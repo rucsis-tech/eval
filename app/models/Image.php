@@ -3,7 +3,7 @@
 class Image extends Model {
 
     protected static string $tableName = 'image';
-    const CATEGORY_BANNER = 'banner';
+    const CATEGORY_NONE = 'none';
     const CATEGORY_WP_POSTS = 'wp_posts';
     const CATEGORY_WP_EYECATCH = 'wp_eyecatch';
     const CATEGORY_AUTHOR = 'author';
@@ -68,26 +68,18 @@ class Image extends Model {
         return $src . '?' . uniqid();
     }
 
-    static
-    public function getImage($array): static {
 
-        $Query = self::query();
-        foreach ($array as $key => $value) {
-            $Query->where($key, $value);
-        }
-
-        return $Query->first();
-
-    }
-
-    static
-    public function setImage($category, $rid, $origin) {
-        Image::transcript($category, $rid, $origin);
-    }
-
+    // --------------------------------------------------------------------------------------------------------------------------------
+    // --------------------------------------------------------------------------------------------------------------------------------
 
     public function datalize() {
-        $this->url = AWSS3::getCFURL($this->src);
+        $this->url = AWSS3::getS3URL($this->src);
+    }
+
+    public function deleteImage() {
+        $path = explode('?', $this->src)[0];
+        AWSS3::deleteS3($path);
+        $this->save(['category' => self::CATEGORY_NONE]);
     }
 
 }
