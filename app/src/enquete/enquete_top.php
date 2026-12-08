@@ -8,6 +8,56 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+
+    $now = date("Y-m-d H:i:s");
+
+    $week_text = ['(日)','(月)','(火)','(水)','(木)','(金)', '(土)'];
+
+    //アンケート情報取得
+    $EnqueteList = [];
+    $EnqueteList = Enquete::getDefaultQuery()
+      ->where('status','IN', ['open','closing'])
+      ->all();
+
+    //var_dump($EnqueteList);
+
+    if ( !empty($EnqueteList) ) {
+
+            foreach ($EnqueteList as $enc) {
+                $enc->datalize();
+            }
+
+            for($i=0; $i<count($EnqueteList); $i++) {
+                if ( $EnqueteList[$i]->status != "ready" &&  $EnqueteList[$i]->status != "end") {
+                    $week_start = date('w', strtotime($EnqueteList[$i]->start_at) );
+                    $EnqueteList[$i]->start_text = date('Y/m/d', strtotime($EnqueteList[$i]->start_at) ). $week_text[$week_start]. date('H:i', strtotime($EnqueteList[$i]->start_at) );
+                    $week_end = date('w', strtotime($EnqueteList[$i]->end_at) );
+                    $EnqueteList[$i]->end_text = date('Y/m/d', strtotime($EnqueteList[$i]->end_at) ). $week_text[$week_end]. date('H:i', strtotime($EnqueteList[$i]->end_at) );
+                    if ( strtotime($EnqueteList[$i]->end_at) < strtotime( $now ) ) {
+                        $EnqueteList[$i]->qq_end = 1;
+                    }else{
+                        $EnqueteList[$i]->qq_end = 0;
+                    }
+                    if ( strtotime($EnqueteList[$i]->start_at) < strtotime( $now ) ) {
+                        $EnqueteList[$i]->qq_start = 1;
+                    }else{
+                        $EnqueteList[$i]->qq_start = 0;
+                    }
+                }
+            }
+
+            
+            $start_at = array_column($EnqueteList, 'start_at');
+            array_multisort($start_at, SORT_DESC, $EnqueteList);
+            
+            //var_dump($EnqueteList);
+    }
+
+    $Smarty->assign('EnqueteList', $EnqueteList);
+
+
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
