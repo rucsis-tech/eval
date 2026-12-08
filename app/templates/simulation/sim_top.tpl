@@ -143,8 +143,8 @@
             {/if}
 
             <div class="btm-btns">
-                <a class="ghost" href="#">買い目を保存して投票を続ける</a>
-                <a class="primary" href="#">金額入力へ ▶</a>
+                {* <a class="ghost" href="#">買い目を保存して投票を続ける</a>
+                <a class="primary" href="#">金額入力へ ▶</a> *}
                 {if $show_win5_link|default:false}
                 <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}" hidden>WIN5 的中確率算出</a>
                 {/if}
