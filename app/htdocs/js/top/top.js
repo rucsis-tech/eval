@@ -333,72 +333,15 @@ const probTable = document.getElementById('probTable');
     });
   }
 
-  // ===== キャンペーンモーダル（複数枚・連続表示） =====
-  // 対象ステータス：guest=非ログイン／free=ログイン無料／paid=ログイン有料（premium・light両方）／
-  //                premium=プレミアム（全機能）／light=ライト（中央限定・地方限定＝プレミアム以外）
-  // 表示順：システム告知 → priority降順 → 配信開始が新しい順。1セッションの最大表示枚数は管理画面設定（既定3枚）
-  // ×・「閉じる」・背景タップで閉じると、次の1枚が続けて表示される（CTAタップ時は遷移するため以降は表示しない）
-  // 頻度制御（同一モーダルは既定1回・クールダウン日数）は従来どおりモーダル単位でサーバ管理
-  const MODALS = [
-    {id:'cp-spat4',  type:'campaign', priority:80, audience:['guest','free','paid'], visual:'v-tie', lbl:'タイアップ企画',
-     title:'SPAT4×Eval MODE<br>連携キャンペーン開催中', desc:'期間中の投票で最大10,000ptプレゼント（〜7/31）',
-     cta:'キャンペーン詳細を見る ▶', href:'/lp/campaign?id=cp-spat4'},
-    {id:'cp-reg',    type:'campaign', priority:70, audience:['guest'], visual:'v-reg', lbl:'新規登録特典',
-     title:'今なら無料登録で<br>100ptプレゼント', desc:'登録は30秒・メールアドレスだけでOK（〜8/31）',
-     cta:'無料登録する ▶', href:'/auth/entry'},
-    {id:'cp-subfree',type:'campaign', priority:60, audience:['free'], visual:'v-sub', lbl:'期間限定',
-     title:'プレミアムプラン<br>初月無料キャンペーン', desc:'全レースの確率・期待値が今なら初月0円（〜8/10）',
-     cta:'初月無料で試す ▶', href:'/settle/settle_subsc'},
-    {id:'cp-up',     type:'campaign', priority:55, audience:['light'], visual:'v-sub', lbl:'アップグレード',
-     title:'中央も地方も全部見る<br>プレミアムへ', desc:'差額のみで今月から切替可能',
-     cta:'プランを見る ▶', href:'/settle/settle_subsc'},
-    {id:'cp-ptsale', type:'campaign', priority:40, audience:['free','paid'], visual:'v-pt', lbl:'ptセール',
-     title:'ポイント20%増量セール', desc:'期間中のpt購入で20%ボーナス（〜7/27）',
-     cta:'ポイントを購入する ▶', href:'/settle/settle_point'},
-  ];
-  const MAX_PER_SESSION = 3;
-  const modal = document.getElementById('campaignModal');
-  let mQueue = [], mIdx = 0;
-  const matchAud = (m, st) => m.audience.includes(st) || (m.audience.includes('paid') && (st === 'premium' || st === 'light'));
-  function buildQueue(st){
-    return MODALS.filter(m => matchAud(m, st))
-      .sort((a, b) => (b.type === 'system') - (a.type === 'system') || b.priority - a.priority)
-      .slice(0, MAX_PER_SESSION);
+  // モック確認用：キャンペーンモーダル再生（本体は js/partials/modal.js）
+  const modalReplay = document.getElementById('modalReplay');
+  if (modalReplay && window.EvmCampaignModal) {
+    const demoStateToModal = { guest: 'guest', free: 'free', subsc: 'premium' };
+    modalReplay.addEventListener('click', () => {
+      const st = document.querySelector('.demo-switch button[data-state].on')?.dataset.state || 'guest';
+      window.EvmCampaignModal.openWithAudience(demoStateToModal[st] || 'guest');
+    });
   }
-  function renderModal(){
-    const m = mQueue[mIdx];
-    document.getElementById('mVisual').className = 'm-visual ' + m.visual;
-    document.getElementById('mLbl').textContent = m.lbl;
-    document.getElementById('mTitle').innerHTML = m.title;
-    document.getElementById('mDesc').textContent = m.desc;
-    const cta = document.getElementById('mCta');
-    cta.textContent = m.cta; cta.href = m.href;
-    const multi = mQueue.length > 1, last = mIdx === mQueue.length - 1;
-    const cnt = document.getElementById('mCount');
-    cnt.hidden = !multi; cnt.textContent = 'お知らせ ' + (mIdx + 1) + ' / ' + mQueue.length;
-    document.getElementById('mDots').innerHTML = multi ? mQueue.map((_, i) => `<i class="${i === mIdx ? 'on' : ''}"></i>`).join('') : '';
-    document.getElementById('modalSkip').textContent = (multi && !last) ? '閉じて次のお知らせへ' : (mIdx === 0 ? '閉じて確率を見る' : '閉じる');
-    modal.classList.remove('hidden');
-  }
-  function openModals(st){
-    mQueue = buildQueue(st); mIdx = 0;
-    if(mQueue.length) renderModal(); else modal.classList.add('hidden');
-  }
-  function closeModal(){
-    mIdx++;
-    if(mIdx < mQueue.length){ renderModal(); } // 次の1枚を続けて表示
-    else modal.classList.add('hidden');
-  }
-  document.getElementById('modalClose').addEventListener('click', closeModal);
-  document.getElementById('modalSkip').addEventListener('click', e => { e.preventDefault(); closeModal(); });
-  modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
-  const demoStateToModal = {guest:'guest', free:'free', subsc:'premium'};
-  document.getElementById('modalReplay').addEventListener('click', () => {
-    const st = document.querySelector('.demo-switch button[data-state].on')?.dataset.state || 'guest';
-    openModals(demoStateToModal[st]);
-  });
-  openModals('guest'); // 初期表示：非ログイン想定
-
 
   // ナビ「的中実績」バッジ：本日の的中数（実装時はサーバ値。的中確定でリアルタイム加算し、増えた時だけ1回ポップ）
   // モック：25秒後に1件増えた想定でポップを再現

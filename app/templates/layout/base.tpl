@@ -6,6 +6,12 @@
 <html lang="ja">
 <head>
 {include file="layout/head.tpl"}
+
+{* キャンペーンモーダル用 *}
+{if $show_campaign_modal|default:false}
+<link rel="stylesheet" href="/css/partials/modal.css">
+{/if}
+
 {block name="extra_css"}{/block}
 </head>
 <body>
@@ -14,6 +20,7 @@
         {* 共通ヘッダー *}
         {include file="layout/header.tpl"}
 
+        {* キャンペーンモーダル用 *}
         {if $show_campaign_modal|default:false}
         {include file="partials/modal.tpl"}
         {/if}
@@ -48,6 +55,13 @@
 
     </div>
     <script src="/js/common.js"></script>
+
+    {* キャンペーンモーダル用（暫定: modal_data.js。DB 後は Smarty 描画のみで modal_data.js 省略可） *}
+    {if $show_campaign_modal|default:false}
+    <script src="/js/partials/modal_data.js"></script>
+    <script src="/js/partials/modal.js"></script>
+    {/if}
+
     {block name="scripts"}{/block}
 </body>
 </html>

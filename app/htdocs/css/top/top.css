@@ -9,62 +9,6 @@
     .gnav a .ico{flex:0 0 auto;transition:background .25s;}
     .gnav .fab .fab-lbl{letter-spacing:.02em;}
   }
-  /* ===== キャンペーンモーダル（タイアップ告知用・汎用） ===== */
-  .modal-overlay{
-    position:fixed;inset:0;z-index:200;
-    background:rgba(0,0,0,.72);
-    display:flex;align-items:center;justify-content:center;
-    padding:24px;
-  }
-  .modal-overlay.hidden{display:none;}
-  .modal{
-    position:relative;width:100%;max-width:340px;
-    border-radius:14px;overflow:hidden;
-    box-shadow:0 12px 40px rgba(0,0,0,.6);
-  }
-  .modal .m-visual{
-    aspect-ratio:4/3;display:grid;place-items:center;text-align:center;
-    background:linear-gradient(135deg,#0d2b52 0%,#163d73 55%,#d7263d 130%);
-    color:#fff;padding:20px;
-  }
-  .modal .m-visual .m-lbl{
-    display:inline-block;background:#c8f31d;color:#000;
-    font-size:10px;font-weight:900;padding:3px 10px;border-radius:12px;letter-spacing:.08em;
-    margin-bottom:10px;
-  }
-  .modal .m-visual h2{font-size:18px;font-weight:900;line-height:1.5;}
-  .modal .m-visual p{font-size:11px;margin-top:8px;opacity:.9;}
-  .modal .m-foot{background:var(--bg-card);padding:14px;text-align:center;}
-  .modal .m-btn{
-    display:block;background:var(--red);color:#fff;text-decoration:none;
-    font-weight:900;font-size:14px;padding:13px 0;border-radius:26px;
-    box-shadow:0 3px 0 var(--red-deep);
-  }
-  .modal .m-skip{
-    display:inline-block;margin-top:10px;font-size:11px;color:var(--text-sub);text-decoration:none;
-  }
-  .modal .m-visual.v-tie{background:linear-gradient(135deg,#0d2b52 0%,#163d73 55%,#d7263d 130%);}
-  .modal .m-visual.v-sub{background:linear-gradient(135deg,#0a231c,#046b4c);}
-  .modal .m-visual.v-pt{background:linear-gradient(135deg,#5a3a06,#b8912a);}
-  .modal .m-visual.v-sys{background:linear-gradient(135deg,#3a1218,#8f1024);}
-  .modal .m-visual.v-reg{background:linear-gradient(135deg,#1d2606,#15171d 70%);}
-  /* 複数枚の連続表示：何枚目かを示すカウンター（2026-09-30追加） */
-  .modal .m-count{
-    position:absolute;top:10px;left:10px;z-index:1;
-    font-size:9.5px;font-weight:900;color:#fff;letter-spacing:.04em;
-    background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:2px 9px;
-  }
-  .modal .m-count[hidden]{display:none;}
-  .modal .m-dots{display:flex;justify-content:center;gap:5px;margin-top:10px;}
-  .modal .m-dots i{width:6px;height:6px;border-radius:50%;background:#3a4150;}
-  .modal .m-dots i.on{background:var(--red);}
-  .modal .m-close{
-    position:absolute;top:8px;right:8px;
-    width:30px;height:30px;border-radius:50%;
-    background:rgba(0,0,0,.55);color:#fff;font-size:16px;
-    display:grid;place-items:center;border:1px solid rgba(255,255,255,.3);
-  }
-
   /* ===== 速報ティッカー（1行ローテーション型） ===== */
   .flash{
     display:flex;align-items:center;gap:8px;
@@ -719,7 +663,6 @@
     /* フッター・追従バナー（下部ナビと重ならないよう右下・ナビより上） */
     footer.footer-site{margin-top:40px;padding-left:max(24px, calc((100% - 1240px) / 2 + 24px));padding-right:max(24px, calc((100% - 1240px) / 2 + 24px));}
     .reg-banner{left:auto;right:24px;transform:none;bottom:24px;width:380px;}
-    .modal{max-width:420px;}
   }
   @media (min-width:1024px) and (max-width:1199px){
     .pc-body{grid-template-columns:minmax(0,1fr) 300px;}
