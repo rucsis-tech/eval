@@ -41,6 +41,7 @@
 
     if ($id != 0) {
 
+            $now = date("Y-m-d H:i:s");
             $week_text = ['(日)','(月)','(火)','(水)','(木)','(金)', '(土)'];
 
             $Enquete = Enquete::getDefaultQuery()
