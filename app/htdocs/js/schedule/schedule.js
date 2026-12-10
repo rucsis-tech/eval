@@ -1,58 +1,44 @@
 /**
- * P18 開催日程（モック）
+ * P18 開催日程（日リストは schedule.tpl。曜日・本日ハイライトを補完）
  */
 (function () {
     'use strict';
 
-    const DOW_CLS = { '土': 'sat', '日': 'sun' };
-    const WEEK1 = [
-        { d: 3, dow: '月', jra: [], loc: [{ n: '船橋', night: true }] },
-        { d: 4, dow: '火', jra: [], loc: [{ n: '金沢' }, { n: '門別', night: true }] },
-        { d: 5, dow: '水', jra: [], loc: [{ n: '川崎', night: true }] },
-        { d: 6, dow: '木', jra: [], loc: [{ n: '門別', night: true }] },
-        { d: 7, dow: '金', jra: [], loc: [{ n: '大井', night: true }] },
-        { d: 8, dow: '土', jra: [{ n: '新潟' }, { n: '札幌' }], loc: [{ n: '佐賀' }], today: true },
-        { d: 9, dow: '日', jra: [{ n: '新潟', g: '関屋記念' }, { n: '札幌' }], loc: [{ n: '高知' }], win5: true },
-    ];
-    const WEEK2 = [
-        { d: 10, dow: '月', jra: [], loc: [{ n: '船橋', night: true }] },
-        { d: 11, dow: '火', jra: [], loc: [{ n: '金沢' }, { n: '門別', night: true }] },
-        { d: 12, dow: '水', jra: [], loc: [{ n: '大井', night: true }] },
-        { d: 13, dow: '木', jra: [], loc: [{ n: '名古屋' }, { n: '門別', night: true }] },
-        { d: 14, dow: '金', jra: [], loc: [{ n: '大井', night: true }] },
-        { d: 15, dow: '土', jra: [{ n: '新潟' }, { n: '札幌' }], loc: [{ n: '佐賀' }] },
-        { d: 16, dow: '日', jra: [{ n: '新潟' }, { n: '札幌', g: '札幌記念' }], loc: [{ n: '高知' }], win5: true },
-    ];
+    var DOW = ['日', '月', '火', '水', '木', '金', '土'];
+    var DOW_CLS = { '0': 'sun', '6': 'sat' };
 
-    function courseHTML(c) {
-        return '<span class="d-course' + (c.night ? ' night' : '') + '">' + c.n
-            + (c.g ? '<span class="g">' + c.g + '</span>' : '') + '</span>';
+    // 本日の日付（年-月-日）
+    function todayYmdLocal() {
+        var d = new Date();
+        var m = d.getMonth() + 1;
+        var day = d.getDate();
+        return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
     }
 
-    function dayHTML(x) {
-        const noRace = !x.jra.length && !x.loc.length;
-        return '<li><a class="day-card' + (x.today ? ' today' : '') + (noRace ? ' off' : '') + '" href="/"'
-            + ' title="タップで8/' + x.d + 'の確率テーブルへ（モックではTOPへ）">'
-            + (x.today ? '<span class="today-mk">本日</span>' : '')
-            + '<span class="d-date"><span class="d-num">' + x.d + '</span><br>'
-            + '<span class="d-dow ' + (DOW_CLS[x.dow] || '') + '">' + x.dow + '</span></span>'
-            + '<span class="d-body">'
-            + (x.jra.length
-                ? '<span class="d-row"><span class="d-tag jra">中央</span>' + x.jra.map(courseHTML).join('')
-                + (x.win5 ? '<span class="win5-mk">WIN5</span>' : '') + '</span>'
-                : '')
-            + (x.loc.length
-                ? '<span class="d-row"><span class="d-tag loc">地方</span>' + x.loc.map(courseHTML).join('') + '</span>'
-                : '')
-            + (noRace ? '<span class="d-none">開催なし</span>' : '')
-            + '</span><span class="d-chev">›</span></a></li>';
-    }
-
-    document.getElementById('dayList').innerHTML = WEEK1.map(dayHTML).join('');
-    document.getElementById('dayList2').innerHTML = WEEK2.map(dayHTML).join('');
-
-    document.querySelector('.month-nav').addEventListener('click', (e) => {
-        const t = e.target.closest('a');
-        if (t) e.preventDefault();
+    var todayYmd = todayYmdLocal();
+    // 曜日・本日ハイライト
+    document.querySelectorAll('.day-card[data-day]').forEach(function (card) {
+        var ymd = card.getAttribute('data-day');
+        if (!ymd) return;
+        var parts = ymd.split('-');
+        if (parts.length !== 3) return;
+        var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (isNaN(dt.getTime())) return;
+        var w = dt.getDay();
+        var dowEl = card.querySelector('.d-dow');
+        if (dowEl) {
+            dowEl.textContent = DOW[w] || '';
+            if (DOW_CLS[String(w)]) dowEl.classList.add(DOW_CLS[String(w)]);
+        }
+        // 本日
+        if (ymd === todayYmd) {
+            card.classList.add('today');
+            if (!card.querySelector('.today-mk')) {
+                var mk = document.createElement('span');
+                mk.className = 'today-mk';
+                mk.textContent = '本日';
+                card.insertBefore(mk, card.firstChild);
+            }
+        }
     });
 })();

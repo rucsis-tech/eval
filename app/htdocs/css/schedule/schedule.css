@@ -74,9 +74,19 @@
   .note{font-size:9.5px;color:var(--text-sub);padding:14px;line-height:1.8;}
   .note b{color:var(--text);}
 
+  /* ===== 週ブロック・2列（左に前半の週、右に後半を縦積み） ===== */
+  .week-block{display:block;}
+  .wk-col{display:block;}
+
   /* ===== ページ別（PC） ===== */
   @media (min-width:1024px){
-.pc-schedule{max-width:1080px;}
-    .pc-schedule .wk-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;grid-auto-flow:column;column-gap:20px;}
+    .pc-schedule{max-width:1080px;}
+  /* 4週＝左2・右2、5週＝左3・右2（ceil(n/2) で列分割／tpl の .wk-col） */
+    .pc-schedule .wk-grid{
+      display:flex;
+      align-items:flex-start;
+      gap:20px;
+    }
+    .pc-schedule .wk-col{flex:1;min-width:0;}
     .pc-schedule .wk-grid .day-list{padding:0;}
   }

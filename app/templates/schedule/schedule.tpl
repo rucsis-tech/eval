@@ -1,4 +1,4 @@
-{* P18 開催日程 *}
+{* P18 開催日程（$kaisai_week_info / $schedule_list。場名は重賞 race_code 9〜10桁目→place_names。複数場は PHP 拡張時） *}
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
@@ -6,6 +6,35 @@
 {/block}
 
 {block name="content"}
+    {assign var=cm value=$current_month+0}
+    {assign var=cy value=$current_year+0}
+    {if $cm <= 1}
+        {assign var=prev_y value=$cy-1}
+        {assign var=prev_m value=12}
+    {else}
+        {assign var=prev_y value=$cy}
+        {assign var=prev_m value=$cm-1}
+    {/if}
+    {if $cm >= 12}
+        {assign var=next_y value=$cy+1}
+        {assign var=next_m value=1}
+    {else}
+        {assign var=next_y value=$cy}
+        {assign var=next_m value=$cm+1}
+    {/if}
+    {if $prev_m < 10}{assign var=prev_ms value="0{$prev_m}"}{else}{assign var=prev_ms value=$prev_m}{/if}
+    {if $next_m < 10}{assign var=next_ms value="0{$next_m}"}{else}{assign var=next_ms value=$next_m}{/if}
+    {assign var=prev_ym value="{$prev_y}{$prev_ms}"}
+    {assign var=next_ym value="{$next_y}{$next_ms}"}
+    {* 場コード（レースコード日付8桁の次の2桁）→競馬場名 *}
+    {assign var=place_names value=[
+        '01'=>'札幌','02'=>'函館','03'=>'福島','04'=>'新潟','05'=>'東京',
+        '06'=>'中山','07'=>'中京','08'=>'京都','09'=>'阪神','10'=>'小倉',
+        '30'=>'門別','35'=>'盛岡','36'=>'水沢','42'=>'浦和','43'=>'船橋',
+        '44'=>'大井','45'=>'川崎','46'=>'金沢','47'=>'笠松','48'=>'名古屋',
+        '50'=>'園田','51'=>'姫路','54'=>'高知','55'=>'佐賀'
+    ]}
+
     <div class="pc-wrap pc-schedule">
 
         <div class="page-head">
@@ -15,17 +44,108 @@
         </div>
 
         <div class="month-nav">
-            <a href="#">‹</a>
-            <span class="m">2026年8月</span>
-            <a href="#">›</a>
-            <a href="#" class="today-btn">本日へ</a>
+            <a href="/schedule/schedule?ym={$prev_ym|escape:'url'}" aria-label="前の月">‹</a>
+            <span class="m">{$cy|escape}年{$cm|escape}月</span>
+            <a href="/schedule/schedule?ym={$next_ym|escape:'url'}" aria-label="次の月">›</a>
+            <a href="/schedule/schedule" class="today-btn">本日へ</a>
         </div>
 
+        {assign var=week_n value=0}
+        {foreach from=$kaisai_week_info|default:[] item=wd_count}
+            {if $wd_count|@count > 0}{assign var=week_n value=$week_n+1}{/if}
+        {/foreach}
+        {if $week_n % 2 == 0}
+            {assign var=left_count value=$week_n/2}
+        {else}
+            {assign var=left_count value=($week_n+1)/2}
+        {/if}
+
         <div class="wk-grid">
-            <div class="week-label">今週（8/3〜8/9）</div>
-            <ul class="day-list" id="dayList"></ul>
-            <div class="week-label">来週（8/10〜8/16）</div>
-            <ul class="day-list" id="dayList2"></ul>
+            {if $week_n > 0}
+            <div class="wk-col">
+            {assign var=wi value=0}
+            {foreach from=$kaisai_week_info|default:[] item=week_days name=weekloop}
+            {if $week_days|@count > 0}
+                {assign var=wi value=$wi+1}
+                {if $wi == $left_count+1}</div><div class="wk-col">{/if}
+                {assign var=wf value=$week_days[0]|split:'-'}
+                {assign var=wl value=$week_days[$week_days|@count-1]|split:'-'}
+                {assign var=wf_md value=$wf[1]|cat:'/'|cat:$wf[2]}
+                {assign var=wl_md value=$wl[1]|cat:'/'|cat:$wl[2]}
+                <div class="week-block">
+                <div class="week-label">
+                    {if $wi == 1}今週{elseif $wi == 2}来週{else}週{/if}
+                    （{$wf_md|escape}〜{$wl_md|escape}）
+                </div>
+                <ul class="day-list">
+                    {foreach from=$week_days item=day}
+                    {assign var=dp value=$day|split:'-'}
+                    {assign var=day_num value=$dp[2]+0}
+                    {assign var=day_md value=$dp[1]|cat:'/'|cat:$dp[2]}
+                    {assign var=day_ymd value=$dp[0]|cat:$dp[1]|cat:$dp[2]}
+                    {assign var=graded value=null}
+                    {if isset($schedule_list[$day])}
+                        {assign var=graded value=$schedule_list[$day]}
+                    {elseif isset($schedule_list[$day_ymd])}
+                        {assign var=graded value=$schedule_list[$day_ymd]}
+                    {/if}
+                    {assign var=top_href value='/'}
+                    {if $graded && $graded->race_code|default:'' != ''}
+                        {assign var=top_href value='/?rc='|cat:($graded->race_code|escape:'url')}
+                    {/if}
+                    <li>
+                        <a class="day-card" href="{$top_href|escape:'html'}"
+                           data-day="{$day|escape}" title="タップで{$day_md|escape}の確率テーブルへ">
+                            <span class="d-date">
+                                <span class="d-num">{$day_num|escape}</span><br>
+                                <span class="d-dow"></span>
+                            </span>
+                            <span class="d-body">
+                                {if $graded}
+                                {assign var=ri value=$graded->info}
+                                {assign var=rc value=$graded->race_code|default:''}
+                                {assign var=rc_ymd value=$rc|truncate:8:''}
+                                {assign var=rc10 value=$rc|truncate:10:''}
+                                {assign var=place_code value=$rc10|replace:$rc_ymd:''}
+                                {assign var=venue_name value=$place_names[$place_code]|default:''}
+                                {if $venue_name == ''}
+                                    {if $ri.keibajo|default:'' != ''}{assign var=venue_name value=$ri.keibajo}
+                                    {elseif $ri['keibajo']|default:'' != ''}{assign var=venue_name value=$ri['keibajo']}{/if}
+                                {/if}
+                                {assign var=is_local value=false}
+                                {if $place_code+0 >= 30}{assign var=is_local value=true}{/if}
+                                {assign var=gname value=''}
+                                {if $ri.kyosomei|default:'' != ''}{assign var=gname value=$ri.kyosomei}
+                                {elseif $ri['kyosomei']|default:'' != ''}{assign var=gname value=$ri['kyosomei']}{/if}
+                                {assign var=show_win5 value=false}
+                                {if $ri.win5|default:0 == 1 || $ri.win5|default:0 == '1'}{assign var=show_win5 value=true}
+                                {elseif $ri['win5']|default:0 == 1 || $ri['win5']|default:0 == '1'}{assign var=show_win5 value=true}{/if}
+                                <span class="d-row">
+                                    <span class="d-tag {if $is_local}loc{else}jra{/if}">{if $is_local}地方{else}中央{/if}</span>
+                                    <span class="d-course">
+                                        {$venue_name|escape}
+                                        {if $gname != ''}<span class="g">{$gname|escape}</span>{/if}
+                                    </span>
+                                    {if $show_win5}<span class="win5-mk">WIN5</span>{/if}
+                                </span>
+                                {else}
+                                <span class="d-row">
+                                    <span class="d-none">開催あり（詳細はTOPで確認）</span>
+                                </span>
+                                {/if}
+                            </span>
+                            <span class="d-chev">›</span>
+                        </a>
+                    </li>
+                    {/foreach}
+                </ul>
+                </div>
+            {/if}
+            {/foreach}
+            </div>
+            {else}
+            <p class="note" style="padding:20px 14px;">この月の開催予定はまだ登録されていません。</p>
+            {/if}
         </div>
 
         <p class="note">※ 開催日程は主催者発表に基づき更新されます（代替開催・中止は速報でお知らせ）。
@@ -36,5 +156,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/schedule/schedule.js"></script>
+    <script src="/js/schedule/schedule.js?v=20261210"></script>
 {/block}
