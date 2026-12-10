@@ -218,7 +218,43 @@ function validateRaceCode( $rc )
     $Smarty->assign('current_raceNo', $current_raceNo );
     $Smarty->assign('current_raceCode', $current_raceCode );
 
-    //var_dump($race_list);
+    //var_dump($kaisai_list);
+    //開催日全体の発送時刻リスト
+    $hasso_all_list = [];
+    foreach ($kaisai_list as $kaisai) {
+            for ($i=0; $i<count($kaisai->races); $i++) {
+                $hasso_all_list[] = array(
+                    "day" => $kaisai->day,
+                    "place_code" => $kaisai->place,
+                    "race_code" => $kaisai->races[$i]->race_code,
+                    "hasso_jikoku" => $kaisai->races[$i]->info['hasso_jikoku']
+                );
+            }
+        }
+
+    //発送時刻を並び替え
+    array_multisort(array_column($hasso_all_list, 'hasso_jikoku'), SORT_ASC, $hasso_all_list);
+
+    $Smarty->assign('hasso_all_list', $hasso_all_list);
+    //var_dump($hasso_all_list);
+
+    //直近の発送時刻間近の3レースを取得
+    $now = date("Y-m-d H:i");
+    $pick_array_num = 0;
+    for ($i=0; $i<count($hasso_all_list); $i++) {
+        $hasso_time = strtotime($hasso_all_list[$i]['day']. ' ' . $hasso_all_list[$i]['hasso_jikoku']);
+        if ($hasso_time > $now) {
+            $pick_array_num = $i;
+            break;
+        }
+    }
+    $hasso_near_list = [];
+    if ($pick_array_num > 0) {
+        $hasso_near_list = array_slice($hasso_all_list, $pick_array_num, 3);
+    }
+    $Smarty->assign('hasso_near_list', $hasso_near_list);
+    //var_dump($hasso_near_list);
+
 
 
     // 日付タブ用 ?rc=（場・レース番号維持、不可時は先頭有効レース）
@@ -313,6 +349,7 @@ function validateRaceCode( $rc )
     foreach ($venue_rows as $kaisai) {
         $place = (string)$kaisai->place;
         $info = is_array($kaisai->info ?? null) ? $kaisai->info : [];
+        $keibajo_category = $info['keibajo_category'] ?? '';
         $label = $info['keibajo'] ?? (Race::PLACES[$place] ?? $place);
         $is_local = ((int)$place >= 30);
         $is_current = ($place === (string)$current_jyo);
@@ -323,9 +360,14 @@ function validateRaceCode( $rc )
             'is_current' => $is_current,
             'is_local' => $is_local,
             'class' => $class,
+            'keibajo_category' => $keibajo_category,
         ];
     }
+    //東西裏で並び替え
+    array_multisort(array_column($kaisai_place_list, 'keibajo_category'), SORT_ASC, $kaisai_place_list);
+
     $Smarty->assign('kaisai_place_list', $kaisai_place_list);
+    //var_dump($kaisai_place_list);
 
     // レース番号タブ（現在の開催・?rc= で遷移）
     $current_race_bango = (int)$race_no_suffix;
@@ -357,45 +399,7 @@ function validateRaceCode( $rc )
     }
     $Smarty->assign('race_tab_list', $race_tab_list);
 
-    // 東西裏の情報を別の変数に
-    //どのように取得するか相談
-    //$tozaiura = $kaisai_list[$current_date]['tozai'];
-    //$Smarty->assign('tozaiura', $tozaiura );
-
-    //この一連のデータが必要かどうか？一旦保留
-    /*
-
-    $bangumi = $Keiba->getBangumiJoho( $current_date );   // 対象日の番組を取得
-    if( is_null($bangumi) ){ $error_code = ERROR_NO_KAISAI_DATA; goto _999; };
-    if( empty( $bangumi[$kaisai_code]['race']) ){
-        // 引数の開催場所が無い場合先頭の開催場所にする。
-        $first = null;
-        foreach ($tozaiura as $v) {
-            if ($v !== "") {
-                $kaisai_code = $v;
-                break;
-            }
-        }
-    }
-    if( empty( $bangumi[$kaisai_code]['race']) ){ $error_code = ERROR_NO_KAISAI_DATA; goto _999; };
-    $race_list = $bangumi[$kaisai_code]['race'];
-    if( is_null($race_list) ){ $error_code = ERROR_NO_KAISAI_DATA; goto _999; };
-
-    $race_result_count = 0;
-    $race_keys = [];
-    foreach ($bangumi[$kaisai_code]['race'] as $key => $value) {
-        if( $value['commit'] != 9 ) $race_keys[] = $key;
-        if( $value['commit'] >= 5 && $value['commit'] <= 7 ){
-            $race_result_count++;
-        }
-    }
-    $Smarty->assign('race_result_count', $race_result_count );      // 日付、場所のドロップダウンリスト用
-//echo "レース結果数：" . $race_result_count . "<br>";
-//echo "<pre>" . json_encode($bangumi, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE ) . "</pre>";
-    */
-
-
-
+    //レース情報取得
     $race_joho = [];
     $current_race = null;
     $race_bango_int = (int)$current_raceNo;
@@ -460,6 +464,7 @@ function validateRaceCode( $rc )
         'going' => $going,
         'hasso' => $hasso,
     ];
+
 
 
     //出走馬情報取得
