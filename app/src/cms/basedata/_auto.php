@@ -35,8 +35,8 @@ foreach ($files as $key => $file) {
             BaseData::convToRace($csv, true); // 更新
             $response = 'OK';
         } else if (str_contains($csv, '着順')) {
-            BaseData::convToUma($csv, false); // 事前チェック
-            BaseData::convToUma($csv, true); // 更新
+            BaseData::convToRate($csv, false); // 事前チェック
+            BaseData::convToRate($csv, true); // 更新
             $response = 'OK';
         } else if (str_contains($csv, '基礎')) {
             BaseData::convToWindex($csv, false); // 事前チェック
@@ -52,7 +52,7 @@ foreach ($files as $key => $file) {
             $Chatwork->postRoomsFile($room_id, '', $file['tmp_name'], $name);
         }
 
-        // windex_local_day 作成
+        // tool_local_day 作成
         if (!empty(BaseData::$TargetYYYYMMDD)) {
             $target_day = BaseData::toDay(BaseData::$TargetYYYYMMDD);
             BaseData::getWindexDay($target_day);

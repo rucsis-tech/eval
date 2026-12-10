@@ -1,7 +1,7 @@
 {if $template_type=='body'}
     <!-- BODY ------------------------------------------------------------------------------------------------------->
     <!-- BODY ------------------------------------------------------------------------------------------------------->
-    <h3>Windex地方版 upload確認</h3>
+    <h3>Evalベースデータ upload確認</h3>
     <div style="">
 
         <form action="upload.php" method="POST" enctype="multipart/form-data" style="margin:8px 0;">

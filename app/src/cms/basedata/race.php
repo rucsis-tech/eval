@@ -7,20 +7,21 @@ $Smarty->auth('WindexList', 'windex');
 
 $race_code = $_REQUEST['race_code'] ?? '';
 
-
-$WindexRace = BaseData::where('race_code', $race_code)->first();
-$place = substr($WindexRace->race_code,8,2);
+// レース情報
+$WindexRace = BaseData::defaultRaceQuery()->where('race_info.race_code', $race_code)->first();
+BaseData::cast($WindexRace)->datalizeRace();
+$place = $WindexRace->place;
 $Smarty->assign('WindexRace', $WindexRace);
 $Smarty->assign('PLACES', Race::PLACES);
 $Smarty->assign('place', $place);
-//pre($WindexRace);
 
-$WindexUmas = BaseData::table(BaseData::TABLE_UMA)
-    ->where('race_code', $race_code)
+// 馬情報
+$WindexUmas = BaseData::defaultUmaQuery()
+    ->where('basedata_uma.race_code', $race_code)
     ->orderBy('umaban')
     ->all();
 foreach ($WindexUmas as $WindexUma) {
-    $WindexUma->datalizeUma();
+    BaseData::cast($WindexUma)->datalize();
 }
 $Smarty->assign('WindexUmas', $WindexUmas);
 

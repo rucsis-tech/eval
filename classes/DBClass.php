@@ -544,6 +544,11 @@ class DBClass extends stdClass {
 
     }
 
+    public function saveWork($table = null): void {
+        $this->save(['work' => $this->work], $table);
+    }
+
+
     public function storeWork($property, $post, $default = ''): void {
         $value = $post[$property] ?? $default;
         $this->$property = $value;

@@ -1,7 +1,7 @@
 {if $template_type=='body'}
     <!-- BODY ------------------------------------------------------------------------------------------------------->
     <!-- BODY ------------------------------------------------------------------------------------------------------->
-    <h3></h3>Evalレースデータ</h3>
+    <h3>Evalベースデータ</h3>
     <div style="">
         <div class="tab_block">
             <h4>
@@ -18,8 +18,8 @@
                     <th>馬名</th>
 
                     <th>単勝確率</th>
-                    <th>連対確率</th>
-                    <th>複勝確率</th>
+                    <th>2着内確率</th>
+                    <th>3着内確率</th>
                     <th>単勝期待値</th>
                     <th>複勝期待値</th>
 
@@ -35,8 +35,8 @@
                         <td class="text-start">{$WindexUma->name}</td>
 
                         <td>{$WindexUma->tansho}</td>
-                        <td>{$WindexUma->rentai}</td>
-                        <td>{$WindexUma->fukusho}</td>
+                        <td>{$WindexUma->nichaku}</td>
+                        <td>{$WindexUma->sanchaku}</td>
                         <td>{$WindexUma->tan_kitai}</td>
                         <td>{$WindexUma->fuku_kitai}</td>
 

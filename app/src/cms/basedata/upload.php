@@ -45,15 +45,9 @@ $Smarty->action(function ($Smarty) {
             try {
 
                 if ($key === 'basedata_uma') {
-                    $resources[$key]['data'] = BaseData::convToUma($csv, $write);
+                    $resources[$key]['data'] = BaseData::convToRate($csv, $write);
                     if ($write) {
                         $list = $resources[$key]['data']['list'];
-                        foreach ($list as $key => $item) {
-                            $race_code = $item['race_code'];
-                            $BaseRace = BaseData::from('basedata_race')->where('race_code', $race_code)->first();
-                            if (empty($BaseRace)) BaseData::insert(['race_code' => $race_code], 'basedata_race');
-                        }
-
                     }
                 }
 
@@ -72,7 +66,7 @@ $Smarty->action(function ($Smarty) {
     //pre($resources);
     if (!empty(BaseData::$TargetYYYYMMDD)) {
         $target_day = BaseData::toDay(BaseData::$TargetYYYYMMDD);
-        BaseData::getWindexDay($target_day);
+        Race::getKaisaiDay($target_day);
     }
 
     if ($write) $Smarty->location("index?target_day={$target_day}");

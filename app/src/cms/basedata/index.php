@@ -21,14 +21,12 @@ $Smarty->action(function ($Smarty) {
         $days[$day]['Kaisai'] = [];
         if (empty($target_day)) $target_day = $day;
         // windex_day 確認
-        $Day = BaseData::getWindexDay($day);
+        $Day = Race::getKaisaiDay($day);
         $days[$day]['Windex'] = $Day;
         if (isset($_REQUEST['start_at']) && ($target_day === $day)) {
             $Day->save(['start_at' => $_REQUEST['start_at']], BaseData::TABLE_DAY);
         }
     }
-
-    //prex($days);
 
 
     $Smarty->assign('days', json_decode(json_encode($days), true));
@@ -40,15 +38,18 @@ $Smarty->action(function ($Smarty) {
     // 対象日の情報取得
     $YYYYMMDD = BaseData::toYYYYMMDD($target_day);
     //$Target = $Kaisai;
-    $WindexDay = BaseData::getWindexDay($target_day);
+    $WindexDay = Race::getKaisaiDay($target_day);
     if (isset($_REQUEST['weekend_at'])) {
         $WindexDay->save(['weekend_at' => $_REQUEST['weekend_at']], BaseData::TABLE_DAY);
     }
     $win5 = $WindexDay->work()['win5'] ?? [];
+
+
     // レース一覧
-    $WindexRaces = BaseData::defaultQuery($target_day)->all();
+    $WindexRaces = BaseData::defaultRaceQuery($target_day)->all();
     foreach ($WindexRaces as $WindexRace) {
-        $WindexRace->place = substr($WindexRace->race_code, 8, 2);
+        $WindexRace = BaseData::cast($WindexRace);
+        $WindexRace->datalizeRace();
         // ポイント消費
         $WindexRace->point_count = Point::table('point_origin')
             ->where('category', 'IN', [Point::CATEGORY_WINDEX_RACE, Point::CATEGORY_CONTENT_CANCEL])

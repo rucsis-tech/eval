@@ -27,6 +27,7 @@ class Race extends Model {
         '51' => '姫路',
         '54' => '高知',
         '55' => '佐賀',
+        'ALL' => 'すべて'
     ];
     const WEEK_STARTS = [
         '2026-11-23' => ['adjust' => +1],
@@ -36,6 +37,27 @@ class Race extends Model {
 
     // ------------------------------------------------------------------------
     // 更新用
+
+    /**
+     * 開催日情報の取得
+     * @param $target_day
+     * @return self
+     * @throws Exception
+     */
+
+    static
+    public function getKaisaiDay($target_day): self {
+        $Day = self::table('race_day')->where('day', $target_day)->first();
+        if (empty($Day)) {
+            $start_at = self::date(strtotime($target_day) - 3600 * 6);
+            self::table('race_day')->insert([
+                'day' => $target_day,
+                'start_at' => $start_at,
+            ]);
+            $Day = self::table('race_day')->where('day', $target_day)->first();
+        }
+        return $Day;
+    }
 
     /**
      * 開催情報書き込み
@@ -54,6 +76,7 @@ class Race extends Model {
             $KaisaiData['start_at'] = $KaisaiData['day'];
             self::insert($KaisaiData, 'race_kaisai');
         }
+        self::getKaisaiDay($KaisaiData['day']);
     }
 
     /**

@@ -14,13 +14,12 @@ http://localhost:5173/
 ### STGでの更新ビルド
 
 
-nvm install 16.20.1  
+nvm install 18.15.0
+nvm use 18.15.0
 export NODE_OPTIONS="--max-old-space-size=1024";cd /opt/neouma/admin;npm run build;
-
 
 ### AmazonLinux2 更新のためか、npmがよく繋がらなくなる
 
-$ nvm install 16.20.1
 
 ### ビルドするためのメモリが足らない
 

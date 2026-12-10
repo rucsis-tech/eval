@@ -18,8 +18,10 @@ use classes\SessionClass;
         $status = $request['status'];
         $point = $request['point'];
 
-        $WindexRace = BaseData::where('race_code', $race_code)->first();
-        $WindexRace->save(['status' => $status, 'need_points' => $point]);
+        $WindexRace = BaseData::table('race_info')->where('race_code', $race_code)->first();
+        $WindexRace->save(['status' => $status],'race_info');
+        $WindexRace->work(['need_points' => $point]);
+        $WindexRace->saveWork('race_info');
     }
 
     return $result;

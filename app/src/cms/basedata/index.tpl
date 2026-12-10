@@ -64,8 +64,8 @@
                     <th>場所</th>
                     <th>レースコード</th>
                     <th>レース名</th>
-                    <!--th>中止</th-->
-                    <!--th>ポイント</th-->
+                    <th>中止</th>
+                    <th>ポイント</th>
                     <th style="text-align: center;">会員利用</th>
                     <th></th>
                 </tr>
@@ -77,8 +77,8 @@
                         <td><a href="race?race_code={$WindexRace->race_code}">{$WindexRace->race_code}</a></td>
                         <td>{$WindexRace->race_name}</td>
 
-                        <!--td><input id="s{$WindexRace->race_code}" type="checkbox" value="1" {$WindexRace->status?'checked':''} onchange="onChange(this)" style="scale: 180%;margin-top: 6px;"></td-->
-                        <!--td><input id="p{$WindexRace->race_code}" type="number" value="{$WindexRace->need_points}" onchange="onChange(this)" onkeydown="onChange(this)" class="text-end"></td-->
+                        <td><input id="s{$WindexRace->race_code}" type="checkbox" value="1" {$WindexRace->status?'checked':''} onchange="onChange(this)" style="scale: 180%;margin-top: 6px;"></td>
+                        <td><input id="p{$WindexRace->race_code}" type="number" value="{$WindexRace->need_points}" onchange="onChange(this)" onkeydown="onChange(this)" class="text-end"></td>
                         <td style="text-align: center;">
                             {if $WindexRace->point_count}
                                 <a href="race?race_code={$WindexRace->race_code}#point">有</a>

@@ -13,7 +13,7 @@
 
                 <li class="dropdown mx-2">
                     <a href="#" class="d-flex align-items-center col-lg-4 mb-2 mb-lg-0 link-body-emphasis text-decoration-none dropdown-toggle text-white" data-bs-toggle="dropdown" aria-expanded="false">
-                        ページ表示管理
+                        表示情報
                     </a>
                     <ul class="dropdown-menu text-small shadow">
                         <li><a class="dropdown-item" href="/cms/topic/">トピックス</a></li>
@@ -22,25 +22,28 @@
                     </ul>
                 </li>
 
+
+
                 <li class="dropdown mx-2">
                     <a href="#" class="d-flex align-items-center col-lg-4 mb-2 mb-lg-0 link-body-emphasis text-decoration-none dropdown-toggle text-white" data-bs-toggle="dropdown" aria-expanded="false">
-                        ライセンス商品管理
+                        ベースデータ
                     </a>
                     <ul class="dropdown-menu text-small shadow">
-                        <li><a class="dropdown-item" href="/cms/tool/">攻略ツール（現時点では仕様検討中／未確定）</a></li>
+                        <li><a class="dropdown-item" href="/cms/basedata/">Evalベースデータ</a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+
                     </ul>
                 </li>
 
                 <li class="dropdown mx-2">
                     <a href="#" class="d-flex align-items-center col-lg-4 mb-2 mb-lg-0 link-body-emphasis text-decoration-none dropdown-toggle text-white" data-bs-toggle="dropdown" aria-expanded="false">
-                        レース関連管理
+                        攻略ツール
                     </a>
                     <ul class="dropdown-menu text-small shadow">
-                        <li><a class="dropdown-item" href="/cms/enquete/">アンケート</a></li>
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
-                        <li><a class="dropdown-item" href="/cms/basedata/">Evalベースデータ</a></li>
+                        <li><a class="dropdown-item" href="/cms/tool_local/">地方競馬好走確率</a></li>
+                        <li><a class="dropdown-item" href="/cms/tool/">攻略ツール（現時点では仕様検討中／未確定）</a></li>
                     </ul>
                 </li>
 
@@ -50,6 +53,7 @@
                         集計
                     </a>
                     <ul class="dropdown-menu text-small shadow">
+                        <li><a class="dropdown-item" href="/cms/enquete/">アンケート</a></li>
                         <li><a class="dropdown-item" href="/cms/license/point" aria-current="page">ライセンス商品集計</a></li>
                     </ul>
                 </li>
