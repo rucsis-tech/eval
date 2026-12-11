@@ -10,7 +10,7 @@ if (isset($_POST['insert'])) {
         'type' => Info::TYPE_TOPIC,
         'title' => '新規'
     ]);
-    $Smarty->location('/cms/recommend/edit?id=' . $id);
+    $Smarty->location('/cms/topic/edit?id=' . $id);
 }
 // --------------------------------------------------
 // 削除

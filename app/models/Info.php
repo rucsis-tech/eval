@@ -3,7 +3,7 @@
 class Info extends Model {
     protected static string $tableName = 'info';
 
-    const TYPE_NEWS = 'news';
+    const TYPE_NEWS = 'news';   // 速報
     const TYPE_INFO = 'info';
 
     const TYPE_TOPIC = 'topic';
@@ -27,7 +27,7 @@ class Info extends Model {
 
     private function datalizeNews() {
         $this->link_url = $this->work('link_url');
-        $this->text = $this->work('text', '');
+        $this->content = $this->work('content', '');
         $this->disabled = ($this->priority < 1) ? 1 : 0;
         $this->priority = abs($this->priority);
     }
@@ -36,7 +36,7 @@ class Info extends Model {
         $this->priority = $post['priority'] * ($post['disabled'] ? -1 : 1);
         $this->work([
             'link_url' => trim($post['link_url']),
-            'text' => trim($post['text']),
+            'content' => trim($post['content']),
         ]);
 
         $this->save([

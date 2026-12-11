@@ -19,6 +19,8 @@ class Image extends Model {
      * @param $category
      * @param $rid
      * @param $path
+     * @param string $origin
+     * @param bool $override
      * @return Image|null
      * @throws Exception
      */

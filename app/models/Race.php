@@ -1,6 +1,13 @@
 <?php
 
+use trait\KaimeTrait;
+
 class Race extends Model {
+
+    use KaimeTrait;
+
+    protected static string $tableName = 'race_info';
+    static $CANCEL_ENABLE = false;    // キャンセル馬の扱い
 
     const PLACES = [
         '01' => '札幌',
@@ -104,7 +111,7 @@ class Race extends Model {
      * @return void
      * @throws Exception
      */
-    static public function writeUma($race_code, $umaban, $registration, $info) {
+    static public function writeUma($race_code, $umaban, $registration, $info, $works = []) {
         $Exists = self::table('race_uma')
             ->where('race_code', $race_code)
             ->where('registration', $registration)
@@ -119,8 +126,12 @@ class Race extends Model {
         if ($Exists) {
             $Exists->save($UmaData, 'race_uma');
         } else {
-            self::insert($UmaData, 'race_uma');
+            $id = self::insert($UmaData, 'race_uma');
+            $Exists = self::table('race_info')->first($id);
         }
+        foreach ($works as $key => $value) $Exists->work($key, $value);
+        if ($works) $Exists->saveWork();
+
     }
     // ------------------------------------------------------------------------
     // 取得用
@@ -267,5 +278,25 @@ class Race extends Model {
         } else {
             return '';
         }
+    }
+
+    /**
+     * 自動カイメ的中判定
+     * @return array
+     * @throws Exception
+     */
+
+    public function judgeAll() {
+        // 馬を六頭抽出
+        $UmaList = BaseData::where('race_code', $this->race_code)->orderBy('win_rate', 'DESC')->limit(6)->all();
+        $selected = [];
+        foreach ($UmaList as $Uma) $selected[] = $Uma->umaban;
+        $k1 = $this->judgement(8, $selected);
+        $k2 = $this->judgement(13, $selected);
+        $k3 = $this->judgement(22, $selected);
+        $k4 = $this->judgement(31, $selected);
+
+        return [$k1, $k2, $k3, $k4];
+
     }
 }

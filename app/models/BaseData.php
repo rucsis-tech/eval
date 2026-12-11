@@ -1,13 +1,8 @@
 <?php
 
 use classes\DBQueryClass;
-use trait\KaimeTrait;
 
 class BaseData extends Model {
-
-    use KaimeTrait;
-    static $CANCEL_ENABLE = false;    // キャンセル馬の扱い
-    static $DEFAULT_POINT = 100;
 
     protected static string $tableName = 'basedata_uma';
     public static string $TargetYYYYMMDD = '';
@@ -15,7 +10,7 @@ class BaseData extends Model {
     public const TABLE_DAY = 'race_day';
     public const TABLE_UMA = 'basedata_uma';
 
-
+    static $DEFAULT_POINT = 100;
 
 
     /**

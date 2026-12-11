@@ -25,7 +25,7 @@
                 <tr>
                     <th>テキスト</th>
                     <td style="min-width:100px;">
-                        <textarea name="text" form="edit_submit" cols="40">{$Topic->text}</textarea>
+                        <textarea name="content" form="edit_submit" cols="40">{$Topic->content}</textarea>
                     </td>
                 </tr>
 

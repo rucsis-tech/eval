@@ -2,22 +2,126 @@
 
 namespace trait;
 
-use ContentKaime;
 
-const TID_TAN_SHO = 1;  //'単勝',   // case 1'=> 単勝 1着になる馬を当てる馬券
-const TID_FUKU_SHO = 2; //'複勝',   // case 2'=> 複勝 3着までに入る馬を当てる馬券 7頭以下の場合は、2着までが的中
-const TID_WAKU_REN = 3;  //'枠連',   // case 3'=> 枠連 1着と2着になる馬の枠番号の組合せを当てる馬券
-const TID_UMA_REN = 4;  //'馬連',   // case 4'=> 馬連 1着と2着になる馬の馬番号の組合せを当てる馬券
-const TID_UMA_TAN = 5;  //'馬単',   // case 5'=> 馬単 1着と2着になる馬の馬番号を着順通りに当てる馬券
-const TID_WIDE = 6;     //'ワイド',  // case 6'=> ワイド 3着までに入る2頭の組合せを馬番号で当てる馬券
-const TID_3REN_PUKU = 7; //'3連複',   // case 7'=> 3連複 1着から3着に入る3頭の馬を選び、その馬たちが順番に関係なく3着以内に入れば的中
-const TID_3REN_TAN = 8; //'3連単',   // case 8'=> 3連単 1着、2着、3着となる馬の馬番号を着順通りに的中させる
-
-const VID_NONE = 0;     //'なし',
-const VID_NAGASHI = 1; // '流し',           // 1'=> 特定の馬を軸にして複数の組み合わせ
-const VID_BOX = 2;     //'ボックス',        // 2'=> いくつか選択した馬（枠）番について、その全ての組合せを購入する
 
 trait KaimeTrait {
+    const TID_TAN_SHO = 1;  //'単勝',   // case 1'=> 単勝 1着になる馬を当てる馬券
+    const TID_FUKU_SHO = 2; //'複勝',   // case 2'=> 複勝 3着までに入る馬を当てる馬券 7頭以下の場合は、2着までが的中
+    const TID_WAKU_REN = 3;  //'枠連',   // case 3'=> 枠連 1着と2着になる馬の枠番号の組合せを当てる馬券
+    const TID_UMA_REN = 4;  //'馬連',   // case 4'=> 馬連 1着と2着になる馬の馬番号の組合せを当てる馬券
+    const TID_UMA_TAN = 5;  //'馬単',   // case 5'=> 馬単 1着と2着になる馬の馬番号を着順通りに当てる馬券
+    const TID_WIDE = 6;     //'ワイド',  // case 6'=> ワイド 3着までに入る2頭の組合せを馬番号で当てる馬券
+    const TID_3REN_PUKU = 7; //'3連複',   // case 7'=> 3連複 1着から3着に入る3頭の馬を選び、その馬たちが順番に関係なく3着以内に入れば的中
+    const TID_3REN_TAN = 8; //'3連単',   // case 8'=> 3連単 1着、2着、3着となる馬の馬番号を着順通りに的中させる
+
+    const VID_NONE = 0;     //'なし',
+    const VID_NAGASHI = 1; // '流し',           // 1'=> 特定の馬を軸にして複数の組み合わせ
+    const VID_BOX = 2;     //'ボックス',        // 2'=> いくつか選択した馬（枠）番について、その全ての組合せを購入する
+
+    const TICKETS = [
+        'なし',
+        '単勝',   // case 1'=> 単勝 1着になる馬を当てる馬券
+        '複勝',   // case 2'=> 複勝 3着までに入る馬を当てる馬券 7頭以下の場合は、2着までが的中
+        '枠連',   // case 3'=> 枠連 1着と2着になる馬の枠番号の組合せを当てる馬券
+        '馬連',   // case 4'=> 馬連 1着と2着になる馬の馬番号の組合せを当てる馬券
+        '馬単',   // case 5'=> 馬単 1着と2着になる馬の馬番号を着順通りに当てる馬券
+        'ワイド',  // case 6'=> ワイド 3着までに入る2頭の組合せを馬番号で当てる馬券
+        '3連複',   // case 7'=> 3連複 1着から3着に入る3頭の馬を選び、その馬たちが順番に関係なく3着以内に入れば的中
+        '3連単',   // case 8'=> 3連単 1着、2着、3着となる馬の馬番号を着順通りに的中させる
+    ];
+
+    // 結果付き合わせ用キー
+    const TICKET_KEYS = [
+        'none',
+        'tansho',   // case 1'=> 単勝 1着になる馬を当てる馬券
+        'fukusho',   // case 2'=> 複勝 3着までに入る馬を当てる馬券 7頭以下の場合は、2着までが的中
+        'fukusho',   // case 3'=> 枠連 1着と2着になる馬の枠番号の組合せを当てる馬券
+        'umaren',   // case 4'=> 馬連 1着と2着になる馬の馬番号の組合せを当てる馬券
+        'umatan',   // case 5'=> 馬単 1着と2着になる馬の馬番号を着順通りに当てる馬券
+        'wide',      // case 6'=> ワイド 3着までに入る2頭の組合せを馬番号で当てる馬券
+        'sanrenpuku',   // case 7'=> 3連複 1着から3着に入る3頭の馬を選び、その馬たちが順番に関係なく3着以内に入れば的中
+        'sanrentan',   // case 8'=> 3連単 1着、2着、3着となる馬の馬番号を着順通りに的中させる
+    ];
+
+    const VARIATIONS = [
+        'なし',
+        '流し',           // 1'=> 特定の馬を軸にして複数の組み合わせ
+        'ボックス',        // 2'=> いくつか選択した馬（枠）番について、その全ての組合せを購入する
+        'フォーメーション', // 3' => 1着馬、2着馬、3着馬（連複の場合は1頭（枠）目、2頭（枠）目、3頭目）を、それぞれ1頭（枠）以上選択して、購入可能な組合せのすべてを購入する
+        '軸1着',          // 4'=>
+        '軸2着',          // 5'=>
+        '軸1頭',          // 6'=>
+        '軸2頭',         // 7'=>
+        '軸1着',         // 8'=> 3連単　軸1着
+        '軸2着',         // 9'=> 3連単　軸2着
+        '軸3着',         // 10'=> 3連単　軸3着
+        '1・2着流し',     // 11'=> 3連単　1・2着流し
+        '1・3着流し',     // 12'=> 3連単　1・3着流し
+        '2・3着流し',     // 13'=> 3連単　2・3着流し
+        '軸1頭マルチ',    // 14'=> 馬単/3連単　軸1頭マルチ
+        '軸2頭マルチ',    // 15'=> 3連単　軸2頭マルチ
+
+    ];
+
+
+    const PATTERNS = [
+        // なし
+        ['pattern_id' => 0, 't_id' => 0, 'v_id' => 0, 'min_select' => 0, 'checks' => []],
+
+        // 1'=>単勝
+        ['pattern_id' => 1, 't_id' => 1, 'v_id' => 0, 'min_select' => 1, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        // 2'=>複勝
+        ['pattern_id' => 2, 't_id' => 2, 'v_id' => 0, 'min_select' => 1, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+
+
+        // 3'=>枠連
+        ['pattern_id' => 3, 't_id' => 3, 'v_id' => 0, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 4, 't_id' => 3, 'v_id' => 1, 'min_select' => 2, 'checks' => [['type' => "radio", 'caption' => "軸"], ['type' => "checkbox", 'caption' => "相手"],]],
+        ['pattern_id' => 5, 't_id' => 3, 'v_id' => 2, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"], ['type' => "checkbox", 'caption' => "同枠"],]],
+        // 4'=>馬連
+        ['pattern_id' => 6, 't_id' => 4, 'v_id' => 0, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 7, 't_id' => 4, 'v_id' => 1, 'min_select' => 2, 'checks' => [['type' => "radio", 'caption' => "軸馬"], ['type' => "checkbox", 'caption' => "相手"],]],
+        ['pattern_id' => 8, 't_id' => 4, 'v_id' => 2, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 9, 't_id' => 4, 'v_id' => 3, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "1頭目"], ['type' => "checkbox", 'caption' => "2頭目"],]],
+        // 5'=>馬単
+        ['pattern_id' => 10, 't_id' => 5, 'v_id' => 0, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 11, 't_id' => 5, 'v_id' => 4, 'min_select' => 2, 'checks' => [['type' => "radio", 'caption' => "軸馬1着"], ['type' => "checkbox", 'caption' => "相手"],]],
+        ['pattern_id' => 12, 't_id' => 5, 'v_id' => 5, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "相手"], ['type' => "radio", 'caption' => "軸馬2着"],]],
+        ['pattern_id' => 13, 't_id' => 5, 'v_id' => 2, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 14, 't_id' => 5, 'v_id' => 3, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "1着"], ['type' => "checkbox", 'caption' => "2着"],]],
+        // 6'=>ワイド
+        ['pattern_id' => 15, 't_id' => 6, 'v_id' => 0, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 16, 't_id' => 6, 'v_id' => 1, 'min_select' => 2, 'checks' => [['type' => "radio", 'caption' => "軸馬"], ['type' => "checkbox", 'caption' => "相手"],]],
+        ['pattern_id' => 17, 't_id' => 6, 'v_id' => 2, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 18, 't_id' => 6, 'v_id' => 3, 'min_select' => 2, 'checks' => [['type' => "checkbox", 'caption' => "1頭目"], ['type' => "checkbox", 'caption' => "2頭目"],]],
+
+
+        // 3連複
+        ['pattern_id' => 19, 't_id' => 7, 'v_id' => 0, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 20, 't_id' => 7, 'v_id' => 6, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬"], ['type' => "checkbox", 'caption' => "相手"],]],
+        ['pattern_id' => 21, 't_id' => 7, 'v_id' => 7, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬1頭目"], ['type' => "radio", 'caption' => "軸馬2頭目"], ['type' => "checkbox", 'caption' => "相手",]]],
+        ['pattern_id' => 22, 't_id' => 7, 'v_id' => 2, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 23, 't_id' => 7, 'v_id' => 3, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "1頭目"], ['type' => "checkbox", 'caption' => "2頭目"], ['type' => "checkbox", 'caption' => "3頭目",]]],
+        // 3連単
+        ['pattern_id' => 24, 't_id' => 8, 'v_id' => 0, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 25, 't_id' => 8, 'v_id' => 8, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬1着"], ['type' => "checkbox", 'caption' => "相手"],]],
+        ['pattern_id' => 26, 't_id' => 8, 'v_id' => 9, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "相手"], ['type' => "radio", 'caption' => "軸馬2着"],]],
+        ['pattern_id' => 27, 't_id' => 8, 'v_id' => 10, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "相手"], ['type' => "radio", 'caption' => "軸馬3着"],]],
+        ['pattern_id' => 28, 't_id' => 8, 'v_id' => 11, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬1着"], ['type' => "radio", 'caption' => "軸馬2着"], ['type' => "checkbox", 'caption' => "相手",]]],
+        ['pattern_id' => 29, 't_id' => 8, 'v_id' => 12, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬1着"], ['type' => "checkbox", 'caption' => "相手"], ['type' => "radio", 'caption' => "軸馬3着",]]],
+        ['pattern_id' => 30, 't_id' => 8, 'v_id' => 13, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "相手"], ['type' => "radio", 'caption' => "軸馬2着"], ['type' => "radio", 'caption' => "軸馬3着",]]],
+        ['pattern_id' => 31, 't_id' => 8, 'v_id' => 2, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "選択"],]],
+        ['pattern_id' => 32, 't_id' => 8, 'v_id' => 3, 'min_select' => 3, 'checks' => [['type' => "checkbox", 'caption' => "1着"], ['type' => "checkbox", 'caption' => "2着"], ['type' => "checkbox", 'caption' => "3着",]]],
+
+        // 馬単 軸１頭マルチ
+        ['pattern_id' => 33, 't_id' => 5, 'v_id' => 14, 'min_select' => 2, 'checks' => [['type' => "radio", 'caption' => "軸馬1頭"], ['type' => "checkbox", 'caption' => "相手"],]],
+        // 3連単 軸1頭マルチ
+        ['pattern_id' => 34, 't_id' => 8, 'v_id' => 14, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬1頭"], ['type' => "checkbox", 'caption' => "相手"],]],
+        // 3連単 軸2頭マルチ
+        ['pattern_id' => 35, 't_id' => 8, 'v_id' => 15, 'min_select' => 3, 'checks' => [['type' => "radio", 'caption' => "軸馬1頭"], ['type' => "radio", 'caption' => "軸馬2頭"], ['type' => "checkbox", 'caption' => "相手",]]],
+
+    ];
+
 
     static private array $cancel = [];
     static private array $waku = [];
@@ -51,7 +155,7 @@ trait KaimeTrait {
 
         // ------------------------------------------------------------------
         //　１枚買い
-        if (in_array($t_id, [TID_TAN_SHO, TID_FUKU_SHO])) {
+        if (in_array($t_id, [self::TID_TAN_SHO, self::TID_FUKU_SHO])) {
             //case TID_TAN_SHO: //　単勝 1着になる馬を当てる
             //case TID_FUKU_SHO: //　複勝 3着までに入る馬を当てる馬券 7頭以下の場合は、2着までが的中
             $array = [];
@@ -64,16 +168,16 @@ trait KaimeTrait {
 
         // ------------------------------------------------------------------
         // ２連
-        if (in_array($t_id, [TID_WAKU_REN])) {
+        if (in_array($t_id, [self::TID_WAKU_REN])) {
             //case TID_WAKU_REN: // case 3: 枠連 1着と2着になる馬の枠番号の組合せを当てる馬券
             $optionsWaku = ['array1' => $arrayData01, 'ren' => 2, 't_id' => $t_id, 'v_id' => $v_id];
-            if ($v_id === VID_NONE) {
+            if ($v_id === self::VID_NONE) {
                 // なし・実質ボックス買い　１列目同士でかけあわせ
                 $optionsWaku['array2'] = $arrayData01;
-            } else if ($v_id === VID_NAGASHI) {
+            } else if ($v_id === self::VID_NAGASHI) {
                 // 流し２列目とのかけ合わせ
                 $optionsWaku['array2'] = $arrayData02;
-            } else if ($v_id === VID_BOX) {
+            } else if ($v_id === self::VID_BOX) {
                 // ボックス １列目同士でかけあわせ
                 $optionsWaku['array2'] = $arrayData01;
                 // 受け取った2列目はゾロ目許可フラグとして機能させる
@@ -83,7 +187,7 @@ trait KaimeTrait {
             return self::assort($optionsWaku);
         }
 
-        if (in_array($t_id, [TID_UMA_REN, TID_UMA_TAN, TID_WIDE])) {
+        if (in_array($t_id, [self::TID_UMA_REN, self::TID_UMA_TAN, self::TID_WIDE])) {
             //case TID_UMA_REN: // case 4: 馬連 1着と2着になる馬の馬番号の組合せを当てる馬券
             //case TID_UMA_TAN: // case 5: 馬単 1着と2着になる馬の馬番号を着順通りに当てる馬券
             //case TID_WIDE: // case 6: ワイド 3着までに入る2頭の組合せを馬番号で当てる馬券
@@ -188,12 +292,12 @@ trait KaimeTrait {
                     $uniq = array_unique($item);
                     if (count($item) !== count($uniq)) {
                         // 枠連以外はありえないのでゾロ目NG
-                        if ($options['t_id'] !== TID_WAKU_REN) continue;
+                        if ($options['t_id'] !== self::TID_WAKU_REN) continue;
                         // 枠連ではあるが、枠に2頭いない場合はどうあってもNG
                         $waku = $uniq[0];
                         if (self::$waku[$waku] < 2) continue;
                         // ボックスの場合、同枠指定があるかを確認
-                        if ($options['v_id'] === VID_BOX)
+                        if ($options['v_id'] === self::VID_BOX)
                             if (!in_array($waku, $options['arrayDouWaku'])) continue;
                     }
 
@@ -201,12 +305,12 @@ trait KaimeTrait {
                     if (count($item) !== $options['ren']) continue;
 
                     // 馬単/3連単　以外は着順不同のため　順番固定のためソート
-                    if ($options['t_id'] !== TID_UMA_TAN && $options['t_id'] !== TID_3REN_TAN) {
+                    if ($options['t_id'] !== self::TID_UMA_TAN && $options['t_id'] !== self::TID_3REN_TAN) {
                         asort($item);
                     }
 
                     $cancel = false;
-                    if ($options['t_id'] === TID_WAKU_REN) {
+                    if ($options['t_id'] === self::TID_WAKU_REN) {
                         // キャンセル枠チェック
                         foreach ($item as $bango) {
                             if (self::$waku[$bango] === 0) $cancel = true;
@@ -230,18 +334,17 @@ trait KaimeTrait {
 
     /**
      * ContentKaime/Windexオブジェクトの場合のカイメ展開
+     * @param $pattern_id
+     * @param $arrayData01
+     * @param $arrayData02
+     * @param $arrayData03
      * @return array
-     * @throws \Exception
      */
 
-    public function tenkai() {
+    public function tenkai($pattern_id, $arrayData01, $arrayData02, $arrayData03): array {
 
-        $pattern_id = $this->work('pattern_id');
-        $arrayData01 = $this->work('selectList01');
-        $arrayData02 = $this->work('selectList02');
-        $arrayData03 = $this->work('selectList03');
-        $v_id = ContentKaime::PATTERNS[$pattern_id]['v_id'];
-        $t_id = ContentKaime::PATTERNS[$pattern_id]['t_id'];
+        $v_id = self::PATTERNS[$pattern_id]['v_id'];
+        $t_id = self::PATTERNS[$pattern_id]['t_id'];
 
         return self::tenkaiFunc($this->race_code, $t_id, $v_id, $arrayData01, $arrayData02, $arrayData03);
 
@@ -250,13 +353,17 @@ trait KaimeTrait {
 
     /**
      * 成績判定
+     * @param $pattern_id
+     * @param $selectList01
+     * @param $selectList02
+     * @param $selectList03
      * @return array
      * @throws \Exception
      */
-    public function judgement() {
+    public function judgement($pattern_id, $selectList01 = [], $selectList02 = [], $selectList03 = []): array {
+        $status = [];
         $race_code = $this->race_code;
-        $pattern_id = $this->work('pattern_id');
-        $ticket_id = ContentKaime::PATTERNS[$pattern_id]['t_id'];
+        $ticket_id = self::PATTERNS[$pattern_id]['t_id'];
 
         // 結果取得
         $Info = self::table('race_info')->where('race_code', $race_code)->first();
@@ -271,8 +378,8 @@ trait KaimeTrait {
         $commit = $result['commit'] ?? 0;
         if ($commit == 9) {
             // レース中止確定
-            $this->work(['cancel' => 1]);
-            return ['total' => 0, 'payoff' => 0, 'result' => json_encode([]), 'work' => $this->work];
+            $status[] = 1;
+            return ['total' => 0, 'payoff' => 0, 'result' => json_encode([]), 'cancel' => 1];
         }
         if ($commit < 5 || 7 < $commit) return [];
 
@@ -280,15 +387,16 @@ trait KaimeTrait {
         // ----------------------------------------------------------------
         // 払い戻し計算
         $haraimodoshi = $result['haraimodoshi'] ?? [];
-        $ticket_key = ContentKaime::TICKET_KEYS[$ticket_id];
-        $amount = $this->amount;
+        $ticket_key = self::TICKET_KEYS[$ticket_id];
+        $amount = 100;
         $total = 0;
         $payoff = 0;
         $result = [];
-
+        $title = '';
+        $ticket = self::TICKETS[$ticket_id];
 
         if (isset($haraimodoshi[$ticket_key])) {
-            $kaime_set = $this->tenkai();   // 自身のカイメ一覧を展開
+            $kaime_set = $this->tenkai($pattern_id, $selectList01, $selectList02, $selectList03);   // 自身のカイメ一覧を展開
             foreach ($kaime_set as $kaime) {
                 $total += $amount;
                 foreach ($haraimodoshi[$ticket_key] as $win) {
@@ -298,11 +406,17 @@ trait KaimeTrait {
                         $get = $amount / 100 * $returned;
                         $payoff += $get;
                         $result[(string)$kaime] = $get;
+                        $title = "{$race_code}/$ticket*{$payoff}";
                     }
                 }
             }
-            $this->work(['kaime_count' => count($kaime_set)]);
-            return ['total' => $total, 'payoff' => $payoff, 'result' => json_encode($result), 'work' => $this->work];
+            return ['total' => $total,
+                'ticket' => $ticket,
+                'payoff' => $payoff,
+                'result' => json_encode($result),
+                'kaime_count' => count($kaime_set),
+                'title' => $title];
+
 
         } else {
             // チケットキーが無いとかそんなことある？
