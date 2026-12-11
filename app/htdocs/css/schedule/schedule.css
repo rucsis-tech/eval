@@ -84,9 +84,15 @@
   /* 4週＝左2・右2、5週＝左3・右2（ceil(n/2) で列分割／tpl の .wk-col） */
     .pc-schedule .wk-grid{
       display:flex;
+      flex-wrap:wrap;
       align-items:flex-start;
       gap:20px;
     }
-    .pc-schedule .wk-col{flex:1;min-width:0;}
+    /* 各列は最大でも2列並び時の1列分（1週のみの月は伸びず左半分幅） */
+    .pc-schedule .wk-col{
+      flex:1 1 calc(50% - 10px);
+      max-width:calc(50% - 10px);
+      min-width:0;
+    }
     .pc-schedule .wk-grid .day-list{padding:0;}
   }

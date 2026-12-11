@@ -1,4 +1,4 @@
-{* P18 開催日程（$kaisai_week_info / $schedule_list。場名は重賞 race_code 9〜10桁目→place_names。複数場は PHP 拡張時） *}
+{* P18 開催日程（$kaisai_week_info / $schedule_list＝日付Ymd→[場…, win5_on]。場名は place→place_names） *}
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
@@ -40,7 +40,7 @@
         <div class="page-head">
             <h1>開催日程</h1>
             <span class="en">RACE CALENDAR</span>
-            <p class="lead">中央・地方の開催予定です。日付をタップすると<b>その日の確率テーブル（TOP）</b>へ移動します。</p>
+            <p class="lead">中央の開催予定です。日付をタップすると<b>その日の確率テーブル（TOP）</b>へ移動します。</p>
         </div>
 
         <div class="month-nav">
@@ -83,15 +83,27 @@
                     {assign var=day_num value=$dp[2]+0}
                     {assign var=day_md value=$dp[1]|cat:'/'|cat:$dp[2]}
                     {assign var=day_ymd value=$dp[0]|cat:$dp[1]|cat:$dp[2]}
-                    {assign var=graded value=null}
-                    {if isset($schedule_list[$day])}
-                        {assign var=graded value=$schedule_list[$day]}
-                    {elseif isset($schedule_list[$day_ymd])}
-                        {assign var=graded value=$schedule_list[$day_ymd]}
+                    {assign var=day_slots value=null}
+                    {if isset($schedule_list[$day_ymd])}
+                        {assign var=day_slots value=$schedule_list[$day_ymd]}
+                    {elseif isset($schedule_list[$day_ymd+0])}
+                        {assign var=day_slots value=$schedule_list[$day_ymd+0]}
+                    {/if}
+                    {assign var=win5_day value=0}
+                    {if $day_slots !== null && isset($day_slots.win5_on)}
+                        {assign var=win5_day value=$day_slots.win5_on+0}
                     {/if}
                     {assign var=top_href value='/'}
-                    {if $graded && $graded->race_code|default:'' != ''}
-                        {assign var=top_href value='/?rc='|cat:($graded->race_code|escape:'url')}
+                    {assign var=has_venue_rows value=false}
+                    {if $day_slots !== null}
+                        {foreach from=$day_slots item=venue key=slot_key name=slotloop}
+                            {if $slot_key !== 'win5_on' && $venue.race_code|default:'' != ''}
+                                {if !$has_venue_rows}
+                                    {assign var=has_venue_rows value=true}
+                                    {assign var=top_href value='/?rc='|cat:($venue.race_code|escape:'url')}
+                                {/if}
+                            {/if}
+                        {/foreach}
                     {/if}
                     <li>
                         <a class="day-card" href="{$top_href|escape:'html'}"
@@ -101,32 +113,40 @@
                                 <span class="d-dow"></span>
                             </span>
                             <span class="d-body">
-                                {if $graded}
-                                {assign var=ri value=$graded->info}
-                                {assign var=rc value=$graded->race_code|default:''}
-                                {assign var=rc_ymd value=$rc|truncate:8:''}
-                                {assign var=rc10 value=$rc|truncate:10:''}
-                                {assign var=place_code value=$rc10|replace:$rc_ymd:''}
-                                {assign var=venue_name value=$place_names[$place_code]|default:''}
-                                {if $venue_name == ''}
-                                    {if $ri.keibajo|default:'' != ''}{assign var=venue_name value=$ri.keibajo}
-                                    {elseif $ri['keibajo']|default:'' != ''}{assign var=venue_name value=$ri['keibajo']}{/if}
-                                {/if}
-                                {assign var=is_local value=false}
-                                {if $place_code+0 >= 30}{assign var=is_local value=true}{/if}
-                                {assign var=gname value=''}
-                                {if $ri.kyosomei|default:'' != ''}{assign var=gname value=$ri.kyosomei}
-                                {elseif $ri['kyosomei']|default:'' != ''}{assign var=gname value=$ri['kyosomei']}{/if}
-                                {assign var=show_win5 value=false}
-                                {if $ri.win5|default:0 == 1 || $ri.win5|default:0 == '1'}{assign var=show_win5 value=true}
-                                {elseif $ri['win5']|default:0 == 1 || $ri['win5']|default:0 == '1'}{assign var=show_win5 value=true}{/if}
+                                {if $has_venue_rows}
+                                {assign var=has_jra value=false}
+                                {assign var=has_local value=false}
+                                {foreach from=$day_slots item=venue key=slot_key}
+                                    {if $slot_key !== 'win5_on'}
+                                    {assign var=pc_scan value=$venue.place|default:''}
+                                    {if $pc_scan+0 >= 30}
+                                        {assign var=has_local value=true}
+                                    {else}
+                                        {assign var=has_jra value=true}
+                                    {/if}
+                                    {/if}
+                                {/foreach}
                                 <span class="d-row">
-                                    <span class="d-tag {if $is_local}loc{else}jra{/if}">{if $is_local}地方{else}中央{/if}</span>
-                                    <span class="d-course">
-                                        {$venue_name|escape}
-                                        {if $gname != ''}<span class="g">{$gname|escape}</span>{/if}
-                                    </span>
-                                    {if $show_win5}<span class="win5-mk">WIN5</span>{/if}
+                                    {if $has_jra}
+                                        <span class="d-tag jra">中央</span>
+                                    {/if}
+                                    {if $has_local}
+                                        <span class="d-tag loc">地方</span>
+                                    {/if}
+                                    {foreach from=$day_slots item=venue key=slot_key}
+                                        {if $slot_key !== 'win5_on'}
+                                        {assign var=pc value=$venue.place|default:''}
+                                        {assign var=venue_name value=$place_names[$pc]|default:''}
+                                        {assign var=gname value=$venue.grade_race_name|default:''}
+                                        <span class="d-course">
+                                            {$venue_name|escape}
+                                            {if $gname != ''}<span class="g">{$gname|escape}</span>{/if}
+                                        </span>
+                                        {/if}
+                                    {/foreach}
+                                    {if $win5_day == 1}
+                                        <span class="win5-mk">WIN5</span>
+                                    {/if}
                                 </span>
                                 {else}
                                 <span class="d-row">
@@ -149,7 +169,7 @@
         </div>
 
         <p class="note">※ 開催日程は主催者発表に基づき更新されます（代替開催・中止は速報でお知らせ）。
-        🌙＝ナイター開催。<b>WIN5</b>マークの日は中央でWIN5が発売され、<b>WIN5的中確率シミュレーション</b>が利用できます。
+        <!--🌙＝ナイター開催。--><b>WIN5</b>マークの日は中央でWIN5が発売され、<b>WIN5的中確率シミュレーション</b>が利用できます。
         過去日をタップすると結果・払戻し（確定）を表示します。</p>
 
     </div>
