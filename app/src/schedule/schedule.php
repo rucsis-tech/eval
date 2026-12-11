@@ -93,28 +93,49 @@ function validateYmCode( $ym )
     //var_dump($kaisai_week_info);
     $Smarty->assign('kaisai_week_info', $kaisai_week_info );
 
-    //開催日リストより、該当する重賞以上のレース情報
+    //該当月の全ての開催週ごとに情報をセット
     $schedule_list = [];
     for ($i=0; $i<count($kaisai_week_info); $i++) {
         foreach($kaisai_week_info[$i] as $day) {
             //var_dump($day);
+            //開催日ごとにレース情報を取得
             $kaisai_list_tmp = Race::getKaisaiList($day);
             //var_dump($kaisai_list_tmp);
+            //そのレース情報から存在する開催コードを取得（配列のキーがコードになっている）
             $keys_tmp = array_keys($kaisai_list_tmp);
             //var_dump($keys_tmp);
 
+                //その開催コードごとに「開催場所」「重賞レース名」をセット
+                $kaisai_place_tmp = [];
+                $kaisaiday_tmp = "";
+                $win5_on = 0;
                 for ($j=0; $j<count($keys_tmp); $j++) {
-                    if ( !empty( $kaisai_list_tmp[$keys_tmp[$j]]->races ) ) {
+                    $kaisai_place_tmp["race_code"] = $keys_tmp[$j];
+                    $kaisai_place_tmp["place"] = substr($keys_tmp[$j], 8, 2);
+                    $kaisai_place_tmp["place_category"] = $kaisai_list_tmp[$keys_tmp[$j]]->info["keibajo_category"];
 
+                        //重賞があればセット
+                        $kaisai_place_tmp["grade_race_name"] = "";
                         for ($k=0; $k<count($kaisai_list_tmp[$keys_tmp[$j]]->races); $k++) {
                             if ( $kaisai_list_tmp[$keys_tmp[$j]]->races[$k]->info["grade"] > 0 ) {
-                                $schedule_list[$kaisai_list_tmp[$keys_tmp[$j]]->races[$k]->day] = $kaisai_list_tmp[$keys_tmp[$j]]->races[$k];
+                                $kaisai_place_tmp["grade_race_name"] = $kaisai_list_tmp[$keys_tmp[$j]]->races[$k]->info["kyosomei"];
+                            }
+                            //var_dump($kaisai_list_tmp[$keys_tmp[$j]]->races[$k]->info["win5"]);
+                            if ( $kaisai_list_tmp[$keys_tmp[$j]]->races[$k]->info["win5"] > 0 ) {
+                                $win5_on = 1;
                             }
                         }
-                    }
+
+                    $schedule_list_tmp[ substr($keys_tmp[$j], 0, 8) ][] = $kaisai_place_tmp;
+                    $kaisaiday_tmp = substr($keys_tmp[$j], 0, 8);
                 }
+                array_multisort(array_column($schedule_list_tmp[$kaisaiday_tmp], 'place_category'), SORT_ASC, $schedule_list_tmp[$kaisaiday_tmp]);
+                $schedule_list_tmp[$kaisaiday_tmp]["win5_on"] = $win5_on;
+
+
         }
     }
+    $schedule_list = $schedule_list_tmp;
 
     $Smarty->assign('schedule_list', $schedule_list );
     //var_dump($schedule_list);
