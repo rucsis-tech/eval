@@ -3,6 +3,8 @@
  * 出馬表・結果・配当の HTML は index.tpl（Smarty）で生成。本ファイルはタブ／ソート／印など。
  */
 const probTable = document.getElementById('probTable');
+const topPageBoot = window.TOP_PAGE || {};
+const probLocked = !!topPageBoot.probLocked;
 
 // 勝利確率／複勝確率タブの表示切替（モック動作）
   const tabWin  = document.getElementById('tab-win');
@@ -26,10 +28,12 @@ const probTable = document.getElementById('probTable');
       : '<span class="sort idle">▼</span>';
     thNum.innerHTML  = '馬番' + ar('num');
     thMark.innerHTML = '印' + ar('mark');
-    thProb.innerHTML = (curMode === 'win' ? '勝利確率' : '複勝確率') + ar('prob');
-    thEv.innerHTML = (curMode === 'win' ? '単勝期待値' : '複勝期待値')
-      + ar('ev')
-      + '<span class="th-live"><span class="live-dot"></span>LIVE</span>';
+    if (!probLocked) {
+      thProb.innerHTML = (curMode === 'win' ? '勝利確率' : '複勝確率') + ar('prob');
+      thEv.innerHTML = (curMode === 'win' ? '単勝期待値' : '複勝期待値')
+        + ar('ev')
+        + '<span class="th-live"><span class="live-dot"></span>LIVE</span>';
+    }
   }
 
   // 印の優先順位：◉8＞◎7＞◯6＞▲5＞☆4＞△3＞×2＞無印1＞消0
@@ -62,6 +66,7 @@ const probTable = document.getElementById('probTable');
   }
 
   function switchMode(mode){
+    if (probLocked) return;
     curMode = mode;
     if(mode === 'win'){ tabWin.classList.add('on'); tabFuku.classList.remove('on'); }
     else{ tabFuku.classList.add('on'); tabWin.classList.remove('on'); }
@@ -85,15 +90,48 @@ const probTable = document.getElementById('probTable');
   tabWin.addEventListener('click',  e => { e.preventDefault(); switchMode('win');  });
   tabFuku.addEventListener('click', e => { e.preventDefault(); switchMode('fuku'); });
 
+  const probSortLockHint = document.getElementById('probSortLockHint');
+  function hideProbSortLockHint(){
+    if (probSortLockHint) probSortLockHint.classList.add('hidden');
+  }
+  function isProbSortHintVisible(){
+    return probSortLockHint && !probSortLockHint.classList.contains('hidden');
+  }
+  function toggleProbSortLockHint(anchor){
+    if (!probSortLockHint || !anchor) return;
+    if (isProbSortHintVisible()) {
+      hideProbSortLockHint();
+      return;
+    }
+    const body = anchor.closest('.prob-body');
+    if (!body || !probTable) return;
+    const br = body.getBoundingClientRect();
+    const tr = anchor.closest('tr');
+    const hr = (tr || anchor).getBoundingClientRect();
+    probSortLockHint.style.top = (hr.bottom - br.top + 6) + 'px';
+    probSortLockHint.classList.remove('hidden');
+  }
+
   // 見出しタップでソート（同列タップで昇順⇄降順を切替）
-  thProb.classList.add('sortable'); thEv.classList.add('sortable');
   function toggleSort(col){
     if(sortCol === col){ sortDir = (sortDir === 'desc') ? 'asc' : 'desc'; }
     else{ sortCol = col; sortDir = 'desc'; }
     headerHTML(); sortRows();
   }
-  thProb.addEventListener('click', () => toggleSort('prob'));
-  thEv.addEventListener('click',  () => toggleSort('ev'));
+  if (probLocked) {
+    thProb.addEventListener('click', () => toggleProbSortLockHint(thProb));
+    thEv.addEventListener('click', () => toggleProbSortLockHint(thEv));
+    if (probSortLockHint) {
+      probSortLockHint.addEventListener('click', e => {
+        e.preventDefault();
+        hideProbSortLockHint();
+      });
+    }
+  } else {
+    thProb.classList.add('sortable'); thEv.classList.add('sortable');
+    thProb.addEventListener('click', () => toggleSort('prob'));
+    thEv.addEventListener('click',  () => toggleSort('ev'));
+  }
   thMark.classList.add('sortable');
   thMark.addEventListener('click', () => toggleSort('mark'));
   thNum.classList.add('sortable');
@@ -288,6 +326,7 @@ const probTable = document.getElementById('probTable');
   // 並び順・スクロール位置は維持し、変化した期待値セルだけフラッシュ（5-3原則）
   const evRefresh = document.getElementById('evRefresh');
   evRefresh.addEventListener('click', () => {
+    if (probLocked) return;
     evRefresh.classList.add('spin');
     setTimeout(() => evRefresh.classList.remove('spin'), 650);
     const targets = ['ダノンデサイル', 'ジャンタルマンタル'];

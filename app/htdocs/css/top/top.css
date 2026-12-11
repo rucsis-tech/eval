@@ -149,6 +149,25 @@
   /* ソート可能な見出し */
   .prob-t th.sortable{cursor:pointer;}
   .prob-t th .sort{font-size:8px;opacity:.85;}
+  /* 閲覧権ロック（無料会員・未解放レース想定／閲覧権モック t1 準拠） */
+  .prob-t th.sort-locked{cursor:pointer;}
+  .prob-t th .thl{display:inline-flex;align-items:center;justify-content:center;gap:2px;}
+  .prob-t th .thl svg.l{width:9px;height:9px;stroke:#c8f31d;fill:none;stroke-width:2.6;}
+  .prob-t th small{display:block;font-size:7.5px;color:var(--lime);font-weight:900;line-height:1.3;}
+  .prob-t.prob-locked .th-live{display:none;}
+  .prob-t .lk{position:relative;display:inline-grid;place-items:center;}
+  .prob-t .lk .bl{filter:blur(4.5px);opacity:.5;}
+  .prob-t .lk svg.l{position:absolute;width:13px;height:13px;stroke:#8a94a6;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .prob-body{position:relative;}
+  .prob-sort-hint{
+    position:absolute;right:10px;z-index:6;cursor:pointer;
+    background:#1f2430;border:1px solid #3a4150;border-radius:9px;
+    padding:7px 10px;font-size:10.5px;color:var(--text);line-height:1.55;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);max-width:250px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .prob-sort-hint b{color:var(--lime);font-weight:900;}
+  .prob-sort-hint:not(.hidden){display:block;}
 
   /* ===== 結果・払戻しビュー ===== */
   .chaku{
@@ -456,6 +475,21 @@
   .read-more{
     display:block;text-align:center;font-size:12px;color:var(--blue-link);font-weight:700;
     background:var(--bg-card);padding:12px 0;text-decoration:none;border-bottom:1px solid var(--line);
+  }
+
+  /* ===== 過去週の結果表示中（当週に戻る） ===== */
+  .back-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:7px 10px;
+    background:rgba(110,168,255,.08);
+    border-bottom:1px solid var(--line);
+    font-size:10.5px;color:var(--text-sub);
+  }
+  .back-bar b{color:#fff;}
+  .back-bar a{
+    margin-left:auto;flex:0 0 auto;
+    font-size:11px;font-weight:900;color:#04140e;background:var(--red);
+    border-radius:14px;padding:5px 12px;text-decoration:none;
   }
 
   /* ===== 発走時間の近いレース（速報ロール同等のスリムバー） ===== */

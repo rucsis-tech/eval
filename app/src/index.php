@@ -612,7 +612,7 @@ _999:
         'show_campaign_modal' => false,  // true: partials/modal.tpl（キャンペーン告知モーダル）
         'show_reg_banner' => true,      // true: 下部ナビ上の無料登録追従バナー（非ログイン向け）
         'show_footer' => true,          // layout/footer.tpl（非表示時はキーごと省略）
-        //'member_type' => 'guest',       // ドロワー内アカウント欄: guest | free | subsc
+        'member_type' => 'free',       // テスト用に勝利確率・単勝期待値の表示制限で使用。ドロワー内アカウント欄: guest | free | subsc
         //'is_login' => false,            // false: ヘッダー右「ログイン」／true: 「マイページ」＋/mypage へ
         'user_point' => 7777,           // ヘッダーの保有ポイント表示（未ログイン時は 0 想定）
         'today_hit_count' => 14,        // 下部ナビ「的中実績」の .hit-badge 件数
