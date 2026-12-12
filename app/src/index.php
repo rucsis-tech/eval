@@ -66,14 +66,24 @@ function validateRaceCode( $rc )
     $bachu_uma_joho = [];   // 馬柱の馬情報
     $chakujun_list = [];    // 結果・払戻の着順リスト
 
-
     if( empty($_GET['rc']) ){
-        //レースコードが無い場合にデフォルトのレースコードを採用する
-        $kaisai_days_base = Race::getKaisaiDays();
-        $kaisai_list_base = Race::getKaisaiList($kaisai_days_base[0]);
-        $raceCode = array_key_first($kaisai_list_base) . "01";
+        //開催日があれば開催日の最初のレースを採用する
+        if ( !empty($_GET['code'])){
+            $code = $_GET['code'];
+            $kaisai_list_base = Race::getKaisaiList($code);
+            //デフォルト開催場所が東西裏未対応
+            $raceCode = array_key_first($kaisai_list_base) . "01";
+        }else{
+            //レースコードが無い場合にデフォルトのレースコードを採用する
+            $kaisai_days_base = Race::getKaisaiDays();
+            $kaisai_list_base = Race::getKaisaiList($kaisai_days_base[0]);
+            $raceCode = array_key_first($kaisai_list_base) . "01";
+        }
     }else{
         $raceCode = $_GET['rc'];
+        if (strlen($raceCode) == 14){
+            $raceCode = $raceCode . "01";
+        }
         $error_code =  validateRaceCode( $raceCode );
     }
 
@@ -413,7 +423,6 @@ function validateRaceCode( $rc )
     if ($current_race === null && !empty($race_list[$current_raceNo + 0])) {
         $current_race = $race_list[$current_raceNo + 0];
     }
-
     if ($current_race === null || empty($current_race->info) || (int)($current_race->info['commit'] ?? 0) === 9) {
         $error_code = ERROR_NO_BACHU_DATA;
         //競争中止や該当するレース番号がなかった場合の対応
@@ -464,7 +473,6 @@ function validateRaceCode( $rc )
         'going' => $going,
         'hasso' => $hasso,
     ];
-
 
 
     //出走馬情報取得
