@@ -27,7 +27,7 @@ class SmartyCMSClass extends Smarty {
         App::restrictServerAccess();
 
         // ドメインURL（HTTPS）ではブラウザにセキュリティ制限(=>WP画像)があるので使えない
-        if (str_contains(BASE_URL, 'winsight.jp')) {
+        if (str_contains(BASE_URL, 'eval-mode.jp')) {
             echo "Sorry, CMS is not available for winsight.jp URL";
             exit;
         }
@@ -49,6 +49,7 @@ class SmartyCMSClass extends Smarty {
         $Admin = Admin::getAdmin($User);
         $this->assign('User', $User);
         $this->assign('Admin', $Admin);
+        if ($User->developer < User::DEVELOPER_MEMBER) throw new Exception('権限が有りません', 401);
 
         SmartyExtensions::setExtensions($this);
         $this->assign('_REQUEST', $_REQUEST);

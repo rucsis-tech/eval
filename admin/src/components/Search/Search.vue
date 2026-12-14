@@ -146,7 +146,7 @@
               <el-radio-button value="1">取引履歴</el-radio-button>
               <el-radio-button value="5">入手ポイント</el-radio-button>
               <el-radio-button value="2">ポイント利用履歴</el-radio-button>
-              <!--el-radio-button value="3">獲得スコア履歴</el-radio-button-->
+              <el-radio-button value="3">アンバサダー</el-radio-button>
               <el-radio-button value="4" style="margin-left:1rem;">検索結果一覧</el-radio-button>
 
             </el-radio-group>
@@ -447,7 +447,7 @@ export default {
           viewName = 'point'
           break
         case 3:   // 取引履歴
-          viewName = 'score'
+          viewName = 'ambassador'
           break
         case 4:   // 会員一覧
           viewName = 'list'

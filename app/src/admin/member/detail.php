@@ -16,7 +16,6 @@ $ApiAdmin->action(function (ApiAdmin $API, $request) {
     $Member->points = Point::logQuery()->where('uid', $uid)
         ->where([['kind', '=', Point::KIND_SPENDING], 'OR', ['origin_id', '=', '0']])
         ->orderBy('id', 'ASC')->all();
-    $Member->scores = Score::logQuery()->where('uid', $uid)->orderBy('id', 'ASC')->all();
     $Member->flags = MemberFlag::getFlags($uid);
 
     // WinSalon（月額予想）サブスク

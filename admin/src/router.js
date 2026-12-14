@@ -8,7 +8,7 @@ import Detail from './components/Search/SearchDetail.vue'
 import SearchSalesTable from './components/Search/SearchSalesTable.vue'
 import SearchPointSpendTable from './components/Search/SearchPointSpendTable.vue'
 import SearchPointPurchasedTable from './components/Search/SearchPointPurchasedTable.vue'
-import SearchScoreTable from './components/Search/SearchScoreTable.vue'
+import SearchAmbassador from './components/Search/SearchAmbassador.vue'
 import SearchListTable from './components/Search/SearchListTable.vue'
 
 
@@ -57,7 +57,7 @@ const routes = [
                     {path: '/search/payment_history', component: SearchSalesTable},
                     {path: '/search/point_purchased', component: SearchPointPurchasedTable},
                     {path: '/search/point', component: SearchPointSpendTable},
-                    {path: '/search/score', component: SearchScoreTable},
+                    {path: '/search/ambassador', component: SearchAmbassador},
                     {path: '/search/list', component: SearchListTable}
 
                 ]

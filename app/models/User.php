@@ -22,8 +22,6 @@ use classes\SessionClass;
 class User extends Model {
 
     const DEVELOPER_NONE = 0;
-    const DEVELOPER_TEST1 = 1;
-    const DEVELOPER_TEST2 = 2;
     const DEVELOPER_MEMBER = 10;
     const DEVELOPER_ADMIN = 20;
 
