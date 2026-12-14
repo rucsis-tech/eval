@@ -92,7 +92,9 @@ const probLocked = !!topPageBoot.probLocked;
 
   const probSortLockHint = document.getElementById('probSortLockHint');
   function hideProbSortLockHint(){
-    if (probSortLockHint) probSortLockHint.classList.add('hidden');
+    if (!probSortLockHint) return;
+    probSortLockHint.classList.add('hidden');
+    probSortLockHint.setAttribute('hidden', '');
   }
   function isProbSortHintVisible(){
     return probSortLockHint && !probSortLockHint.classList.contains('hidden');
@@ -110,6 +112,7 @@ const probLocked = !!topPageBoot.probLocked;
     const hr = (tr || anchor).getBoundingClientRect();
     probSortLockHint.style.top = (hr.bottom - br.top + 6) + 'px';
     probSortLockHint.classList.remove('hidden');
+    probSortLockHint.removeAttribute('hidden');
   }
 
   // 見出しタップでソート（同列タップで昇順⇄降順を切替）

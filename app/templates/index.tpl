@@ -177,7 +177,7 @@
                         {/foreach}
                     </tbody>
                 </table>
-                <div class="prob-sort-hint hidden" id="probSortLockHint" role="status">
+                <div class="prob-sort-hint hidden" id="probSortLockHint" hidden role="status">
                     ロック中は<b>勝利確率・期待値で並べ替えできません</b>。解放すると使えます
                 </div>
                 <p class="prob-note">※ 好走確率は前日公開の値から、<b style="color:var(--text)">発走約30分前にオッズを取り込んで最終補正され確定</b>します（「最終」横の時刻＝確定時刻／▲▼は公開時の値からの変動）。的中実績・ランキングの集計は最終（確定）の値を使用。期待値は発走まで5分毎に更新。複勝期待値は複勝オッズの変動幅に対応したレンジ表示（赤＝下限でも100%超／橙＝上限で100%超）。印＝あなたの予想印（タップで順送り・長押しで一覧から選択）。</p>

@@ -167,7 +167,7 @@
     -webkit-tap-highlight-color:transparent;
   }
   .prob-sort-hint b{color:var(--lime);font-weight:900;}
-  .prob-sort-hint:not(.hidden){display:block;}
+  .prob-sort-hint.hidden{display:none;}
 
   /* ===== 結果・払戻しビュー ===== */
   .chaku{
