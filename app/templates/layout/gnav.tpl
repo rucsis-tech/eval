@@ -1,16 +1,9 @@
 {* グローバルナビ5項目（.gnav／SPは下部固定・PCはヘッダー下 sticky） *}
 {assign var=gnav value=$gnav_active|default:''}
-{* シミュレーション FAB: ?rc= 付与（方針C・index の btn-sim とは別実装）。無効時は false *}
-{assign var=gnav_sim_rc_link value=true}
+{* シミュレーション フローティングボタン: $current_raceCode があれば ?rc=に設定（index の btn-sim と同じ） *}
 {assign var=gnav_sim_href value='/simulation/sim_top'}
-{if $gnav_sim_rc_link|default:false}
-    {assign var=gnav_sim_rc value=$smarty.get.rc|default:''}
-    {if $gnav_sim_rc == '' && $current_raceCode|default:'' != ''}
-        {assign var=gnav_sim_rc value=$current_raceCode}
-    {/if}
-    {if $gnav_sim_rc != ''}
-        {assign var=gnav_sim_href value='/simulation/sim_top?rc='|cat:($gnav_sim_rc|escape:'url')}
-    {/if}
+{if $current_raceCode|default:'' != ''}
+    {assign var=gnav_sim_href value='/simulation/sim_top?rc='|cat:($current_raceCode|escape:'url')}
 {/if}
 <nav class="gnav">
     <a href="/results/results_top" class="hit{if $gnav == 'hit'} active{/if}" aria-label="的中実績（本日{$today_hit_count|default:0}レース的中）">
