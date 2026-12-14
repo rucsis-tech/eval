@@ -407,6 +407,14 @@ class DBClass extends stdClass {
 
     }
 
+    static public function decodeJson($json, $associative = true) {
+        try {
+            $json = json_decode($json, $associative);
+        } catch (Exception $e) {
+            $json = [];
+        }
+        return $json;
+    }
 
     // --------------------------------------------------------
     // モデルオブジェクト更新用メソッド
@@ -503,6 +511,11 @@ class DBClass extends stdClass {
 
     public function setJson($col_name, $data) {
         $this->$col_name = json_encode($data, JSON_UNESCAPED_UNICODE);
+    }
+
+    public function extractJson($col_name) {
+        $json = self::decodeJson($this->$col_name);
+        $this->$col_name = $json;
     }
 
     /**

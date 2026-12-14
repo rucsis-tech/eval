@@ -143,14 +143,14 @@ class Race extends Model {
         $list = self::from('race_kaisai')->where('day', $day)->all();
         foreach ($list as $item) {
             $kaisai_code = $item->kaisai_code;
-            $item->info = json_decode($item->info, true);
+            $item->extractJson('info');
             $Races = self::from('race_info')->where('race_code', 'LIKE', "{$kaisai_code}%")->orderBy('race_code')->all();
             foreach ($Races as $Race) {
-                $Race->info = json_decode($Race->info, true);
+                $Race->extractJson('info');
             }
             $item->races = $Races;
 
-            $item->work = json_decode($item->work, true);
+            $item->extractJson('work');
 
             $result[$kaisai_code] = $item;
         }
@@ -166,7 +166,7 @@ class Race extends Model {
             ->all();
         $result = [];
         foreach ($list as $item) {
-            $result[] = json_decode($item->info, true);
+            $result[] = self::decodeJson($item->info);
         }
         return $result;
 
