@@ -28,6 +28,9 @@ class AuthClass {
             case 'TWITTER':
                 $API = new AuthTwitterClass();
                 break;
+            case 'X':
+                $API = new AuthXClass();
+                break;
             case 'YAHOO':
                 $API = new AuthYahooClass();
                 break;
