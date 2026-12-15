@@ -59,7 +59,8 @@ class AuthClass {
     public function getLoginState($id = ''): string {
         $provider = static::$provider;
         $time = time();
-        return CryptClass::encrypt("$provider,$id,$time", self::CRYPT_KEY);
+        $r = random_int(10000, 99999);
+        return CryptClass::encrypt("$provider,$id,$time,$r", self::CRYPT_KEY);
     }
 
     static public function explodeLoginState($state): array {

@@ -21,7 +21,8 @@ class AuthXClass extends AuthClass {
 
         if (empty($state)) $state = self::getLoginState();
         // 2. PKCE用のcode_verifierを生成 (43〜128文字の英数字・記号)
-        $codeVerifier = rtrim(strtr(base64_encode(config('X_CLIENT_SECRET')), '+/', '-_'), '=');
+        $codeVerifier = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        setcookie('o2cv', $codeVerifier, time() + 86400);
 
         // 3. code_verifierをSHA-256でハッシュ化し、Base64URLエンコードしてcode_challengeを作成
         $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
@@ -62,12 +63,14 @@ class AuthXClass extends AuthClass {
 
     public function token(string $code): array {
         $tokenUrl = 'https://api.x.com/2/oauth2/token';
-        $codeVerifier = rtrim(strtr(base64_encode(config('X_CLIENT_SECRET')), '+/', '-_'), '=');
+        $codeVerifier = $_COOKIE['o2cv'] ?? '';
+        setcookie('o2cv', '', time() - 3600);
+
         $postData = [
             'code' => $code,
             'grant_type' => 'authorization_code',
             'client_id' => config('X_CLIENT_ID'),
-            'redirect_uri' => config('X_CALLBACK_REDIRECT'),
+            'redirect_uri' => BASE_URL . config('X_CALLBACK_REDIRECT'),
             'code_verifier' => $codeVerifier,
         ];
 
