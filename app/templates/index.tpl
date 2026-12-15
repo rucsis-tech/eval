@@ -231,17 +231,19 @@
                     {foreach from=$race_uma_list_by_chakujun item=uma}
                         {if $uma['chakujun']|default:'00' != '00' && $uma['chakujun']|default:'' != ''}
 
-                            {math equation="x" x=$uma['chakujun']|default:0 assign=cj}
+                            {* 着順は2桁文字（01等）も +0 で1〜（モック: 頭0なし・1〜3着は c1〜c3） *}
+                            {assign var=cj value=($uma['chakujun']|default:0)+0}
                             {assign var=pr_raw value=$uma['probRank']|default:''} {* 確率順位 *}
-                            {math equation="x" x=$pr_raw|default:0 assign=pr_num}
+                            {assign var=pr_num value=($pr_raw|default:0)+0}
                             {assign var=ev_win_v value=$uma['evWin']|default:''} {* 単勝期待値 *}
                             {assign var=ev_fuku_v value=$uma['evFuku']|default:''} {* 複勝期待値 *}
                                 <tr>
-                                    <td><span class="chaku{if $cj > 0 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
+                                    <td><span class="chaku{if $cj >= 1 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
                                     <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
                                     <td><span class="r-mark" data-mark="">−</span></td>
                                     <td class="name">{$uma['bamei']|default:''|escape}</td>
-                                    <td>{math equation="x" x=$uma['ninki']|default:0 assign=nk}{if $nk > 0}{$nk|escape}{else}−{/if}</td>
+                                    {assign var=nk value=($uma['ninki']|default:0)+0}
+                                    <td>{if $nk > 0}{$nk|escape}{else}−{/if}</td>
                                     <td>{if $pr_raw === ''}−{elseif $pr_num >= 1 && $pr_num <= 5}<span class="prank p{$pr_num|escape}">{$pr_num|escape}</span>{elseif $pr_num > 0}{$pr_num|escape}{else}−{/if}</td>
                                     <td class="rate{if $uma['evWinHi']|default:false} hi{/if}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
                                     <td class="rate{if $uma['evFukuHi']|default:false} hi{/if}">{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}</td>
