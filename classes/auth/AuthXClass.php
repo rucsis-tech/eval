@@ -67,7 +67,7 @@ class AuthXClass extends AuthClass {
             'code' => $code,
             'grant_type' => 'authorization_code',
             'client_id' => config('X_CLIENT_ID'),
-            'redirect_uri' => config('X_REDIRECT_URI'),
+            'redirect_uri' => config('X_CALLBACK_REDIRECT'),
             'code_verifier' => $codeVerifier,
         ];
 
