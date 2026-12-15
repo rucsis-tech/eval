@@ -4,9 +4,9 @@ namespace classes\auth;
 
 use Exception;
 
-class AuthLineClass extends AuthClass {
+class AuthXClass extends AuthClass {
 
-    public static string $provider = 'LINE';
+    public static string $provider = 'X';
 
 
     /**
@@ -20,15 +20,26 @@ class AuthLineClass extends AuthClass {
     public function getLoginURL($redirect_url, $state = ''): string {
 
         if (empty($state)) $state = self::getLoginState();
+        // 2. PKCE用のcode_verifierを生成 (43〜128文字の英数字・記号)
+        $codeVerifier = rtrim(strtr(base64_encode(config('X_CLIENT_SECRET')), '+/', '-_'), '=');
 
-        $url = "https://access.line.me/oauth2/v2.1/authorize?response_type=code"
-            . "&client_id=" . config('CLIENT_ID_LINE')
-            . "&redirect_uri=" . urlencode($redirect_url)
-            . "&state=" . $state
-            . "&bot_prompt=normal"
-            . "&scope=profile%20openid"
-            . "&nonce=" . md5(microtime());
-        return $url;
+        // 3. code_verifierをSHA-256でハッシュ化し、Base64URLエンコードしてcode_challengeを作成
+        $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
+
+        // 4. 認可URLの組み立て
+        $params = [
+            'response_type' => 'code',
+            'client_id' => config('X_CLIENT_ID'),
+            'redirect_uri' => BASE_URL . config('X_CALLBACK_REDIRECT'),
+            'scope' => 'tweet.read users.read offline.access',
+            'state' => $state,
+            'code_challenge' => $codeChallenge,
+            'code_challenge_method' => 'S256',
+        ];
+
+        $authUrl = 'https://twitter.com/i/oauth2/authorize?' . http_build_query($params);
+
+        return $authUrl;
     }
 
 
@@ -50,23 +61,32 @@ class AuthLineClass extends AuthClass {
      */
 
     public function token(string $code): array {
-        $postData = array(
-            'grant_type' => 'authorization_code',
+        $tokenUrl = 'https://api.x.com/2/oauth2/token';
+        $codeVerifier = rtrim(strtr(base64_encode(config('X_CLIENT_SECRET')), '+/', '-_'), '=');
+        $postData = [
             'code' => $code,
-            'redirect_uri' => BASE_URL,
-            'client_id' => config('CLIENT_ID_LINE'),
-            'client_secret' => config('CHANNEL_SECRET_LINE')
-        );
+            'grant_type' => 'authorization_code',
+            'client_id' => config('X_CLIENT_ID'),
+            'redirect_uri' => config('X_REDIRECT_URI'),
+            'code_verifier' => $codeVerifier,
+        ];
 
-        $ch = curl_init();
+        // Confidential Clientの場合はBasic認証ヘッダが必要
+        $basicAuth = base64_encode(config('X_CLIENT_ID') . ':' . config('X_CLIENT_SECRET'));
 
-        curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/x-www-form-urlencoded'));
-        curl_setopt($ch, CURLOPT_URL, 'https://api.line.me/oauth2/v2.1/token');
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $ch = curl_init($tokenUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query($postData),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/x-www-form-urlencoded',
+                'Authorization: Basic ' . $basicAuth,
+            ],
+        ]);
 
         $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
         try {
@@ -87,19 +107,23 @@ class AuthLineClass extends AuthClass {
 
     public function profile($accessToken): array {
 
+        $userUrl = 'https://api.x.com/2/users/me?user.fields=profile_image_url,description';
+
         try {
-            $ch = curl_init();
+            $ch = curl_init($userUrl);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $accessToken,],
+            ]);
 
-            curl_setopt($ch, CURLOPT_HTTPHEADER, array('Authorization: Bearer ' . $accessToken));
-            curl_setopt($ch, CURLOPT_URL, 'https://api.line.me/v2/profile');
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'GET');
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-
-            $response = curl_exec($ch);
+            $userResponse = curl_exec($ch);
+            $userHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
-            $response = json_decode($response, true);
-            $response['guid'] = self::makeGUID($response['userId']);
+            $response = json_decode($userResponse, true);
+            $response['guid'] = self::makeGUID($response['id']);
+            $response['displayName'] = $response['name'];
+            $response['pictureUrl'] = $response['profile_image_url'];
 
         } catch (Exception $e) {
             $response = ['error' => $e->getMessage()];
@@ -108,22 +132,29 @@ class AuthLineClass extends AuthClass {
     }
 
     public function refresh($refresh_token): array {
+        $tokenUrl = 'https://api.x.com/2/oauth2/token';
         // アクセストークン取得
-        $postData = array(
-            'grant_type' => 'refresh_token',
+        $postData = [
             'refresh_token' => $refresh_token,
-            'client_id' => config('CLIENT_ID_LINE'),
-            'client_secret' => config('CHANNEL_SECRET_LINE')
-        );
-        $ch = curl_init();
+            'grant_type'    => 'refresh_token',
+            'client_id' => config('X_CLIENT_ID'),
+        ];
+        // Confidential Client (Web App等) の場合はBasic認証ヘッダが必要
+        $basicAuth = base64_encode(config('X_CLIENT_ID') . ':' . config('X_CLIENT_SECRET'));
 
-        curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-Type: application/x-www-form-urlencoded'));
-        curl_setopt($ch, CURLOPT_URL, 'https://api.line.me/oauth2/v2.1/token');
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($postData));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        $ch = curl_init($tokenUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => http_build_query($postData),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => [
+                'Content-Type: application/x-www-form-urlencoded',
+                'Authorization: Basic ' . $basicAuth,
+            ],
+        ]);
 
         $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
         try {

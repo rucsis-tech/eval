@@ -9,13 +9,20 @@ $Smarty->actionGET(function ($Smarty) {
     if ($provider === 'line') {
         $state = \classes\auth\AuthLineClass::getLoginState();
         $url = \classes\auth\AuthLineClass::getLoginURL($redirect_url, $state);
-    }
 
-    if ($provider === 'google') {
+    } else if ($provider === 'google') {
         $state = \classes\auth\AuthGoogleClass::getLoginState();
         $url = \classes\auth\AuthGoogleClass::getLoginURL($redirect_url, $state);
-    }
 
+    } else if ($provider === 'x') {
+        $state = \classes\auth\AuthXClass::getLoginState();
+        $url = \classes\auth\AuthXClass::getLoginURL($redirect_url, $state);
+
+    } else {
+
+        $url = '/';
+
+    }
 
     $Smarty->location($url);
 
