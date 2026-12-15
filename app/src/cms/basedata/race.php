@@ -16,8 +16,7 @@ $Smarty->assign('PLACES', Race::PLACES);
 $Smarty->assign('place', $place);
 
 // 馬情報
-$WindexUmas = BaseData::defaultUmaQuery()
-    ->where('basedata_uma.race_code', $race_code)
+$WindexUmas = BaseData::defaultUmaQuery($race_code)
     ->orderBy('umaban')
     ->all();
 foreach ($WindexUmas as $WindexUma) {

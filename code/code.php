@@ -27,6 +27,10 @@ function ifTertiary($object, $property, $default = '') {
     }
 }
 
+function IIF($judge, $A, $B) {
+    return $judge ? $A : $B;
+}
+
 function appHtmlspecialchars($text) {
     if (empty($text)) {
         return '';

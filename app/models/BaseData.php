@@ -55,11 +55,12 @@ class BaseData extends Model {
      * @return DBQueryClass
      * @throws Exception
      */
-    public static function defaultUmaQuery(): DBQueryClass {
+    public static function defaultUmaQuery($race_code = null): DBQueryClass {
 
         // 馬レース一覧
         $query = self::table(self::TABLE_UMA)->select(['basedata_uma.*', 'race_uma.info'])
             ->leftjoin('race_uma', 'race_uma.race_code=basedata_uma.race_code AND race_uma.umaban=basedata_uma.umaban');
+        if ($race_code) $query->where('race_uma.race_code', $race_code);
 
         return $query;
     }
@@ -178,10 +179,86 @@ class BaseData extends Model {
     /**
      * 馬情報のdatalize
      * @return void
+     * @throws Exception
      */
     public function datalize() {
         $this->chakujun = $this->json('info', 'chakujun');
         $this->name = $this->json('info', 'bamei');
+
+        $tosu = $this->json('info', 'tosu');
+
+        // 単勝基準オッズ  int(単勝期待値A/単勝確率A*100+0.5)/10によって算出、オッズ取得後の単勝期待値補正に使用
+        $this->tan_base_odds = intval($this->tan_kitai / $this->tansho * 100 + 0.5) / 10;
+        // 複勝基準オッズ  、、オッズ取得後の複勝期待値補正に使用
+        if ($tosu <= 7) {
+            // 7頭以下＝int(複勝期待値A/2着内率A*100+0.5)/10
+            $this->fuku_base_odds = intval($this->fuku_kitai / $this->nichaku * 100 + 0.5) / 10;
+        } else {
+            // 8頭以上＝int(複勝期待値A/3着内率A*100+0.5)/10によって算出
+            $this->fuku_base_odds = intval($this->fuku_kitai / $this->sanchaku * 100 + 0.5) / 10;
+        }
+
+        // 単勝期待値B
+        $this->tan_kitai_b = $this->tan_kitai + $this->getTanHosei();
+        // 複勝期待値B
+        $this->fuku_kitai_b = $this->fuku_kitai + $this->getFukuHosei();
+
+        // 単勝確率B 単勝期待値B/単勝オッズで算出
+        $tan_odds = $this->work('odds', 0);
+        $this->tansho_b = $tan_odds ? $this->tan_kitai_b / $tan_odds : $this->tansho;
+
+        // 勝利確率保存
+        if ($this->win_rate != $this->tansho_b) {
+            $this->win_rate = $this->tansho_b;
+            $this->save(['win_rate' => $this->tansho_b]);
+        }
+
+
+    }
+
+    /**
+     * 単勝補正値
+     * @return mixed
+     */
+    public function getTanHosei() {
+        $tan_odds = $this->work('odds', 0);
+        $tan_kitai_a = $this->tan_kitai;
+        $tan_base_odds = $this->tan_base_odds;
+
+        return IIF($tan_kitai_a >= 90,
+            IIF($tan_odds / $tan_base_odds < 1.1, 0,
+                IIF($tan_odds / $tan_base_odds >= 2.5, 3, 6)
+            ),
+            IIF($tan_kitai_a >= 70,
+                IIF($tan_odds / $tan_base_odds < 1.1, 2,
+                    IIF($tan_odds / $tan_base_odds >= 2.5, -4, 2)
+                ),
+                IIF($tan_odds / $tan_base_odds < 1.1, 10,
+                    IIF($tan_odds / $tan_base_odds >= 2.5, -6, 6)
+                )));
+    }
+
+    /**
+     * 複勝補正値
+     * @return mixed
+     */
+    public function getFukuHosei() {
+
+        $fuku_kitai_q = $this->fuku_kitai;
+        $fuku_base_odds = $this->fuku_base_odds;
+        $fuku_odds_2 = $this->work('fuku_odds_max', 0);
+
+        return IIF($fuku_kitai_q >= 90,
+            IIF($fuku_odds_2 / $fuku_base_odds < 1.2, 0,
+                IIF($fuku_odds_2 / $fuku_base_odds >= 2.3, 4, 8)
+            ),
+            IIF($fuku_kitai_q >= 70,
+                IIF($fuku_odds_2 / $fuku_base_odds < 1.2, 0,
+                    IIF($fuku_odds_2 / $fuku_base_odds >= 2.3, -1, 0)
+                ),
+                IIF($fuku_odds_2 / $fuku_base_odds < 1.2, 4,
+                    IIF($fuku_odds_2 / $fuku_base_odds >= 2.3, -4, 4)
+                )));
     }
 
 }

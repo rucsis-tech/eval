@@ -52,18 +52,37 @@ $Console->action(function (Console $Console) {
     }
 
     // 各レース処理
-    $start_time = time();
+    $hasso_time = time();
     $race_milli = intval(($target_runtime * 1000) / count($target_races));
     $target_milli = 0;
 
     foreach ($target_races as $race_code => $race) {
         echo "race:$race_code\n";
         // レース詳細・馬柱・結果取得
-        KeibaEx::getUmabashira($race_code);
+        $uma_list = KeibaEx::getUmabashira($race_code);
         // レース結果
         $RaceInfo = Race::cast(Race::from('race_info')->where('race_code', $race_code)->first());
         $place = Race::PLACES[$RaceInfo->place];
         $race_bango = $RaceInfo->json('info', 'race_bango');
+
+        // BaseData用オッズ書き込み
+        $hasso_time = strtotime($RaceInfo->day . " " . $RaceInfo->json('info', 'hasso_jikoku'));
+        // オッズの記録 発走30分前まで記録
+        if (time() < $hasso_time - 60 * 30) {
+            $BaseList = BaseData::defaultUmaQuery($race_code)->all();
+            foreach ($BaseList as $Base) {
+                $umaban = $Base->umaban;
+                $odds = $uma_list[$umaban]['odds'] ?? 0;
+                $fuku_odds_min = $uma_list[$umaban]['fuku_odds_min'] ?? 0;
+                $fuku_odds_max = $uma_list[$umaban]['fuku_odds_max'] ?? 0;
+                if ($Base->work('odds') != $odds || $Base->work('fuku_odds_min') != $fuku_odds_min || $Base->work('fuku_odds_max') != $fuku_odds_max) {
+                    $Base->work(['odds' => $odds, 'fuku_odds_min' => $fuku_odds_min, 'fuku_odds_max' => $fuku_odds_max,]);
+                    $Base->saveWork();
+                }
+                $Base->datalize();
+            }
+        }
+
 
         if ($RaceInfo->result) {
 
@@ -103,7 +122,7 @@ $Console->action(function (Console $Console) {
             }
         }
 
-        $milli = (time() - $start_time) * 1000;
+        $milli = (time() - $hasso_time) * 1000;
         $target_milli += $race_milli;
         if ($target_milli > $milli) {
             echo ($target_milli - $milli) . " milli sec wait\r";

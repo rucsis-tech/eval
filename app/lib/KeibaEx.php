@@ -107,6 +107,7 @@ class KeibaEx {
      * @throws Exception
      */
     static function getUmabashira($race_code) {
+        $Race = Race::from('race_info')->where('race_code', $race_code)->first();
         $codes = self::extract($race_code);
         $data = gzip_get_contents(self::UMA_API_URL . "uma/umabashira.php?date={$codes['nen']}{$codes['tsuki']}{$codes['hi']}&jyo={$codes['keibajo']}&bango={$codes['race_bango']}");
         $data = json_decode($data, true);
@@ -118,7 +119,6 @@ class KeibaEx {
         $result = [];
         $uma_list = $data['uma'];
         $exists = [];
-        $odds = [];
         foreach ($uma_list as $uma) {
             $umaban = $uma['umaban'];
             $registration = $uma['ketto_toroku_bango'];
@@ -126,24 +126,11 @@ class KeibaEx {
 
             $result[$umaban] = $uma;
             $exists[] = $registration;
-
-            // オッズリスト作成
-            if (isset($uma['odds'])) {
-                $odds[$uma['umaban']] = floatval($uma['odds']);
-                //echo "{$uma['umaban']}:{$uma['odds']}\n";
-            }
         }
 
         // レース結果等書き込み
-        $Race = Race::from('race_info')->where('race_code', $race_code)->first();
         if ($Race) {
             $Race->save(['result' => json_encode($race_result, JSON_UNESCAPED_UNICODE)], 'race_info');
-            $start_time = strtotime($Race->day . " " . $Race->json('info', 'hasso_jikoku'));
-            // オッズの記録 発走30分前まで記録
-            if (time() < $start_time - 60 * 30) {
-                $Race->work(['last_odds' => $odds]);
-                $Race->saveWork('race_info');
-            }
         }
 
         // いない馬を無効化
