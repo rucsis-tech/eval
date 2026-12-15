@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/top/top.css?v=20261211">
+    <link rel="stylesheet" href="/css/top/top.css?v=20261215">
 {/block}
 
 {block name="content"}
@@ -24,253 +24,260 @@
             </div>
             <div class="prob">
                 <div class="prob-nav"><!-- PC：左のレース選択列（追従） -->
-                {* 的中実績などから ?rc= で過去日を開いたとき（4タブの範囲外）：当週に戻る *}
-                {assign var=view_ymd value=$current_date|default:''}
-                {assign var=view_in_date_tabs value=false}
-                {foreach from=$kaisai_date_list|default:[] item=tab}
-                    {if $tab.date_code|default:'' == $view_ymd}
-                        {assign var=view_in_date_tabs value=true}
-                    {/if}
-                {/foreach}
-                {assign var=show_back_bar value=($view_ymd != '' && !$view_in_date_tabs)}
-                <div class="back-bar" id="backBar" data-ymd="{$view_ymd|escape:'html'}"{if !$show_back_bar} hidden{/if}>
-                    <span><b></b> の結果を表示中</span>
-                    <a href="/">当週に戻る ›</a>
-                </div>
-                <!-- 日付タブ（?rc= でページ遷移・4日表示） -->
-                <div class="tabs date d4">
-                {foreach from=$kaisai_date_list item=tab}
-                    <a href="{$tab['href']|escape:'html'}"
-                     class="
-                     {if $tab['is_current']}on{/if}
-                     {if $tab['is_current'] && ($tab['is_next_week']|default:false)} {/if}
-                     {if $tab['is_next_week']|default:false}next{/if}
-                     ">
-                     {$tab['display_date']|escape}
-                     <span class="st s-{$tab['status_key']|default:'none'|escape}"> {*  *}
-                         {$tab['status_label']|default:''|escape}ステータス  {* ステータス表示 *}
-                     </span></a>
-                {/foreach}
-                </div>
-                <!-- 開催場タブ（?rc= でページ遷移・中央→地方の順） -->
-                <div class="tabs venue">
-                {foreach from=$kaisai_place_list item=venue}
-                    <a href="{$venue['href']|escape:'html'}"{if $venue['class']} class="{$venue['class']|escape}"{/if}>{$venue['label']|escape}</a>
-                {/foreach}
-                </div>
-                <!-- レース番号（?rc= でページ遷移） -->
-                <div class="tabs race">
-                {foreach from=$race_tab_list item=rtab}
-                    <a href="{$rtab['href']|escape:'html'}"{if $rtab['class']} class="{$rtab['class']|escape}"{/if}>{$rtab['label']|escape}</a>
-                {/foreach}
-                </div>
-                <!-- 発走時間の近いレース（スリムバー・$hasso_near_list 最大3件） -->
-                {if $hasso_near_list|default:[]|@count > 0}
-                <div class="nextbar">
-                    <span class="lbl">発走間近</span>
-                    <div class="nb-list">
-                        {foreach from=$hasso_near_list item=near name=nearloop}
-                            {assign var=rc value=$near.race_code|default:''}
-                            {assign var=rc_base value=$rc|truncate:14:''}
-                            {assign var=rb value=($rc|replace:$rc_base:'')+0}
-                            {assign var=pc value=$near.place_code|string_format:"%02d"}
-                            {assign var=venue value=$place_names[$pc]|default:''}
-                            {assign var=ht value=$near.hasso_jikoku|default:''|truncate:5:''}
-                            <a href="/?rc={$rc|escape:'url'}"{if $smarty.foreach.nearloop.first} class="soon"{/if}>
-                                <b>{$venue|escape}{$rb|escape}R</b><span class="t">{$ht|escape}</span>
-                            </a>
-                        {/foreach}
-                    </div>
-                </div>
-                {/if}
-
-                </div><!-- /prob-nav -->
-                <div class="prob-body">
-                <!-- 表示切替（1行：出馬表／結果・払戻し＋モードボタン） -->
-                {assign var=initial_result_view value=false}
-                {if $result_open|default:false && $tab_mode|default:0 != 1}
-                    {assign var=initial_result_view value=true}
-                {/if}
-                {* 無料会員・未解放レース想定（仮：member_type=free で確率・期待値をロック） *}
-                {assign var=prob_locked value=($member_type|default:'guest' == 'free')}
-                <div class="view-switch">
-                    <a href="#" id="tab-shutsuba"{if !$initial_result_view} class="on"{/if}>出馬表</a>
-                    <a href="#" id="tab-result"{if $initial_result_view} class="on ready"{elseif !$result_open|default:false} class="disabled"{elseif $result_open|default:false} class="ready"{/if}>結果・払戻し<span class="t-note" id="resultNote"{if $result_open|default:false} hidden{/if}>レース後に反映</span></a>
-                    <span class="mode-btns{if $prob_locked} disabled{/if}" id="subTabs">
-                        <a class="btn-mode on" href="#" id="tab-win">勝利確率</a><a class="btn-mode" href="#" id="tab-fuku">複勝確率</a>
-                    </span>
-                </div>
-
-                <div class="race-info">
-                    {if $race_joho['jyo_name']}
-                        <b>{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R</b>
-                    {else}
-                        <b>{$race_joho['race_bango']|escape}R</b>
-                    {/if}
-                    <b>{$race_joho['kyosomei']|escape}</b>
-                    {$race_joho['course_label']|escape}
-                    {if $race_joho['going']}
-                        <span class="going">{$race_joho['going']|escape}</span>
-                    {/if}
-                    {if $race_joho['hasso']}
-                        <span class="time">発走 {$race_joho['hasso']|escape}</span>
-                    {/if}
-                </div>
-                <div class="race-info status-row" style="padding-top:0;">
-                    <span class="status-badge final" id="statusBadge">確率 最終</span>
-                    <span class="status-note" id="statusNote">10:40確定</span>
-                    <span class="status-badge live" id="evBadge"><span class="live-dot"></span>期待値 LIVE</span>
-                    <span class="status-note" id="evNote">10:55時点・発走まで5分毎更新</span>
-                    <button class="rf-btn avail" id="evRefresh" title="最新のオッズ・期待値に更新"><svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
-                </div>
-
-                <div id="viewShutsuba"{if $initial_result_view} hidden{/if}>
-                {capture name=lock_icon}<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{/capture}
-                <table class="prob-t{if $prob_locked} prob-locked{/if}" id="probTable">
-                    <thead>
-                        <tr>
-                            <th style="width:34px" id="th-num">馬番<span class="sort">▼</span></th>
-                            <th style="width:34px" id="th-mark">印<span class="sort idle">▼</span></th>
-                            <th>馬名（騎手）</th>
-                            {if $prob_locked}
-                                <th style="width:78px" id="th-prob" class="sort-locked">
-                                    <span class="thl">勝利確率{$smarty.capture.lock_icon}</span>
-                                    <small>並べ替え不可</small>
-                                </th>
-                                <th style="width:78px" id="th-ev" class="sort-locked">
-                                    <span class="thl">単勝期待値{$smarty.capture.lock_icon}</span>
-                                    <small>並べ替え不可</small>
-                                </th>
-                            {else}
-                                <th style="width:78px" id="th-prob">勝利確率<span class="sort idle">▼</span></th>
-                                <th style="width:78px" id="th-ev">単勝期待値<span class="sort idle">▼</span><span class="th-live"><span class="live-dot"></span>LIVE</span></th>
-                            {/if}
-                        </tr>
-                    </thead>
-                    <tbody id="probTableBody">
-                        {foreach from=$race_uma_list item=uma}
-                            {if $uma['umaban'] >= 0}
-                                {assign var=mark_v value=$uma['mark']|default:''}
-                                <tr>
-                                    <td><span class="waku w{$uma['wakuban']|default:0|escape}">
-                                    {if $uma['umaban'] > 0}{$uma['umaban']|escape}{/if} {* 馬番が0の場合は空 *}
-                                    </span></td>
-                                    <td class="mark-td"><button type="button" class="mark-btn" data-mark="{$mark_v|escape:'html'}">{$mark_v|escape}</button></td>
-                                    <td class="name">{$uma['bamei']|default:''|escape}<small>{$uma['seibetsu']|default:''|escape}{$uma['barei']|default:''|escape}{if $uma['kishumei_ryakusho']|default:''}／{$uma['kishumei_ryakusho']|escape}{/if}</small></td>
-
-                                    {* 確率・期待値の表示 *}
-                                    {if $uma['umaban'] == 0}
-                                        {* 馬番が0の場合は−で表示 *}
-                                        <td class="rate" data-win="−" data-fuku="−">−</td>
-                                        <td class="rate ev" data-win="−" data-fuku="−" data-hw="" data-hf="">−</td>
-                                    {else if $prob_locked}
-                                        {* ユーザーに閲覧制限がかかっている場合はロック中の表示 *}
-                                        <td class="rate locked">
-                                            <span class="lk"><span class="bl">00.0%</span>{$smarty.capture.lock_icon}</span>
-                                        </td>
-                                        <td class="rate ev locked">
-                                            <span class="lk"><span class="bl">000%</span>{$smarty.capture.lock_icon}</span>
-                                        </td>
-                                    {else}
-                                        {* 通常表示 *}
-                                        {assign var=win_v value=$uma['win']|default:''}
-                                        {assign var=ev_win_v value=$uma['evWin']|default:''}
-                                        {assign var=fuku_v value=$uma['fuku']|default:''}
-                                        {assign var=ev_fuku_v value=$uma['evFuku']|default:''}
-                                        {assign var=hf_v value=''}
-                                        {if $uma['hf']|default:'' == 'mid' || $uma['hf']|default:'' == 'hi'}{assign var=hf_v value=$uma['hf']}{/if}
-                                        <td class="rate{if $uma['probHi']|default:false} hi{/if}"
-                                             data-win="{if $win_v === ''}−{else}{$win_v|escape}%{/if}"
-                                             data-fuku="{if $fuku_v === ''}−{else}{$fuku_v|escape}%{/if}">
-                                             {if $win_v === ''}−{else}{$win_v|escape}%{/if}
-                                             {if $uma['diff']|default:'' == 'up'}<i class="diff up">▲</i>
-                                             {elseif $uma['diff']|default:'' == 'down'}<i class="diff down">▼</i>
-                                             {/if}
-                                        </td>
-                                        <td class="rate ev{if $uma['evHi']|default:false} hi{/if}"
-                                            data-win="{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}"
-                                            data-fuku="{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}{/if}"
-                                            data-hw="{if $uma['evHi']|default:false}1{else}0{/if}"
-                                            data-hf="{$hf_v|escape}">
-                                            {if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
-                                    {/if}
-                                </tr>
-                            {/if}
-                        {/foreach}
-                    </tbody>
-                </table>
-                <div class="prob-sort-hint hidden" id="probSortLockHint" hidden role="status">
-                    ロック中は<b>勝利確率・期待値で並べ替えできません</b>。解放すると使えます
-                </div>
-                <p class="prob-note">※ 好走確率は前日公開の値から、<b style="color:var(--text)">発走約30分前にオッズを取り込んで最終補正され確定</b>します（「最終」横の時刻＝確定時刻／▲▼は公開時の値からの変動）。的中実績・ランキングの集計は最終（確定）の値を使用。期待値は発走まで5分毎に更新。複勝期待値は複勝オッズの変動幅に対応したレンジ表示（赤＝下限でも100%超／橙＝上限で100%超）。印＝あなたの予想印（タップで順送り・長押しで一覧から選択）。</p>
-
-                {* P4 sim_top へ: 表示中レース $current_raceCode があれば ?rc=に設定（フローティングボタンと同じ） *}
-                {assign var=sim_top_href value='/simulation/sim_top'}
-                {if $current_raceCode != ''}
-                    {assign var=sim_top_href value='/simulation/sim_top?rc='|cat:($current_raceCode|escape:'url')}
-                {/if}
-                <a class="btn-sim" href="{$sim_top_href|escape:'html'}" id="simBtn">的中確率シミュレーションをする ▶</a>
-                </div><!-- /viewShutsuba -->
-
-                <!-- ===== 結果・払戻しビュー（結果取得後のみ機能） ===== -->
-                <div id="viewResult"{if !$initial_result_view} hidden{/if}>
-                <table class="prob-t result-t">
-                    <thead>
-                        <tr>
-                            <th style="width:34px">着順</th>
-                            <th style="width:34px">馬番</th>
-                            <th style="width:34px">印</th>
-                            <th>馬名</th>
-                            <th style="width:34px">人気</th>
-                            <th style="width:40px">確率<br>順位</th>
-                            <th style="width:52px">単勝<br>期待値</th>
-                            <th style="width:52px">複勝<br>期待値</th>
-                        </tr>
-                    </thead>
-                    <tbody id="resultTableBody">
-                    {foreach from=$race_uma_list_by_chakujun item=uma}
-                        {if $uma['chakujun']|default:'00' != '00' && $uma['chakujun']|default:'' != ''}
-
-                            {* 着順は2桁文字（01等）も +0 で1〜（モック: 頭0なし・1〜3着は c1〜c3） *}
-                            {assign var=cj value=($uma['chakujun']|default:0)+0}
-                            {assign var=pr_raw value=$uma['probRank']|default:''} {* 確率順位 *}
-                            {assign var=pr_num value=($pr_raw|default:0)+0}
-                            {assign var=ev_win_v value=$uma['evWin']|default:''} {* 単勝期待値 *}
-                            {assign var=ev_fuku_v value=$uma['evFuku']|default:''} {* 複勝期待値 *}
-                                <tr>
-                                    <td><span class="chaku{if $cj >= 1 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
-                                    <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
-                                    <td><span class="r-mark" data-mark="">−</span></td>
-                                    <td class="name">{$uma['bamei']|default:''|escape}</td>
-                                    {assign var=nk value=($uma['ninki']|default:0)+0}
-                                    <td>{if $nk > 0}{$nk|escape}{else}−{/if}</td>
-                                    <td>{if $pr_raw === ''}−{elseif $pr_num >= 1 && $pr_num <= 5}<span class="prank p{$pr_num|escape}">{$pr_num|escape}</span>{elseif $pr_num > 0}{$pr_num|escape}{else}−{/if}</td>
-                                    <td class="rate{if $uma['evWinHi']|default:false} hi{/if}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
-                                    <td class="rate{if $uma['evFukuHi']|default:false} hi{/if}">{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}</td>
-                                </tr>
+                    {* 的中実績などから ?rc= で過去日を開いたとき（4タブの範囲外）：当週に戻る *}
+                    {assign var=view_ymd value=$current_date|default:''}
+                    {assign var=view_in_date_tabs value=false}
+                    {foreach from=$kaisai_date_list|default:[] item=tab}
+                        {if $tab.date_code|default:'' == $view_ymd}
+                            {assign var=view_in_date_tabs value=true}
                         {/if}
                     {/foreach}
-                    </tbody>
-                </table>
-                <p class="prob-note">※ 人気＝最終単勝人気／確率順位＝Eval好走確率の順位／印＝出馬表で入力したあなたの予想印。期待値は確定オッズに基づく最終値。</p>
+                    {assign var=show_back_bar value=($view_ymd != '' && !$view_in_date_tabs)}
+                    <div class="back-bar" id="backBar" data-ymd="{$view_ymd|escape:'html'}"{if !$show_back_bar} hidden{/if}>
+                        <span><b></b> の結果を表示中</span>
+                        <a href="/">当週に戻る ›</a>
+                    </div>
+                    <!-- 日付タブ（?rc= でページ遷移・4日表示） -->
+                    <div class="tabs date d4">
+                    {foreach from=$kaisai_date_list item=tab}
+                        <a href="{$tab['href']|escape:'html'}"
+                        class="
+                        {if $tab['is_current']}on{/if}
+                        {if $tab['is_current'] && ($tab['is_next_week']|default:false)} {/if}
+                        {if $tab['is_next_week']|default:false}next{/if}
+                        ">
+                        {$tab['display_date']|escape}
+                        <span class="st s-{$tab['status_key']|default:'none'|escape}"> {*  *}
+                            {$tab['status_label']|default:''|escape}ステータス  {* ステータス表示 *}
+                        </span></a>
+                    {/foreach}
+                    </div>
+                    <!-- 開催場タブ（?rc= でページ遷移・中央→地方の順） -->
+                    <div class="tabs venue">
+                    {foreach from=$kaisai_place_list item=venue}
+                        <a href="{$venue['href']|escape:'html'}"{if $venue['class']} class="{$venue['class']|escape}"{/if}>{$venue['label']|escape}</a>
+                    {/foreach}
+                    </div>
+                    <!-- レース番号（?rc= でページ遷移） -->
+                    <div class="tabs race">
+                    {foreach from=$race_tab_list item=rtab}
+                        <a href="{$rtab['href']|escape:'html'}"{if $rtab['class']} class="{$rtab['class']|escape}"{/if}>{$rtab['label']|escape}</a>
+                    {/foreach}
+                    </div>
+                    <!-- 発走時間の近いレース（スリムバー・$hasso_near_list 最大3件） -->
+                    {if $hasso_near_list|default:[]|@count > 0}
+                    <div class="nextbar">
+                        <span class="lbl">発走間近</span>
+                        <div class="nb-list">
+                            {foreach from=$hasso_near_list item=near name=nearloop}
+                                {assign var=rc value=$near.race_code|default:''}
+                                {assign var=rc_base value=$rc|truncate:14:''}
+                                {assign var=rb value=($rc|replace:$rc_base:'')+0}
+                                {assign var=pc value=$near.place_code|string_format:"%02d"}
+                                {assign var=venue value=$place_names[$pc]|default:''}
+                                {assign var=ht value=$near.hasso_jikoku|default:''|truncate:5:''}
+                                <a href="/?rc={$rc|escape:'url'}"{if $smarty.foreach.nearloop.first} class="soon"{/if}>
+                                    <b>{$venue|escape}{$rb|escape}R</b><span class="t">{$ht|escape}</span>
+                                </a>
+                            {/foreach}
+                        </div>
+                    </div>
+                    {/if}
+                </div><!-- /prob-nav -->
 
-                <div class="payout">
-                    <div class="p-head">配当</div>
-                    <table>
-                        <tbody id="payoutTableBody">
-                        {foreach from=$payout_rows item=prow}
-                        <tr>
-                            <td class="k">{$prow.kind|escape}</td>
-                            <td class="c">{foreach from=$prow.combo_lines item=cline name=pc}{$cline|escape}{if !$smarty.foreach.pc.last}<br>{/if}{/foreach}</td>
-                            <td class="y">{foreach from=$prow.yen_lines item=yline name=py}{$yline|escape}{if !$smarty.foreach.py.last}<br>{/if}{/foreach}</td>
-                        </tr>
-                        {/foreach}
-                        </tbody>
-                    </table>
-                </div>
+                {* レース情報がない場合の表示 *}
+                {if empty($race_joho) }
+                    <div class="prob-body no-data">
+                        <p class="prob-note">※ レース番号を選択してください</p>
+                    </div>
+                {else}
+                    <div class="prob-body">
+                        <!-- 表示切替（1行：出馬表／結果・払戻し＋モードボタン） -->
+                        {assign var=initial_result_view value=false}
+                        {if $result_open|default:false && $tab_mode|default:0 != 1}
+                            {assign var=initial_result_view value=true}
+                        {/if}
+                        {* 無料会員・未解放レース想定（仮：member_type=free で確率・期待値をロック） *}
+                        {assign var=prob_locked value=($member_type|default:'guest' == 'free')}
+                        <div class="view-switch">
+                            <a href="#" id="tab-shutsuba"{if !$initial_result_view} class="on"{/if}>出馬表</a>
+                            <a href="#" id="tab-result"{if $initial_result_view} class="on ready"{elseif !$result_open|default:false} class="disabled"{elseif $result_open|default:false} class="ready"{/if}>結果・払戻し<span class="t-note" id="resultNote"{if $result_open|default:false} hidden{/if}>レース後に反映</span></a>
+                            <span class="mode-btns{if $prob_locked} disabled{/if}" id="subTabs">
+                                <a class="btn-mode on" href="#" id="tab-win">勝利確率</a><a class="btn-mode" href="#" id="tab-fuku">複勝確率</a>
+                            </span>
+                        </div>
 
-                </div><!-- /viewResult -->
-                </div><!-- /prob-body -->
+                        <div class="race-info">
+                            {if $race_joho['jyo_name']}
+                                <b>{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R</b>
+                            {else}
+                                <b>{$race_joho['race_bango']|escape}R</b>
+                            {/if}
+                            <b>{$race_joho['kyosomei']|escape}</b>
+                            {$race_joho['course_label']|escape}
+                            {if $race_joho['going']}
+                                <span class="going">{$race_joho['going']|escape}</span>
+                            {/if}
+                            {if $race_joho['hasso']}
+                                <span class="time">発走 {$race_joho['hasso']|escape}</span>
+                            {/if}
+                        </div>
+                        <div class="race-info status-row" style="padding-top:0;">
+                            <span class="status-badge final" id="statusBadge">確率 最終</span>
+                            <span class="status-note" id="statusNote">10:40確定</span>
+                            <span class="status-badge live" id="evBadge"><span class="live-dot"></span>期待値 LIVE</span>
+                            <span class="status-note" id="evNote">10:55時点・発走まで5分毎更新</span>
+                            <button class="rf-btn avail" id="evRefresh" title="最新のオッズ・期待値に更新"><svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+                        </div>
+
+                        <div id="viewShutsuba"{if $initial_result_view} hidden{/if}>
+                            {capture name=lock_icon}<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{/capture}
+                            <table class="prob-t{if $prob_locked} prob-locked{/if}" id="probTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width:34px" id="th-num">馬番<span class="sort">▼</span></th>
+                                        <th style="width:34px" id="th-mark">印<span class="sort idle">▼</span></th>
+                                        <th>馬名（騎手）</th>
+                                        {if $prob_locked}
+                                            <th style="width:78px" id="th-prob" class="sort-locked">
+                                                <span class="thl">勝利確率{$smarty.capture.lock_icon}</span>
+                                                <small>並べ替え不可</small>
+                                            </th>
+                                            <th style="width:78px" id="th-ev" class="sort-locked">
+                                                <span class="thl">単勝期待値{$smarty.capture.lock_icon}</span>
+                                                <small>並べ替え不可</small>
+                                            </th>
+                                        {else}
+                                            <th style="width:78px" id="th-prob">勝利確率<span class="sort idle">▼</span></th>
+                                            <th style="width:78px" id="th-ev">単勝期待値<span class="sort idle">▼</span><span class="th-live"><span class="live-dot"></span>LIVE</span></th>
+                                        {/if}
+                                    </tr>
+                                </thead>
+                                <tbody id="probTableBody">
+                                    {foreach from=$race_uma_list item=uma}
+                                        {if $uma['umaban'] >= 0}
+                                            {assign var=mark_v value=$uma['mark']|default:''}
+                                            <tr>
+                                                <td><span class="waku w{$uma['wakuban']|default:0|escape}">
+                                                {if $uma['umaban'] > 0}{$uma['umaban']|escape}{/if} {* 馬番が0の場合は空 *}
+                                                </span></td>
+                                                <td class="mark-td"><button type="button" class="mark-btn" data-mark="{$mark_v|escape:'html'}">{$mark_v|escape}</button></td>
+                                                <td class="name">{$uma['bamei']|default:''|escape}<small>{$uma['seibetsu']|default:''|escape}{$uma['barei']|default:''|escape}{if $uma['kishumei_ryakusho']|default:''}／{$uma['kishumei_ryakusho']|escape}{/if}</small></td>
+
+                                                {* 確率・期待値の表示 *}
+                                                {if $uma['umaban'] == 0}
+                                                    {* 馬番が0の場合は−で表示 *}
+                                                    <td class="rate" data-win="−" data-fuku="−">−</td>
+                                                    <td class="rate ev" data-win="−" data-fuku="−" data-hw="" data-hf="">−</td>
+                                                {else if $prob_locked}
+                                                    {* ユーザーに閲覧制限がかかっている場合はロック中の表示 *}
+                                                    <td class="rate locked">
+                                                        <span class="lk"><span class="bl">00.0%</span>{$smarty.capture.lock_icon}</span>
+                                                    </td>
+                                                    <td class="rate ev locked">
+                                                        <span class="lk"><span class="bl">000%</span>{$smarty.capture.lock_icon}</span>
+                                                    </td>
+                                                {else}
+                                                    {* 通常表示 *}
+                                                    {assign var=win_v value=$uma['win']|default:''}
+                                                    {assign var=ev_win_v value=$uma['evWin']|default:''}
+                                                    {assign var=fuku_v value=$uma['fuku']|default:''}
+                                                    {assign var=ev_fuku_v value=$uma['evFuku']|default:''}
+                                                    {assign var=hf_v value=''}
+                                                    {if $uma['hf']|default:'' == 'mid' || $uma['hf']|default:'' == 'hi'}{assign var=hf_v value=$uma['hf']}{/if}
+                                                    <td class="rate{if $uma['probHi']|default:false} hi{/if}"
+                                                        data-win="{if $win_v === ''}−{else}{$win_v|escape}%{/if}"
+                                                        data-fuku="{if $fuku_v === ''}−{else}{$fuku_v|escape}%{/if}">
+                                                        {if $win_v === ''}−{else}{$win_v|escape}%{/if}
+                                                        {if $uma['diff']|default:'' == 'up'}<i class="diff up">▲</i>
+                                                        {elseif $uma['diff']|default:'' == 'down'}<i class="diff down">▼</i>
+                                                        {/if}
+                                                    </td>
+                                                    <td class="rate ev{if $uma['evHi']|default:false} hi{/if}"
+                                                        data-win="{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}"
+                                                        data-fuku="{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}{/if}"
+                                                        data-hw="{if $uma['evHi']|default:false}1{else}0{/if}"
+                                                        data-hf="{$hf_v|escape}">
+                                                        {if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
+                                                {/if}
+                                            </tr>
+                                        {/if}
+                                    {/foreach}
+                                </tbody>
+                            </table>
+                            <div class="prob-sort-hint hidden" id="probSortLockHint" hidden role="status">
+                                ロック中は<b>勝利確率・期待値で並べ替えできません</b>。解放すると使えます
+                            </div>
+                            <p class="prob-note">※ 好走確率は前日公開の値から、<b style="color:var(--text)">発走約30分前にオッズを取り込んで最終補正され確定</b>します（「最終」横の時刻＝確定時刻／▲▼は公開時の値からの変動）。的中実績・ランキングの集計は最終（確定）の値を使用。期待値は発走まで5分毎に更新。複勝期待値は複勝オッズの変動幅に対応したレンジ表示（赤＝下限でも100%超／橙＝上限で100%超）。印＝あなたの予想印（タップで順送り・長押しで一覧から選択）。</p>
+
+                            {* P4 sim_top へ: 表示中レース $current_raceCode があれば ?rc=に設定（フローティングボタンと同じ） *}
+                            {assign var=sim_top_href value='/simulation/sim_top'}
+                            {if $current_raceCode != ''}
+                                {assign var=sim_top_href value='/simulation/sim_top?rc='|cat:($current_raceCode|escape:'url')}
+                            {/if}
+                            <a class="btn-sim" href="{$sim_top_href|escape:'html'}" id="simBtn">的中確率シミュレーションをする ▶</a>
+                        </div><!-- /viewShutsuba -->
+
+                        <!-- ===== 結果・払戻しビュー（結果取得後のみ機能） ===== -->
+                        <div id="viewResult"{if !$initial_result_view} hidden{/if}>
+                            <table class="prob-t result-t">
+                                <thead>
+                                    <tr>
+                                        <th style="width:34px">着順</th>
+                                        <th style="width:34px">馬番</th>
+                                        <th style="width:34px">印</th>
+                                        <th>馬名</th>
+                                        <th style="width:34px">人気</th>
+                                        <th style="width:40px">確率<br>順位</th>
+                                        <th style="width:52px">単勝<br>期待値</th>
+                                        <th style="width:52px">複勝<br>期待値</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="resultTableBody">
+                                {foreach from=$race_uma_list_by_chakujun item=uma}
+                                    {if $uma['chakujun']|default:'00' != '00' && $uma['chakujun']|default:'' != ''}
+
+                                        {* 着順は2桁文字（01等）も +0 で1〜（モック: 頭0なし・1〜3着は c1〜c3） *}
+                                        {assign var=cj value=($uma['chakujun']|default:0)+0}
+                                        {assign var=pr_raw value=$uma['probRank']|default:''} {* 確率順位 *}
+                                        {assign var=pr_num value=($pr_raw|default:0)+0}
+                                        {assign var=ev_win_v value=$uma['evWin']|default:''} {* 単勝期待値 *}
+                                        {assign var=ev_fuku_v value=$uma['evFuku']|default:''} {* 複勝期待値 *}
+                                            <tr>
+                                                <td><span class="chaku{if $cj >= 1 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
+                                                <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
+                                                <td><span class="r-mark" data-mark="">−</span></td>
+                                                <td class="name">{$uma['bamei']|default:''|escape}</td>
+                                                {assign var=nk value=($uma['ninki']|default:0)+0}
+                                                <td>{if $nk > 0}{$nk|escape}{else}−{/if}</td>
+                                                <td>{if $pr_raw === ''}−{elseif $pr_num >= 1 && $pr_num <= 5}<span class="prank p{$pr_num|escape}">{$pr_num|escape}</span>{elseif $pr_num > 0}{$pr_num|escape}{else}−{/if}</td>
+                                                <td class="rate{if $uma['evWinHi']|default:false} hi{/if}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
+                                                <td class="rate{if $uma['evFukuHi']|default:false} hi{/if}">{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}</td>
+                                            </tr>
+                                    {/if}
+                                {/foreach}
+                                </tbody>
+                            </table>
+                            <p class="prob-note">※ 人気＝最終単勝人気／確率順位＝Eval好走確率の順位／印＝出馬表で入力したあなたの予想印。期待値は確定オッズに基づく最終値。</p>
+
+                            <div class="payout">
+                                <div class="p-head">配当</div>
+                                <table>
+                                    <tbody id="payoutTableBody">
+                                    {foreach from=$payout_rows item=prow}
+                                    <tr>
+                                        <td class="k">{$prow.kind|escape}</td>
+                                        <td class="c">{foreach from=$prow.combo_lines item=cline name=pc}{$cline|escape}{if !$smarty.foreach.pc.last}<br>{/if}{/foreach}</td>
+                                        <td class="y">{foreach from=$prow.yen_lines item=yline name=py}{$yline|escape}{if !$smarty.foreach.py.last}<br>{/if}{/foreach}</td>
+                                    </tr>
+                                    {/foreach}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div><!-- /viewResult -->
+                    </div><!-- /prob-body -->
+                {/if}
 
             </div>
         </section>

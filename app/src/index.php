@@ -267,7 +267,63 @@ function validateRaceCode( $rc )
 
 
 
-    // 日付タブ用 ?rc=（場・レース番号維持、不可時は先頭有効レース）
+    // 日付・開催場タブ用 ?rc=（同 R を優先、無い・中止時は同日同開催の先頭有効レース）
+    $resolveTabRaceRc = static function (array $races, string $kaisai_code, string $race_no_suffix): string {
+        if ($kaisai_code === '' || $races === []) {
+            return '';
+        }
+        $race_to_rc = static function ($race) use ($kaisai_code): string {
+            if (!empty($race->race_code)) {
+                return (string)$race->race_code;
+            }
+            $info = is_array($race->info ?? null) ? $race->info : [];
+            $bango = (int)($info['race_bango'] ?? 0);
+            if ($bango >= 1) {
+                return $kaisai_code . sprintf('%02d', $bango);
+            }
+            return '';
+        };
+        $first_valid_rc = static function (array $races) use ($race_to_rc): string {
+            foreach ($races as $race) {
+                $info = is_array($race->info ?? null) ? $race->info : [];
+                if ((int)($info['commit'] ?? 0) === 9) {
+                    continue;
+                }
+                $rc = $race_to_rc($race);
+                if ($rc !== '') {
+                    return $rc;
+                }
+            }
+            return '';
+        };
+
+        $race_bango = (int)$race_no_suffix;
+        $picked_race = null;
+        foreach ($races as $race) {
+            $info = is_array($race->info ?? null) ? $race->info : [];
+            $bango = (int)($info['race_bango'] ?? 0);
+            if ($bango === $race_bango) {
+                $picked_race = $race;
+                break;
+            }
+            if ($bango === 0 && !empty($race->race_code)
+                && substr((string)$race->race_code, -2) === $race_no_suffix) {
+                $picked_race = $race;
+                break;
+            }
+        }
+        if ($picked_race !== null) {
+            $pinfo = is_array($picked_race->info ?? null) ? $picked_race->info : [];
+            if ((int)($pinfo['commit'] ?? 0) !== 9) {
+                $rc = $race_to_rc($picked_race);
+                if ($rc !== '') {
+                    return $rc;
+                }
+            }
+        }
+        return $first_valid_rc($races);
+    };
+
     $current_day_ymd = $current_date !== '' ? substr($current_date, 0, 8) : substr($raceCode, 0, 8);
     $race_no_suffix = sprintf('%02d', (int)($current_raceNo !== '' ? $current_raceNo : 1));
     $prefer_jyo = $current_jyo;
@@ -294,40 +350,7 @@ function validateRaceCode( $rc )
                 $picked_code = $first->kaisai_code;
             }
             $races = $day_list[$picked_code]->races ?? [];
-            $race_bango = (int)$race_no_suffix;
-            $picked_race = null;
-            foreach ($races as $race) {
-                $info = is_array($race->info ?? null) ? $race->info : [];
-                $bango = (int)($info['race_bango'] ?? 0);
-                if ($bango === $race_bango) {
-                    $picked_race = $race;
-                    break;
-                }
-                if ($bango === 0 && !empty($race->race_code)
-                    && substr((string)$race->race_code, -2) === $race_no_suffix) {
-                    $picked_race = $race;
-                    break;
-                }
-            }
-            // 基本は開催場タブ同様 kaisai_code＋R番号。race_code は実在・非中止時のみ採用
-            $candidate = $picked_code . $race_no_suffix;
-            $commit = $picked_race !== null
-                ? (int)(is_array($picked_race->info ?? null) ? ($picked_race->info['commit'] ?? 0) : 0)
-                : null;
-            if ($picked_race !== null && $commit !== 9 && !empty($picked_race->race_code)) {
-                $candidate = $picked_race->race_code;
-            } elseif ($picked_race !== null && $commit === 9) {
-                foreach ($races as $race) {
-                    $info = is_array($race->info ?? null) ? $race->info : [];
-                    if ((int)($info['commit'] ?? 0) !== 9) {
-                        $candidate = !empty($race->race_code)
-                            ? $race->race_code
-                            : $picked_code . sprintf('%02d', (int)($info['race_bango'] ?? 1));
-                        break;
-                    }
-                }
-            }
-            $rc = $candidate;
+            $rc = $resolveTabRaceRc($races, (string)$picked_code, $race_no_suffix);
         }
         $date_tab['href'] = $rc !== '' ? ('?rc=' . $rc) : '#';
         $date_tab['is_current'] = ($ymd === $current_day_ymd);
@@ -335,7 +358,7 @@ function validateRaceCode( $rc )
     unset($date_tab);
     $Smarty->assign('kaisai_date_list', $kaisai_date_list);
 
-    // 開催場タブ（表示中日の開催一覧・R 番号はキープ、race の存在は見ない）
+    // 開催場タブ（表示中日の開催一覧・R 番号維持、不可時は先頭有効レース）
     $venue_tab_day = substr($current_day_ymd, 0, 4) . '-'
         . substr($current_day_ymd, 4, 2) . '-'
         . substr($current_day_ymd, 6, 2);
@@ -364,9 +387,11 @@ function validateRaceCode( $rc )
         $is_local = ((int)$place >= 30);
         $is_current = ($place === (string)$current_jyo);
         $class = trim(($is_local ? 'local' : '') . ($is_current ? ' on' : ''));
+        $venue_races = is_array($kaisai->races ?? null) ? $kaisai->races : [];
+        $venue_rc = $resolveTabRaceRc($venue_races, (string)$kaisai->kaisai_code, $race_no_suffix);
         $kaisai_place_list[] = [
             'label' => trim($label),
-            'href' => '?rc=' . $kaisai->kaisai_code . $race_no_suffix,
+            'href' => $venue_rc !== '' ? ('?rc=' . $venue_rc) : '#',
             'is_current' => $is_current,
             'is_local' => $is_local,
             'class' => $class,
@@ -419,9 +444,6 @@ function validateRaceCode( $rc )
             $current_race = $race;
             break;
         }
-    }
-    if ($current_race === null && !empty($race_list[$current_raceNo + 0])) {
-        $current_race = $race_list[$current_raceNo + 0];
     }
     if ($current_race === null || empty($current_race->info) || (int)($current_race->info['commit'] ?? 0) === 9) {
         $error_code = ERROR_NO_BACHU_DATA;
