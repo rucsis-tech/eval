@@ -123,10 +123,11 @@ class AuthXClass extends AuthClass {
             $userHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
-            $response = json_decode($userResponse, true);
-            $response['guid'] = self::makeGUID($response['id']);
-            $response['displayName'] = $response['name'];
-            $response['pictureUrl'] = $response['profile_image_url'];
+            $userData = json_decode($userResponse, true);
+            $data = $userData['data'];
+            $response['guid'] = self::makeGUID($data['id']);
+            $response['displayName'] = $data['name'];
+            $response['pictureUrl'] = $data['profile_image_url'];
 
         } catch (Exception $e) {
             $response = ['error' => $e->getMessage()];
