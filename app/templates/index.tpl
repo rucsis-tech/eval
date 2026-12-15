@@ -133,44 +133,66 @@
                             <th style="width:34px" id="th-mark">印<span class="sort idle">▼</span></th>
                             <th>馬名（騎手）</th>
                             {if $prob_locked}
-                            <th style="width:78px" id="th-prob" class="sort-locked">
-                                <span class="thl">勝利確率{$smarty.capture.lock_icon}</span>
-                                <small>並べ替え不可</small>
-                            </th>
-                            <th style="width:78px" id="th-ev" class="sort-locked">
-                                <span class="thl">単勝期待値{$smarty.capture.lock_icon}</span>
-                                <small>並べ替え不可</small>
-                            </th>
+                                <th style="width:78px" id="th-prob" class="sort-locked">
+                                    <span class="thl">勝利確率{$smarty.capture.lock_icon}</span>
+                                    <small>並べ替え不可</small>
+                                </th>
+                                <th style="width:78px" id="th-ev" class="sort-locked">
+                                    <span class="thl">単勝期待値{$smarty.capture.lock_icon}</span>
+                                    <small>並べ替え不可</small>
+                                </th>
                             {else}
-                            <th style="width:78px" id="th-prob">勝利確率<span class="sort idle">▼</span></th>
-                            <th style="width:78px" id="th-ev">単勝期待値<span class="sort idle">▼</span><span class="th-live"><span class="live-dot"></span>LIVE</span></th>
+                                <th style="width:78px" id="th-prob">勝利確率<span class="sort idle">▼</span></th>
+                                <th style="width:78px" id="th-ev">単勝期待値<span class="sort idle">▼</span><span class="th-live"><span class="live-dot"></span>LIVE</span></th>
                             {/if}
                         </tr>
                     </thead>
                     <tbody id="probTableBody">
                         {foreach from=$race_uma_list item=uma}
-                            {if $uma['umaban']|default:0 > 0}
+                            {if $uma['umaban'] >= 0}
                                 {assign var=mark_v value=$uma['mark']|default:''}
                                 <tr>
-                                    <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
+                                    <td><span class="waku w{$uma['wakuban']|default:0|escape}">
+                                    {if $uma['umaban'] > 0}{$uma['umaban']|escape}{/if} {* 馬番が0の場合は空 *}
+                                    </span></td>
                                     <td class="mark-td"><button type="button" class="mark-btn" data-mark="{$mark_v|escape:'html'}">{$mark_v|escape}</button></td>
                                     <td class="name">{$uma['bamei']|default:''|escape}<small>{$uma['seibetsu']|default:''|escape}{$uma['barei']|default:''|escape}{if $uma['kishumei_ryakusho']|default:''}／{$uma['kishumei_ryakusho']|escape}{/if}</small></td>
-                                    {if $prob_locked}
-                                    <td class="rate locked">
-                                        <span class="lk"><span class="bl">00.0%</span>{$smarty.capture.lock_icon}</span>
-                                    </td>
-                                    <td class="rate ev locked">
-                                        <span class="lk"><span class="bl">000%</span>{$smarty.capture.lock_icon}</span>
-                                    </td>
+
+                                    {* 確率・期待値の表示 *}
+                                    {if $uma['umaban'] == 0}
+                                        {* 馬番が0の場合は−で表示 *}
+                                        <td class="rate" data-win="−" data-fuku="−">−</td>
+                                        <td class="rate ev" data-win="−" data-fuku="−" data-hw="" data-hf="">−</td>
+                                    {else if $prob_locked}
+                                        {* ユーザーに閲覧制限がかかっている場合はロック中の表示 *}
+                                        <td class="rate locked">
+                                            <span class="lk"><span class="bl">00.0%</span>{$smarty.capture.lock_icon}</span>
+                                        </td>
+                                        <td class="rate ev locked">
+                                            <span class="lk"><span class="bl">000%</span>{$smarty.capture.lock_icon}</span>
+                                        </td>
                                     {else}
-                                {assign var=win_v value=$uma['win']|default:''}
-                                {assign var=ev_win_v value=$uma['evWin']|default:''}
-                                {assign var=fuku_v value=$uma['fuku']|default:''}
-                                {assign var=ev_fuku_v value=$uma['evFuku']|default:''}
-                                {assign var=hf_v value=''}
-                                {if $uma['hf']|default:'' == 'mid' || $uma['hf']|default:'' == 'hi'}{assign var=hf_v value=$uma['hf']}{/if}
-                                    <td class="rate{if $uma['probHi']|default:false} hi{/if}" data-win="{if $win_v === ''}−{else}{$win_v|escape}%{/if}" data-fuku="{if $fuku_v === ''}−{else}{$fuku_v|escape}%{/if}">{if $win_v === ''}−{else}{$win_v|escape}%{/if}{if $uma['diff']|default:'' == 'up'}<i class="diff up">▲</i>{elseif $uma['diff']|default:'' == 'down'}<i class="diff down">▼</i>{/if}</td>
-                                    <td class="rate ev{if $uma['evHi']|default:false} hi{/if}" data-win="{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}" data-fuku="{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}{/if}" data-hw="{if $uma['evHi']|default:false}1{else}0{/if}" data-hf="{$hf_v|escape}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
+                                        {* 通常表示 *}
+                                        {assign var=win_v value=$uma['win']|default:''}
+                                        {assign var=ev_win_v value=$uma['evWin']|default:''}
+                                        {assign var=fuku_v value=$uma['fuku']|default:''}
+                                        {assign var=ev_fuku_v value=$uma['evFuku']|default:''}
+                                        {assign var=hf_v value=''}
+                                        {if $uma['hf']|default:'' == 'mid' || $uma['hf']|default:'' == 'hi'}{assign var=hf_v value=$uma['hf']}{/if}
+                                        <td class="rate{if $uma['probHi']|default:false} hi{/if}"
+                                             data-win="{if $win_v === ''}−{else}{$win_v|escape}%{/if}"
+                                             data-fuku="{if $fuku_v === ''}−{else}{$fuku_v|escape}%{/if}">
+                                             {if $win_v === ''}−{else}{$win_v|escape}%{/if}
+                                             {if $uma['diff']|default:'' == 'up'}<i class="diff up">▲</i>
+                                             {elseif $uma['diff']|default:'' == 'down'}<i class="diff down">▼</i>
+                                             {/if}
+                                        </td>
+                                        <td class="rate ev{if $uma['evHi']|default:false} hi{/if}"
+                                            data-win="{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}"
+                                            data-fuku="{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}{/if}"
+                                            data-hw="{if $uma['evHi']|default:false}1{else}0{/if}"
+                                            data-hf="{$hf_v|escape}">
+                                            {if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
                                     {/if}
                                 </tr>
                             {/if}
@@ -209,17 +231,19 @@
                     {foreach from=$race_uma_list_by_chakujun item=uma}
                         {if $uma['chakujun']|default:'00' != '00' && $uma['chakujun']|default:'' != ''}
 
-                            {math equation="x" x=$uma['chakujun']|default:0 assign=cj}
+                            {* 着順は2桁文字（01等）も +0 で1〜（モック: 頭0なし・1〜3着は c1〜c3） *}
+                            {assign var=cj value=($uma['chakujun']|default:0)+0}
                             {assign var=pr_raw value=$uma['probRank']|default:''} {* 確率順位 *}
-                            {math equation="x" x=$pr_raw|default:0 assign=pr_num}
+                            {assign var=pr_num value=($pr_raw|default:0)+0}
                             {assign var=ev_win_v value=$uma['evWin']|default:''} {* 単勝期待値 *}
                             {assign var=ev_fuku_v value=$uma['evFuku']|default:''} {* 複勝期待値 *}
                                 <tr>
-                                    <td><span class="chaku{if $cj > 0 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
+                                    <td><span class="chaku{if $cj >= 1 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
                                     <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
                                     <td><span class="r-mark" data-mark="">−</span></td>
                                     <td class="name">{$uma['bamei']|default:''|escape}</td>
-                                    <td>{math equation="x" x=$uma['ninki']|default:0 assign=nk}{if $nk > 0}{$nk|escape}{else}−{/if}</td>
+                                    {assign var=nk value=($uma['ninki']|default:0)+0}
+                                    <td>{if $nk > 0}{$nk|escape}{else}−{/if}</td>
                                     <td>{if $pr_raw === ''}−{elseif $pr_num >= 1 && $pr_num <= 5}<span class="prank p{$pr_num|escape}">{$pr_num|escape}</span>{elseif $pr_num > 0}{$pr_num|escape}{else}−{/if}</td>
                                     <td class="rate{if $uma['evWinHi']|default:false} hi{/if}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
                                     <td class="rate{if $uma['evFukuHi']|default:false} hi{/if}">{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}</td>
