@@ -168,12 +168,21 @@
                             {if $result_open|default:false && $tab_mode|default:0 != 1}
                                 {assign var=initial_result_view value=true}
                             {/if}
+
                             {* 無料会員・未解放レース想定（仮：member_type=free で確率・期待値をロック） *}
                             {assign var=prob_locked value=($member_type|default:'guest' == 'free')}
+
+                            {* 確率・期待値のロックは確定前のみ有効 *}
+                            {assign var=prob_locked_effective value=($prob_locked && !($result_open|default:false))}
                             <div class="view-switch">
                                 <a href="#" id="tab-shutsuba"{if !$initial_result_view} class="on"{/if}>出馬表</a>
-                                <a href="#" id="tab-result"{if $initial_result_view} class="on ready"{elseif !$result_open|default:false} class="disabled"{elseif $result_open|default:false} class="ready"{/if}>結果・払戻し<span class="t-note" id="resultNote"{if $result_open|default:false} hidden{/if}>レース後に反映</span></a>
-                                <span class="mode-btns{if $prob_locked} disabled{/if}" id="subTabs">
+                                <a href="#" id="tab-result"
+                                {if $initial_result_view} class="on ready"
+                                {elseif !($result_open|default:false)} class="disabled"
+                                {elseif $result_open|default:false} class="ready"
+                                {/if}>
+                                結果・払戻し<span class="t-note" id="resultNote"{if $result_open|default:false} hidden{/if}>レース後に反映</span></a>
+                                <span class="mode-btns{if $prob_locked_effective} disabled{/if}" id="subTabs">
                                     <a class="btn-mode on" href="#" id="tab-win">勝利確率</a><a class="btn-mode" href="#" id="tab-fuku">複勝確率</a>
                                 </span>
                             </div>
@@ -203,13 +212,13 @@
 
                             <div id="viewShutsuba"{if $initial_result_view} hidden{/if}>
                                 {capture name=lock_icon}<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{/capture}
-                                <table class="prob-t{if $prob_locked} prob-locked{/if}" id="probTable">
+                                <table class="prob-t{if $prob_locked_effective} prob-locked{/if}" id="probTable">
                                     <thead>
                                         <tr>
                                             <th style="width:34px" id="th-num">馬番<span class="sort">▼</span></th>
                                             <th style="width:34px" id="th-mark">印<span class="sort idle">▼</span></th>
                                             <th>馬名（騎手）</th>
-                                            {if $prob_locked}
+                                            {if $prob_locked_effective}
                                                 <th style="width:78px" id="th-prob" class="sort-locked">
                                                     <span class="thl">勝利確率{$smarty.capture.lock_icon}</span>
                                                     <small>並べ替え不可</small>
@@ -235,8 +244,8 @@
                                                     <td class="name">{$uma['bamei']|default:''|escape}<small>{$uma['seibetsu']|default:''|escape}{$uma['barei']|default:''|escape}{if $uma['kishumei_ryakusho']|default:''}／{$uma['kishumei_ryakusho']|escape}{/if}</small></td>
 
                                                     {* 確率・期待値の表示 *}
-                                                    {if $prob_locked}
-                                                        {* ユーザーに閲覧制限がかかっている場合はロック中の表示 *}
+                                                    {if $prob_locked_effective}
+                                                        {* 確定前かつ閲覧制限時はロック表示（確定後は prob_locked_effective=false） *}
                                                         <td class="rate locked">
                                                             <span class="lk"><span class="bl">00.0%</span>{$smarty.capture.lock_icon}</span>
                                                         </td>
@@ -441,7 +450,7 @@
     window.TOP_PAGE = {
       resultOpen: {if $result_open|default:false}true{else}false{/if},
       tabMode: {$tab_mode|default:0},
-      probLocked: {if $prob_locked|default:false}true{else}false{/if},
+      probLocked: {if $prob_locked_effective|default:false}true{else}false{/if},
       showLiveProbBody: {if $show_live_prob_body|default:false}true{else}false{/if}
     };
     </script>
