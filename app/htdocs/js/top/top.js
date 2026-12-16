@@ -1,9 +1,17 @@
 /**
  * P1 TOP（UI 挙動）
  * 出馬表・結果・配当の HTML は index.tpl（Smarty）で生成。本ファイルはタブ／ソート／印など。
+ * 公開前ビュー（#preView）表示時は #probTable が無いため LIVE 用 UI は初期化しない。
  */
-const probTable = document.getElementById('probTable');
+(function initTopLiveProbUi() {
 const topPageBoot = window.TOP_PAGE || {};
+if (!topPageBoot.showLiveProbBody) {
+  return;
+}
+const probTable = document.getElementById('probTable');
+if (!probTable) {
+  return;
+}
 const probLocked = !!topPageBoot.probLocked;
 
 // 勝利確率／複勝確率タブの表示切替（モック動作）
@@ -394,6 +402,8 @@ const probLocked = !!topPageBoot.probLocked;
     hb.classList.remove('pop'); void hb.offsetWidth; hb.classList.add('pop');
     hb.closest('a').setAttribute('aria-label', '的中実績（本日' + hb.textContent + 'レース的中）');
   }, 25000);
+
+})();
 
 /* =========================================================
    TOP：アンバサダー枠（2026-10-01）

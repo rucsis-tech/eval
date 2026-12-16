@@ -170,6 +170,37 @@
   .prob-sort-hint b{color:var(--lime);font-weight:900;}
   .prob-sort-hint.hidden{display:none;}
 
+  /* ===== 公開前ビュー（特別登録／出馬表／未公開） ===== */
+  .pre-view{padding:10px 12px 12px;}
+  .pv-card{border:1px solid var(--line);border-radius:10px;background:var(--bg-sunken);padding:12px 14px;}
+  .pv-card .pv-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .pv-card .pv-tag{font-size:9.5px;font-weight:900;border-radius:3px;padding:1px 8px;letter-spacing:.04em;}
+  .pv-tag.entry{background:rgba(240,180,106,.15);color:#f0b46a;border:1px solid rgba(240,180,106,.5);}
+  .pv-tag.card{background:#2a3142;color:#c3c9d4;}
+  .pv-tag.none{background:#1d212a;color:#7c8698;}
+  .pv-card .pv-t{font-size:13px;font-weight:900;color:#fff;}
+  .pv-card .pv-d{font-size:10.5px;color:var(--text-sub);margin-top:6px;line-height:1.75;}
+  .pv-card .pv-d b{color:var(--text);}
+  .pv-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px;}
+  .pv-steps span{font-size:8.5px;font-weight:800;text-align:center;padding:5px 2px;border-radius:5px;background:#161a22;color:#5a6373;border:1px solid #232833;line-height:1.35;}
+  .pv-steps span.done{color:#9aa3b2;}
+  .pv-steps span.cur{color:#fff;background:rgba(0,201,141,.18);border-color:rgba(0,201,141,.6);}
+  .pv-steps span small{display:block;font-size:7.5px;font-weight:700;opacity:.8;}
+  .pv-race{display:flex;align-items:baseline;gap:8px;margin:12px 2px 6px;flex-wrap:wrap;}
+  .pv-race b{font-size:13px;color:#fff;}
+  .pv-race .cnt{margin-left:auto;font-size:10px;color:var(--text-sub);}
+  table.pv-t{width:100%;border-collapse:collapse;font-size:12px;}
+  .pv-t th{background:#1c2434;color:#fff;font-size:10px;font-weight:700;padding:8px 3px;}
+  .pv-t td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:center;height:38px;}
+  .pv-t td.name{text-align:left;font-weight:700;color:#fff;}
+  .pv-t td.name small{display:block;font-weight:400;font-size:9px;color:var(--text-sub);}
+  .pv-t td.dash{color:#4d5666;font-weight:800;}
+  .pv-t td.no{color:#7c8698;font-size:10px;font-weight:800;}
+  .pv-note{font-size:9.5px;color:var(--text-sub);margin-top:8px;line-height:1.75;}
+  @media (min-width:1024px){
+    .pv-steps span{font-size:9px;}
+  }
+
   /* ===== 結果・払戻しビュー ===== */
   .chaku{
     display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;

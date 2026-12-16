@@ -8,6 +8,62 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+
+    //Evalベースデータ勝利確率取得（レース別）
+    $base_rc = "2026120506050101"; //実際には該当するレースコードを充てる
+    //レースコードをセットすると該当レースのみ、全体を取得したい場合は開催日を用いて別の呼び出し方法
+    $BaseRates = BaseData::defaultUmaQuery($base_rc)
+        ->all();
+    foreach ($BaseRates as $BaseRate) {
+        $BaseRate->datalize();
+    }
+    //var_dump($BaseRates);
+
+    $base_rate_list = [];
+    foreach ($BaseRates as $items) {
+        $base_rate_list[] = array (
+            "race_code" => $items -> race_code,
+            "umaban"  => $items -> umaban,
+            "bamei"  => $items -> name,
+            "tansho" => $items -> tansho,
+            "tansho_b" => $items -> tansho_b,
+            "nichaku" => $items -> nichaku,
+            "sanchaku" => $items -> sanchaku,
+        );
+    }
+    //var_dump($base_rate_list);
+
+
+    //Evalベースデータ勝利確率取得（開催日別）
+    $base_day = "20261205"; //実際には該当する開催日を充てる
+    $BaseDayRates = BaseData::defaultUmaQuery()
+        ->all();
+    foreach ($BaseDayRates as $BaseDayRate) {
+        $BaseDayRate->datalize();
+    }
+    //var_dump($BaseDayRates);
+
+    $base_day_rate_list = [];
+    foreach ($BaseDayRates as $items) {
+        if ( substr($items -> race_code, 0, 8) == $base_day) { 
+            $base_day_rate_list[] = array (
+                "race_code" => $items -> race_code,
+                "umaban"  => $items -> umaban,
+                "bamei"  => $items -> name,
+                "tansho" => $items -> tansho,
+                "tansho_b" => $items -> tansho_b,
+                "nichaku" => $items -> nichaku,
+                "sanchaku" => $items -> sanchaku,
+            );
+        }
+    }
+    //勝利確率で高いもの順
+    array_multisort(array_column($base_day_rate_list, 'tansho_b'), SORT_DESC, $base_day_rate_list);
+    //var_dump($base_day_rate_list);
+
+
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];

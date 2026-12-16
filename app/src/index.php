@@ -511,11 +511,7 @@ function validateRaceCode( $rc )
     usort($race_uma_list_by_chakujun, static function ($a, $b) {
         return (int)($a['chakujun'] ?? 0) <=> (int)($b['chakujun'] ?? 0);
     });
-
-    $Smarty->assign('race_uma_list', $race_uma_list);
-    $Smarty->assign('race_uma_list_by_chakujun', $race_uma_list_by_chakujun);
-
-
+    // $race_uma_list, $race_uma_list_by_chakujunのアサインはレース公開ブロック下に移動
 
 
     // 結果・払戻（commit 5〜7＝レース確定。haraimodoshi は race_info.result 内）
@@ -583,6 +579,101 @@ function validateRaceCode( $rc )
     } elseif ($tab_mode === TAB_MODE_AUTO && $result_open === 1) {
         $tab_mode = TAB_MODE_KEKKA;
     }
+
+    //--------------------------------------------------
+    // TOP レース公開（特別登録・出馬表と、確率公開出馬表との出し分け）
+    // 優先: 取得データの有無（特別登録=umaban0／出走馬>0／win・evWin）
+    //--------------------------------------------------
+    // 特別登録・出走馬にリスト分割、好走確率の判定
+    $race_uma_special = [];
+    $race_uma_shutsuba = [];
+    $has_prob_data = false;
+    foreach ($race_uma_list as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? -1);
+        if ($ub === 0) {
+            $race_uma_special[] = $uma_row;
+            continue;
+        }
+        if ($ub > 0) {
+            $race_uma_shutsuba[] = $uma_row;
+            $win_v = trim((string)($uma_row['win'] ?? ''));
+            $ev_win_v = trim((string)($uma_row['evWin'] ?? ''));
+            if ($win_v !== '' || $ev_win_v !== '') {
+                $has_prob_data = true;
+            }
+        }
+    }
+
+    // レース公開段階の判定
+    $top_race_phase = 'none';
+    if ($result_open === 1) { // 4.結果・払戻しを公開 
+        $top_race_phase = 'result';
+    } elseif ($has_prob_data) { // 3.好走確率を公開　※今後、&& で時間判定を追加する
+        $top_race_phase = 'prob'; 
+    } elseif ($race_uma_shutsuba !== []) { // 2.出馬表を公開
+        $top_race_phase = 'card';
+    } elseif ($race_uma_special !== []) { // 1.特別登録を公開
+        $top_race_phase = 'entry';
+    } elseif ($race_uma_list === []) { // 0.データがないため未公開
+        $top_race_phase = 'none';
+    }
+
+    $show_pre_view = in_array($top_race_phase, ['none', 'entry', 'card'], true);
+    $show_live_prob_body = in_array($top_race_phase, ['prob', 'result'], true);
+
+    // 公開段階ステップ（1〜4＝UIの4マスと一致。0＝未公開でどれも current にしない）
+    // 1 entry（特別登録） 2 card（出馬表） 3 prob（好走確率公開） 4 result（結果・払戻し）
+    $pre_view_steps_cur = 0;
+    if ($top_race_phase === 'entry') {
+        $pre_view_steps_cur = 1;
+    } elseif ($top_race_phase === 'card') {
+        $pre_view_steps_cur = 2;
+    } elseif ($top_race_phase === 'prob') {
+        $pre_view_steps_cur = 3;
+    } elseif ($top_race_phase === 'result') {
+        $pre_view_steps_cur = 4;
+    }
+
+    // 公開前の見出しと馬配列の切り替え　entry＝特別登録馬のみ / card＝出走馬のみ / none＝表なし 
+    $pre_view_tag = 'none';
+    $pre_view_horses = [];
+    if ($top_race_phase === 'entry') {
+        $pre_view_tag = 'entry';
+        $pre_view_horses = $race_uma_special;
+    } elseif ($top_race_phase === 'card') {
+        $pre_view_tag = 'card';
+        $pre_view_horses = $race_uma_shutsuba;
+    }
+
+    $pre_view_is_entry = ($top_race_phase === 'entry');
+    $pre_view_count = count($pre_view_horses);
+
+    // 通常 prob-t・結果ビュー用（特別登録 umaban0 は含めない）
+    $race_uma_list_prob = $race_uma_shutsuba;
+    $race_uma_list_by_chakujun = array_values(array_filter(
+        $race_uma_list_by_chakujun,
+        static function ($uma_row) {
+            return is_array($uma_row) && (int)($uma_row['umaban'] ?? 0) > 0;
+        }
+    ));
+
+    $Smarty->assign('top_race_phase', $top_race_phase);
+    $Smarty->assign('show_pre_view', $show_pre_view);
+    $Smarty->assign('show_live_prob_body', $show_live_prob_body);
+    $Smarty->assign('pre_view_tag', $pre_view_tag);
+    $Smarty->assign('pre_view_steps_cur', $pre_view_steps_cur);
+    $Smarty->assign('pre_view_horses', $pre_view_horses);
+    $Smarty->assign('pre_view_is_entry', $pre_view_is_entry);
+    $Smarty->assign('pre_view_count', $pre_view_count);
+    $Smarty->assign('race_uma_special', $race_uma_special);
+    $Smarty->assign('race_uma_shutsuba', $race_uma_shutsuba);
+
+    $Smarty->assign('race_uma_list', $race_uma_list_prob);
+    $Smarty->assign('race_uma_list_by_chakujun', $race_uma_list_by_chakujun);
+
     $Smarty->assign('result_open', $result_open);
     $Smarty->assign('payout_rows', $payout_rows);
     $Smarty->assign('tab_mode', $tab_mode);
@@ -601,6 +692,36 @@ _999:
     }
     if (!isset($race_uma_list_by_chakujun)) {
         $Smarty->assign('race_uma_list_by_chakujun', []);
+    }
+    if (!isset($top_race_phase)) {
+        $Smarty->assign('top_race_phase', 'none');
+    }
+    if (!isset($show_pre_view)) {
+        $Smarty->assign('show_pre_view', false);
+    }
+    if (!isset($show_live_prob_body)) {
+        $Smarty->assign('show_live_prob_body', false);
+    }
+    if (!isset($pre_view_tag)) {
+        $Smarty->assign('pre_view_tag', 'none');
+    }
+    if (!isset($pre_view_steps_cur)) {
+        $Smarty->assign('pre_view_steps_cur', 0);
+    }
+    if (!isset($pre_view_horses)) {
+        $Smarty->assign('pre_view_horses', []);
+    }
+    if (!isset($pre_view_is_entry)) {
+        $Smarty->assign('pre_view_is_entry', false);
+    }
+    if (!isset($pre_view_count)) {
+        $Smarty->assign('pre_view_count', 0);
+    }
+    if (!isset($race_uma_special)) {
+        $Smarty->assign('race_uma_special', []);
+    }
+    if (!isset($race_uma_shutsuba)) {
+        $Smarty->assign('race_uma_shutsuba', []);
     }
     if (!isset($result_open)) {
         $Smarty->assign('result_open', 0);
