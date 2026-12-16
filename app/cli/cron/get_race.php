@@ -7,7 +7,7 @@ require_once __DIR__ . "/../../../bootstrap.php";
 
 $Console = new Console($argv);
 $Console->action(function (Console $Console) {
-    echo KeibaEx::UMA_API_URL . "\n";
+    echo KeibaEx::api() . "\n";
 
 
     if (count($Console->argv) == 1) {
@@ -25,6 +25,8 @@ $Console->action(function (Console $Console) {
         $target_day = $Console->argv[1];
         $days = [$target_day];
         $target_runtime = 3;
+
+        $target_race = $Console->argv[2] ?? '';
 
     }
     // 実行目標時間
@@ -57,6 +59,7 @@ $Console->action(function (Console $Console) {
     $target_milli = 0;
 
     foreach ($target_races as $race_code => $race) {
+        if ($target_race && $race_code != $target_race) continue;
         echo "race:$race_code\n";
         // レース詳細・馬柱・結果取得
         $uma_list = KeibaEx::getUmabashira($race_code);
@@ -68,18 +71,12 @@ $Console->action(function (Console $Console) {
         // BaseData用オッズ書き込み
         $hasso_time = strtotime($RaceInfo->day . " " . $RaceInfo->json('info', 'hasso_jikoku'));
         // オッズの記録 発走30分前まで記録
-        if (time() < $hasso_time - 60 * 30) {
+        if (time() < $hasso_time - 60 * 30 || App::isLocal()) {
             $BaseList = BaseData::defaultUmaQuery($race_code)->all();
             foreach ($BaseList as $Base) {
+                $Base = BaseData::cast($Base);
                 $umaban = $Base->umaban;
-                $odds = $uma_list[$umaban]['odds'] ?? 0;
-                $fuku_odds_min = $uma_list[$umaban]['fuku_odds_min'] ?? 0;
-                $fuku_odds_max = $uma_list[$umaban]['fuku_odds_max'] ?? 0;
-                if ($Base->work('odds') != $odds || $Base->work('fuku_odds_min') != $fuku_odds_min || $Base->work('fuku_odds_max') != $fuku_odds_max) {
-                    $Base->work(['odds' => $odds, 'fuku_odds_min' => $fuku_odds_min, 'fuku_odds_max' => $fuku_odds_max,]);
-                    $Base->saveWork();
-                }
-                $Base->datalize();
+                $Base->updateOdds($uma_list[$umaban]['odds'] ?? 0, $uma_list[$umaban]['fukusho_odds_min'] ?? 0, $uma_list[$umaban]['fukusho_odds_max'] ?? 0);
             }
         }
 
@@ -98,38 +95,16 @@ $Console->action(function (Console $Console) {
             // 3連複ボックス {"selectList01":[6,7,8,9,10,11],"selectList02":[],"selectList03":[],"pattern_id":22,"race_code":""} 20点
             // 3連単ボックス {"selectList01":[6,7,8,9,10,11],"selectList02":[],"selectList03":[],"pattern_id":31,"race_code":""} 120点
 
-
             $kaime_list = $RaceInfo->judgeAll();
+            Info::addKaimeNews($place, $race_bango, $kaime_list);
 
-            foreach ($kaime_list as $kaime) {
-                if (!empty($kaime['title'])) {
-                    $News = Info::where('title', $kaime['title'])->first();
-                    if (!$News) {
-                        $rate = $kaime['payoff'] / 100;
-                        $yen = ($kaime['payoff'] > 10000 ? intval($kaime['payoff'] / 10000) . '万' : '') . ($kaime['payoff'] % 10000);
-                        $text = "Eval、{$place}{$race_bango}R {$kaime['ticket']}{$rate}倍<b>【{$yen}円】</b>的中！";
-                        Info::insert([
-                            'type' => Info::TYPE_NEWS,
-                            'title' => trim($kaime['title']),
-                            'start_at' => Race::date(),
-                            'end_at' => '2100-01-01',
-                            'priority' => 1,
-                            'work' => json_encode(['content' => $text], JSON_UNESCAPED_UNICODE),
-                            'closed' => 0,
-                        ]);
-                    }
-                }
-            }
         }
-
         $milli = (time() - $hasso_time) * 1000;
         $target_milli += $race_milli;
         if ($target_milli > $milli) {
             echo ($target_milli - $milli) . " milli sec wait\r";
             milli_sleep($target_milli - $milli);
         }
-
-        echo "\n\n";
     }
 
 

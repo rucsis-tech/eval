@@ -181,7 +181,7 @@ class BaseData extends Model {
      * @return void
      * @throws Exception
      */
-    public function datalize() {
+    public function datalize(): void {
         $this->chakujun = $this->json('info', 'chakujun');
         $this->name = $this->json('info', 'bamei');
 
@@ -212,8 +212,23 @@ class BaseData extends Model {
             $this->win_rate = $this->tansho_b;
             $this->save(['win_rate' => $this->tansho_b]);
         }
+    }
 
-
+    /**
+     * @param $odds
+     * @param $fuku_odds_min
+     * @param $fuku_odds_max
+     * @return void
+     * @throws Exception
+     */
+    public function updateOdds($odds, $fuku_odds_min, $fuku_odds_max): void {
+        $umaban = $this->umaban;
+        if ($this->work('odds') != $odds || $this->work('fuku_odds_min') != $fuku_odds_min || $this->work('fuku_odds_max') != $fuku_odds_max) {
+            echo " {$umaban} odds:{$odds} min:{$fuku_odds_min} max:{$fuku_odds_max}\n";
+            $this->work(['odds' => $odds, 'fuku_odds_min' => $fuku_odds_min, 'fuku_odds_max' => $fuku_odds_max,]);
+            $this->saveWork();
+            $this->datalize();
+        }
     }
 
     /**

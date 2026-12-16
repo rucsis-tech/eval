@@ -420,7 +420,7 @@ trait KaimeTrait {
 
         } else {
             // チケットキーが無いとかそんなことある？
-            echo "NO KEY {$haraimodoshi} in {$race_code}(kaime:$this->id) \n";
+            echo "NO KEY haraimodoshi[{$ticket_key}] in {$race_code}(kaime:$this->id) \n";
             return [];
         }
 

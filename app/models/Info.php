@@ -77,6 +77,34 @@ class Info extends Model {
         ]);
     }
 
+    /**
+     * カイメ速報の追加
+     * @param $kaime_list
+     * @return void
+     * @throws Exception
+     */
+    public static function addKaimeNews($place, $race_bango, $kaime_list) {
+        foreach ($kaime_list as $kaime) {
+            if (!empty($kaime['title'])) {
+                $News = Info::where('title', $kaime['title'])->first();
+                if (!$News) {
+                    $rate = $kaime['payoff'] / 100;
+                    $yen = ($kaime['payoff'] > 10000 ? intval($kaime['payoff'] / 10000) . '万' : '') . ($kaime['payoff'] % 10000);
+                    $text = "Eval、{$place}{$race_bango}R {$kaime['ticket']}{$rate}倍<b>【{$yen}円】</b>的中！";
+                    Info::insert([
+                        'type' => Info::TYPE_NEWS,
+                        'title' => trim($kaime['title']),
+                        'start_at' => Race::date(),
+                        'end_at' => '2100-01-01',
+                        'priority' => 1,
+                        'work' => json_encode(['content' => $text], JSON_UNESCAPED_UNICODE),
+                        'closed' => 0,
+                    ]);
+                }
+            }
+        }
+    }
+
     //---------------------------------------------------------------------
     //---------------------------------------------------------------------
 
