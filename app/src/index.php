@@ -51,6 +51,12 @@ function validateRaceCode( $rc )
     $Smarty->assign('ENV', $ENV);
 
     $error_code = 0;
+    //ページへのアクセス年月日
+    $now_date_time = date("Ymd H:i:s");
+    //var_dump($now_date_time);
+    //ページへのアクセス当週の開催日リスト
+    $now_week_list = Race::getKaisaiDays();
+    //var_dump($now_week_list);
 
     //--------------------------------------------------
     // レース情報取得
@@ -115,6 +121,8 @@ function validateRaceCode( $rc )
     $Smarty->assign('kaisai_list', $kaisai_list );
     //var_dump($kaisai_list);
 
+
+
     // 開催４タブリスト作成
     if ( count($kaisai_days) >= 3 ) { //3日開催か？※3日開催が2週続く場合は未対応
         $first_day = $kaisai_days[0];
@@ -142,48 +150,249 @@ function validateRaceCode( $rc )
         }
     }
     $target_days = [$first_day, $second_day, $third_day, $fourth_day];
-
     //var_dump($target_days);
+
     $week = ['日', '月', '火', '水', '木', '金', '土'];
     $date01 = new DateTime($target_days[0]);
     $w01 = $date01->format('w');
     $display_date01 = $date01->format('n/j') . '(' . $week[$w01] . ')';
     $date_code01 = $date01->format('Ymd');
+    $is_now_week01 = false;
+    $is_next_week01 = false;
+    $is_prev_week01 = false;
+    $status_key01 = "none";
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] == $target_days[0]) {
+            $is_now_week01 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] < $target_days[0] && $is_now_week01 == false) {
+            $is_next_week01 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] > $target_days[0] && $is_now_week01 == false) {
+            $is_prev_week01 = true;
+        }
+    }
+    $date_tmp01 = Race::getKaisaiList($target_days[0]);
+    $date_tmp01_firstkey = array_key_first($date_tmp01);
+    if (!empty($date_tmp01_firstkey)){
+        $date_tmp01_first_rc = $date_tmp01[$date_tmp01_firstkey]->races[0]->race_code;
+        $date_tmp01_uma= Race::getUmaList($date_tmp01_first_rc);
+        if (!empty($date_tmp01_uma)) {
+            if ($date_tmp01_uma[0]['umaban'] == 0) {
+                $status_key01 = "entry";
+            }else{
+                if ( strtotime('-6 hour', strtotime($date_code01)) > strtotime($now_date_time) ) {
+                    $status_key01 = "card";
+                }else{
+                    if ( strtotime('+9 hour', strtotime($date_code01)) < strtotime($now_date_time) ) {
+                        $status_key01 = "prov";
+                    }else{
+                        $status_key01 = "live";
+                    }
+                }
+            }
+        }
+    }
+    if ($is_prev_week01 == true) {
+        $status_key01 = "done";
+    }
+
 
     $date02 = new DateTime($target_days[1]);
     $w02 = $date02->format('w');
     $display_date02 = $date02->format('n/j') . '(' . $week[$w02] . ')';
     $date_code02 = $date02->format('Ymd');
+    $is_now_week02 = false;
+    $is_next_week02 = false;
+    $is_prev_week02 = false;
+    $status_key02 = "none";
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] == $target_days[1]) {
+            $is_now_week02 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] < $target_days[1] && $is_now_week02 == false) {
+            $is_next_week02 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] > $target_days[1] && $is_now_week02 == false) {
+            $is_prev_week02 = true;
+        }
+    }
+    $date_tmp02 = Race::getKaisaiList($target_days[1]);
+    $date_tmp02_firstkey = array_key_first($date_tmp02);
+    if (!empty($date_tmp02_firstkey)){
+        $date_tmp02_first_rc = $date_tmp02[$date_tmp02_firstkey]->races[0]->race_code;
+        $date_tmp02_uma= Race::getUmaList($date_tmp02_first_rc);
+        if (!empty($date_tmp02_uma)) {
+            if ($date_tmp02_uma[0]['umaban'] == 0) {
+                $status_key02 = "entry";
+            }else{
+                if ( strtotime('-6 hour', strtotime($date_code02)) > strtotime($now_date_time) ) {
+                    $status_key02 = "card";
+                }else{
+                    if ( strtotime('+9 hour', strtotime($date_code02)) < strtotime($now_date_time) ) {
+                        $status_key02 = "prov";
+                    }else{
+                        $status_key02 = "live";
+                    }
+                }
+            }
+        }
+    }
+    if ($is_prev_week02 == true) {
+        $status_key02 = "done";
+    }
 
     $date03 = new DateTime($target_days[2]);
     $w03 = $date03->format('w');
     $display_date03 = $date03->format('n/j') . '(' . $week[$w03] . ')';
     $date_code03 = $date03->format('Ymd');
+    $is_now_week03 = false;
+    $is_next_week03 = false;
+    $is_prev_week03 = false;
+    $status_key03 = "none";
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] == $target_days[2]) {
+            $is_now_week03 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] < $target_days[2] && $is_now_week03 == false) {
+            $is_next_week03 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] > $target_days[2] && $is_now_week03 == false) {
+            $is_prev_week03 = true;
+        }
+    }
+    $date_tmp03 = Race::getKaisaiList($target_days[2]);
+    $date_tmp03_firstkey = array_key_first($date_tmp03);
+    if (!empty($date_tmp03_firstkey)){
+        $date_tmp03_first_rc = $date_tmp03[$date_tmp03_firstkey]->races[0]->race_code;
+        $date_tmp03_uma= Race::getUmaList($date_tmp03_first_rc);
+        if (!empty($date_tmp03_uma)) {
+            if ($date_tmp03_uma[0]['umaban'] == 0) {
+                $status_key03 = "entry";
+            }else{
+                if ( strtotime('-6 hour', strtotime($date_code03)) > strtotime($now_date_time) ) {
+                    $status_key03 = "card";
+                }else{
+                    if ( strtotime('+9 hour', strtotime($date_code03)) < strtotime($now_date_time) ) {
+                        $status_key03 = "prov";
+                    }else{
+                        $status_key03 = "live";
+                    }
+                }
+            }
+        }
+    }
+    if ($is_prev_week03 == true) {
+        $status_key03 = "done";
+    }
+
 
     $date04 = new DateTime($target_days[3]);
     $w04 = $date04->format('w');
     $display_date04 = $date04->format('n/j') . '(' . $week[$w04] . ')';
     $date_code04 = $date04->format('Ymd');
+    $is_now_week04 = false;
+    $is_next_week04 = false;
+    $is_prev_week04 = false;
+    $status_key04 = "none";
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] == $target_days[3]) {
+            $is_now_week04 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] < $target_days[3] && $is_now_week04 == false) {
+            $is_next_week04 = true;
+        }
+    }
+    for ($i=0; $i<count($now_week_list); $i++) {
+        if ($now_week_list[$i] > $target_days[3] && $is_now_week04 == false) {
+            $is_prev_week04 = true;
+        }
+    }
+    $date_tmp04 = Race::getKaisaiList($target_days[3]);
+    $date_tmp04_firstkey = array_key_first($date_tmp04);
+    if (!empty($date_tmp04_firstkey)){
+        $date_tmp04_first_rc = $date_tmp04[$date_tmp04_firstkey]->races[0]->race_code;
+        $date_tmp04_uma= Race::getUmaList($date_tmp04_first_rc);
+        if (!empty($date_tmp04_uma)) {
+            if ($date_tmp04_uma[0]['umaban'] == 0) {
+                $status_key04 = "entry";
+            }else{
+                if ( strtotime('-6 hour', strtotime($date_code04)) > strtotime($now_date_time) ) {
+                    $status_key04 = "card";
+                }else{
+                    if ( strtotime('+9 hour', strtotime($date_code04)) < strtotime($now_date_time) ) {
+                        $status_key04 = "prov";
+                    }else{
+                        $status_key04 = "live";
+                    }
+                }
+            }
+        }
+    }
+    if ($is_prev_week04 == true) {
+        $status_key04 = "done";
+    }
 
     $kaisai_date_list = array(
         array (
             "display_date" => $display_date01,
-            "date_code" => $date_code01
+            "date_code" => $date_code01,
+            "is_now_week" => $is_now_week01,
+            "is_next_week" => $is_next_week01,
+            "is_prev_week" => $is_prev_week01,
+            "status_key" => $status_key01
         ),
         array (
             "display_date" => $display_date02,
-            "date_code" => $date_code02
+            "date_code" => $date_code02,
+            "is_now_week" => $is_now_week02,
+            "is_next_week" => $is_next_week02,
+            "is_prev_week" => $is_prev_week02,
+            "status_key" => $status_key02
         ),
         array (
             "display_date" => $display_date03,
-            "date_code" => $date_code03
+            "date_code" => $date_code03,
+            "is_now_week" => $is_now_week03,
+            "is_next_week" => $is_next_week03,
+            "is_prev_week" => $is_prev_week03,
+            "status_key" => $status_key03
         ),
         array (
             "display_date" => $display_date04,
-            "date_code" => $date_code04
+            "date_code" => $date_code04,
+            "is_now_week" => $is_now_week04,
+            "is_next_week" => $is_next_week04,
+            "is_prev_week" => $is_prev_week04,
+            "status_key" => $status_key04
         )
     );
+    //var_dump($kaisai_date_list);
 
+    //$kaisai_date_list に　開催週中のtrue がひとつでもあるか？
+    $is_now_week = false;
+    for ($i=0; $i<count($kaisai_date_list); $i++) {
+        if ($kaisai_date_list[$i]['is_now_week'] == true) {
+            $is_now_week = true;
+            break;
+        }
+    }
+    $Smarty->assign('is_now_week', $is_now_week);
+    //var_dump($is_now_week);
 
     //テスト用ベタ置き（仮）
     /*
@@ -358,6 +567,7 @@ function validateRaceCode( $rc )
     unset($date_tab);
     $Smarty->assign('kaisai_date_list', $kaisai_date_list);
 
+
     // 開催場タブ（表示中日の開催一覧・R 番号維持、不可時は先頭有効レース）
     $venue_tab_day = substr($current_day_ymd, 0, 4) . '-'
         . substr($current_day_ymd, 4, 2) . '-'
@@ -504,7 +714,7 @@ function validateRaceCode( $rc )
     if (!is_array($race_uma_list)) {
         $race_uma_list = [];
     }
-  //var_dump($race_uma_list);
+    //var_dump($current_raceCode);
 
     // 結果ビュー用（中身は生の info 配列・着順で並べ替えのみ）
     $race_uma_list_by_chakujun = $race_uma_list;
@@ -677,7 +887,6 @@ function validateRaceCode( $rc )
     $Smarty->assign('result_open', $result_open);
     $Smarty->assign('payout_rows', $payout_rows);
     $Smarty->assign('tab_mode', $tab_mode);
-
 
 //データない時は、nullを返します。
 _999:
