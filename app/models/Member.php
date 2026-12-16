@@ -43,10 +43,11 @@ class Member extends Model {
 
     static
     public function currentQuery($uid = null) {
-        $Query = self::select(['member_master.*', 'member_master.id AS member_id',
+        $Query = self::select([
+            'member_master.*', 'member_master.id AS member_id', 'member_master.id AS id',
             'member_condition.last_login_at', 'member_condition.accessed_at',
-            'member_distribute.accept', 'member_distribute.mail_status',
-            'member_state.*','member_master.id AS id',
+            'member_distribute.accept', 'member_distribute.mail_status', 'member_distribute.created_at AS distribute_at',
+            'member_state.*', 'member_state.updated_at AS state_at',
         ])
             ->innerJoin('member_state', 'member_state.uid = member_master.uid')
             ->innerJoin('member_distribute', 'member_distribute.uid = member_master.uid')
@@ -98,36 +99,13 @@ class Member extends Model {
 
         // 会員レコードの取得
         $Member = self::cast(self::currentQuery($uid)->first());
-        if (empty($Member) || empty($Member->last_login_at)) {
-            // 存在しなければ会員レコードの作成
+        // 会員レコードがなければの作成
+        if (empty($Member) || empty($Member->last_login_at) || empty($Member->distribute_at) || empty($Member->state_at)) {
+            // 登録済みUIDか？
             if (empty(User::first('uid', $uid))) throw new Exception("Not Found uid:[{$uid}]"); // user_masterがない！
 
             self::create($uid);
             $Member = self::cast(self::currentQuery($uid)->first());
-        }
-
-        // Email設定の確認
-        if (empty($Member->email)) {
-            $Auth = self::table('user_auth')->where('uid', $uid)->orderBy('updated_at', 'DESC')->first();
-            if ($Auth) $Member->save(['email' => $Auth->email]);;
-        }
-
-        // ランク名設定
-        $Member->next_score = 0;
-        if (isset(self::RANKS[$Member->rank])) {
-            $Member->rank_name = self::RANKS[$Member->rank]['rank_name'];
-            $Member->next_rank_name = isset(self::RANKS[$Member->rank + 1]) ? self::RANKS[$Member->rank + 1]['rank_name'] : '';
-            $Member->need_score = self::RANKS[$Member->rank]['need_score'];
-
-        } elseif ($Member->rank > count(self::RANKS)) {
-            $Member->rank_name = self::RANKS[array_key_last(self::RANKS)]['rank_name'];
-            $Member->next_rank_name = '';
-            $Member->need_score = 0;
-
-        } else {
-            $Member->rank_name = 'レギュラー';
-            $Member->next_rank_name = 'ブロンズ　☆';
-            $Member->need_score = 0;
         }
 
         return $Member;

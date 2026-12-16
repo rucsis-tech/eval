@@ -34,10 +34,8 @@ class SmartyCMSClass extends Smarty {
 
         // セッションログイン処理
         SessionClass::checkWebSession();
-        if (SessionClass::$REDIRECT_URL) {
-            header("Location: " . SessionClass::$REDIRECT_URL);
-            exit();
-        }
+        // 必要あればリダイレクト
+        if (!empty($_COOKIE['redirect_step'])) $this->location($_COOKIE['redirect_step']);
 
         $this->template_dir = [APP_ROOT . 'src/cms/'];
         $this->compile_dir = TMP_DIR . 'smarty/';
@@ -136,7 +134,6 @@ class SmartyCMSClass extends Smarty {
 
     #[NoReturn]
     public function location($url, $message = []) {
-        if ($message) $this->addMessage($message);
         header("Location: " . $url);
         exit();
     }

@@ -21,19 +21,10 @@ class SessionClass extends DBClass {
     static string $REFRESH_TOKEN = '';
     static string $EXPIRE_AT;
 
-    static string $MSG = '';
-    static string $REDIRECT_URL = '';
-
     const DEL_EXPIRES_TIME = 86400 * 30; // 30 Day
     const COOKIE_EXPIRES = 86400 * 30;
 
     static string $TRQ2 = '';
-
-    #[NoReturn] static
-    public function location($url): void {
-        header("Location: " . $url);
-        exit();
-    }
 
     // -----------------------------------
     // ログイン処理
@@ -92,12 +83,9 @@ class SessionClass extends DBClass {
                 unset($queries['state']);
                 $query = !empty($queries) ? ('?' . http_build_query($queries)) : '';
             }
-            self::$REDIRECT_URL = BASE_URL . substr($paths['path'], 1) . $query;
-        }
-        // リダイレクト指定があれば遷移
-        $redirect = $_REQUEST['redirect'] ?? '';
-        if ($redirect) {
-            self::$REDIRECT_URL = $redirect;
+            $redirect = BASE_URL . substr($paths['path'], 1) . $query;
+            setcookie('redirect_step', $redirect, time() + 86400);
+            $_COOKIE['redirect_step'] = $redirect;
         }
 
         return self::$TOKEN;

@@ -4,6 +4,7 @@
 // HTMLテンプレート表示用の SMARTY に セッション管理を追加したクラス
 // -------------------------------------------------------------
 
+use classes\auth\AuthMailClass;
 use classes\SessionClass;
 use Smarty\Smarty;
 
@@ -55,9 +56,8 @@ class SmartyClass extends Smarty {
             $this->Member = Member::getMember(User::logined()->uid);
             if ($this->Member->uid) {
                 // Member - EMAIL確認
-                if (empty($this->Member->email)) {
-                    $Auth = Model::table('user_auth')->where(['uid' => $this->Member->uid])->first();
-                    $this->Member->save(['email' => $Auth->email ?? '']);
+                if (empty($this->Member->email) && $User->provider == AuthMailClass::$provider) {
+                    $this->Member->save(['email' => $User->auth_email ?? '']);
                 }
                 // 最終アクセス更新
                 $accessed_time = strtotime($this->Member->accessed_at);
@@ -71,15 +71,15 @@ class SmartyClass extends Smarty {
                 }
                 // last_login 更新
                 if (\classes\SessionClass::$STATE) {
-                    User::sql("UPDATE member_condition SET ua_id=$ua_id , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID()]);
+                    User::sql("UPDATE member_condition SET ua_id=? , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID(), $uid]);
                 }
-                //サブスク
+                // サブスク確認
                 $this->Subscription = SubscriptionEx::currentQuery($this->Member->uid, SubscriptionEx::KIND_CENTER)->first();
                 $this->Member->subscription_id = $this->Subscription->id ?? ($this->Member->subscription_id == -1 ? -1 : 0);
             }
 
             // 必要あればリダイレクト
-            if (SessionClass::$REDIRECT_URL) $this->location(SessionClass::$REDIRECT_URL);
+            if (!empty($_COOKIE['redirect_step'])) $this->location($_COOKIE['redirect_step']);
 
             // 会員種別
             if ($this->Member->uid) $this->Member->member_type = ($this->Subscription) ? Member::MEMBER_TYPE_SUBSC : Member::MEMBER_TYPE_FREE;
