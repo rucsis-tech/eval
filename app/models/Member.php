@@ -14,6 +14,10 @@ class Member extends Model {
     const CONDITION_POINTED_AT = 'pointed_at';
     const CONDITION_SCORED_AT = 'scored_at';
 
+    const MEMBER_TYPE_GUEST = 'guest';
+    const MEMBER_TYPE_FREE = 'free';
+    const MEMBER_TYPE_SUBSC = 'subsc';
+
     const RANKS = [
         1 => array("rank_num" => 1, "need_score" => 100, "rank_name" => "レギュラー",),
         2 => array("rank_num" => 2, "need_score" => 150, "rank_name" => "ブロンズ　☆",),
@@ -88,7 +92,7 @@ class Member extends Model {
             $Member->nickname = 'GUEST';
             $Member->email = '';
             $Member->icon = '';
-            $Member->rank_name = 'レギュラー';
+            $Member->member_type = self::MEMBER_TYPE_GUEST;
             return $Member;
         }
 

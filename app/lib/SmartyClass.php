@@ -71,7 +71,7 @@ class SmartyClass extends Smarty {
                 }
                 // last_login 更新
                 if (\classes\SessionClass::$STATE) {
-                    self::sql("UPDATE member_condition SET ua_id=$ua_id , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID()]);
+                    User::sql("UPDATE member_condition SET ua_id=$ua_id , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID()]);
                 }
                 //サブスク
                 $this->Subscription = SubscriptionEx::currentQuery($this->Member->uid, SubscriptionEx::KIND_CENTER)->first();
@@ -81,15 +81,12 @@ class SmartyClass extends Smarty {
             // 必要あればリダイレクト
             if (SessionClass::$REDIRECT_URL) $this->location(SessionClass::$REDIRECT_URL);
 
+            // 会員種別
+            if ($this->Member->uid) $this->Member->member_type = ($this->Subscription) ? Member::MEMBER_TYPE_SUBSC : Member::MEMBER_TYPE_FREE;
+            $this->assign("member_type", $this->Member->member_type);
+
             $this->assign("Member", $this->Member);
             $this->assign("is_login", !empty($this->Member->uid));
-            if ($this->Member->uid) {
-                $member_type = ($this->Subscription) ? 'subsc' : 'free';
-            } else {
-                $member_type = 'guest';
-            }
-            $this->assign("member_type", $member_type);
-
 
             // UID記録
             App::setCookieUID(User::logined()->uid);
