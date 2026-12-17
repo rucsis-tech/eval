@@ -148,12 +148,67 @@ const probLocked = !!topPageBoot.probLocked;
   thNum.classList.add('sortable');
   thNum.addEventListener('click', () => toggleSort('num'));
 
-  // ===== 予想印：タップ順送り／長押しピッカー（モック：入力の保存なし） =====
+  // ===== 予想印：タップ順送り／長押しピッカー（localStorage：raceCode + 馬番） =====
   // 印ソート中でも入力直後に行を並べ替えない（指の下で行が動くのを防ぐ。再ソートは見出しタップで）
-  function setMark(btn, m){
+  const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
+  const currentRaceCode = String(topPageBoot.currentRaceCode || '').trim();
+  const validMark = m => MARK_CYCLE.includes(m);
+
+  function readMarkStore(){
+    try {
+      const raw = localStorage.getItem(MARK_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function writeMarkStore(store){
+    try {
+      localStorage.setItem(MARK_STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {}
+  }
+  function rowUmaban(tr){
+    const waku = tr && tr.querySelector('.waku');
+    if (!waku) return '';
+    const n = parseInt(waku.textContent.trim(), 10);
+    return Number.isFinite(n) && n > 0 ? String(n) : '';
+  }
+  function persistMarkForRow(tr, mark){
+    if (!currentRaceCode || !tr) return;
+    const uma = rowUmaban(tr);
+    if (!uma) return;
+    const store = readMarkStore();
+    if (!store[currentRaceCode]) store[currentRaceCode] = {};
+    if (!mark) delete store[currentRaceCode][uma];
+    else store[currentRaceCode][uma] = mark;
+    if (Object.keys(store[currentRaceCode]).length === 0) delete store[currentRaceCode];
+    writeMarkStore(store);
+  }
+  function restoreMarksFromStorage(){
+    if (!currentRaceCode) return;
+    const raceMarks = readMarkStore()[currentRaceCode];
+    if (!raceMarks || typeof raceMarks !== 'object') return;
+    probTable.querySelectorAll('tbody tr').forEach(tr => {
+      const uma = rowUmaban(tr);
+      if (!uma || !Object.prototype.hasOwnProperty.call(raceMarks, uma)) return;
+      const m = raceMarks[uma];
+      if (!validMark(m)) return;
+      const btn = tr.querySelector('.mark-btn');
+      if (btn) applyMark(btn, m, { persist: false });
+    });
+  }
+
+  function applyMark(btn, m, options){
+    const persist = !options || options.persist !== false;
     btn.dataset.mark = m;
     btn.textContent = m;
     btn.closest('tr').classList.toggle('h-del', m === '消');
+    if (persist) persistMarkForRow(btn.closest('tr'), m);
+  }
+  function setMark(btn, m){
+    applyMark(btn, m);
   }
   const msOverlay = document.getElementById('markSheetOverlay');
   const msTitle   = document.getElementById('msTitle');
@@ -187,6 +242,8 @@ const probLocked = !!topPageBoot.probLocked;
       msOverlay.classList.add('hidden');
     }));
   msOverlay.addEventListener('click', e => { if(e.target === msOverlay) msOverlay.classList.add('hidden'); });
+
+  restoreMarksFromStorage();
 
   // 結果ビューへ印を同期（馬名キー・表示専用）
   function syncResultMarks(){
@@ -438,11 +495,7 @@ const probLocked = !!topPageBoot.probLocked;
     }
 
     syncRaceUnlockFbtnStack();
-    if (typeof mqPc.addEventListener === 'function') {
-      mqPc.addEventListener('change', syncRaceUnlockFbtnStack);
-    } else if (typeof mqPc.addListener === 'function') {
-      mqPc.addListener(syncRaceUnlockFbtnStack);
-    }
+    mqPc.addEventListener('change', syncRaceUnlockFbtnStack);
     window.addEventListener('resize', syncRaceUnlockFbtnStack);
     if (regBanner) {
       if (typeof ResizeObserver !== 'undefined') {
@@ -617,5 +670,6 @@ const AMBASSADORS = [
   const lbl = ul.querySelector('.more .nm');
   const mq = window.matchMedia('(min-width:1024px)');
   const setLbl = () => lbl.textContent = mq.matches ? lbl.dataset.pc : lbl.dataset.sp;
-  setLbl(); mq.addEventListener ? mq.addEventListener('change', setLbl) : mq.addListener(setLbl);
+  setLbl();
+  mq.addEventListener('change', setLbl);
 })();

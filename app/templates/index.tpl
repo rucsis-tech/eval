@@ -540,7 +540,8 @@
       resultOpen: {if $result_open|default:false}true{else}false{/if},
       tabMode: {$tab_mode|default:0},
       probLocked: {if $prob_locked_effective|default:false}true{else}false{/if},
-      showLiveProbBody: {if $show_live_prob_body|default:false}true{else}false{/if}
+      showLiveProbBody: {if $show_live_prob_body|default:false}true{else}false{/if},
+      currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}'
     };
     </script>
     {if $show_back_bar|default:false}
@@ -557,5 +558,5 @@
     })();
     </script>
     {/if}
-    <script src="/js/top/top.js?v=20261217"></script>
+    <script src="/js/top/top.js?v=20261217b"></script>
 {/block}
