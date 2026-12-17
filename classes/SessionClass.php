@@ -9,6 +9,7 @@ use JetBrains\PhpStorm\NoReturn;
 class SessionClass extends DBClass {
 
     static bool $SESSION_CREATED = false;
+    static bool $OAUTHED = false;
     static string $TOKEN = '';
     static string $GUID = '';
     static string $PROVIDER = '';
@@ -36,7 +37,7 @@ class SessionClass extends DBClass {
      * @throws Exception
      */
     static
-    public function checkWebSession($option = []): string {
+    public function checkWebSession(array $option = []): string {
 
         self::$TRQ2 = self::getTRQ2();
 
@@ -73,22 +74,25 @@ class SessionClass extends DBClass {
             }
         }
 
-        // 遷移認証の場合、code/state等引数外して再読み込み
-        if ($code && $state) {
-            $paths = parse_url($_SERVER['REQUEST_URI']);
-            $query = $paths['query'];
-            if ($query) {
-                parse_str($paths['query'], $queries);
-                unset($queries['code']);
-                unset($queries['state']);
-                $query = !empty($queries) ? ('?' . http_build_query($queries)) : '';
-            }
-            $redirect = BASE_URL . substr($paths['path'], 1) . $query;
-            setcookie('redirect_step', $redirect, time() + 86400);
-            $_COOKIE['redirect_step'] = $redirect;
-        }
-
         return self::$TOKEN;
+    }
+
+    /**
+     * state & code を取り除いたURLを取得
+     * @return string
+     */
+
+    static public function noStateUrl(): string {
+        // 遷移認証の場合、code/state等引数外して再読み込み
+        $paths = parse_url($_SERVER['REQUEST_URI']);
+        $query = $paths['query'];
+        if ($query) {
+            parse_str($paths['query'], $queries);
+            unset($queries['code']);
+            unset($queries['state']);
+            $query = !empty($queries) ? ('?' . http_build_query($queries)) : '';
+        }
+        return BASE_URL . substr($paths['path'], 1) . $query;
     }
 
     /**
@@ -192,6 +196,8 @@ class SessionClass extends DBClass {
             throw new Exception($profile['error']);
         }
 
+        // 認証成功
+        self::$OAUTHED = true;
         $session = array(
             'guid' => $profile['guid'],
             'provider' => $API::$provider,

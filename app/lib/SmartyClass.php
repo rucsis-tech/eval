@@ -50,6 +50,7 @@ class SmartyClass extends Smarty {
 
             // セッションログイン処理
             SessionClass::checkWebSession();
+            if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
 
             $User = User::logined();
 
@@ -79,7 +80,10 @@ class SmartyClass extends Smarty {
             }
 
             // 必要あればリダイレクト
-            if (!empty($_COOKIE['redirect_step'])) $this->location($_COOKIE['redirect_step']);
+            if (!empty($_COOKIE['redirect_step'])) {
+                setcookie('redirect_step', '', time() - 3600, '/');
+                $this->location($_COOKIE['redirect_step']);
+            }
 
             // 会員種別
             if ($this->Member->uid) $this->Member->member_type = ($this->Subscription) ? Member::MEMBER_TYPE_SUBSC : Member::MEMBER_TYPE_FREE;
