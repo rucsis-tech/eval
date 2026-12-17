@@ -35,7 +35,10 @@ class SmartyCMSClass extends Smarty {
         // セッションログイン処理
         SessionClass::checkWebSession();
         // 必要あればリダイレクト
-        if (!empty($_COOKIE['redirect_step'])) $this->location($_COOKIE['redirect_step']);
+        if (!empty($_COOKIE['redirect_step'])) {
+            setcookie('redirect_step', '', time() - 3600);
+            $this->location($_COOKIE['redirect_step']);
+        }
 
         $this->template_dir = [APP_ROOT . 'src/cms/'];
         $this->compile_dir = TMP_DIR . 'smarty/';
