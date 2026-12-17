@@ -151,7 +151,7 @@
   /* ソート可能な見出し */
   .prob-t th.sortable{cursor:pointer;}
   .prob-t th .sort{font-size:8px;opacity:.85;}
-  /* 閲覧権ロック（無料会員・未解放レース想定／閲覧権モック t1 準拠） */
+  /* 閲覧権ロック（無料会員・未解放レース想定／閲覧権 t1 準拠） */
   .prob-t th.sort-locked{cursor:pointer;}
   .prob-t th .thl{display:inline-flex;align-items:center;justify-content:center;gap:2px;}
   .prob-t th .thl svg.l{width:9px;height:9px;stroke:#c8f31d;fill:none;stroke-width:2.6;}
@@ -171,6 +171,170 @@
   }
   .prob-sort-hint b{color:var(--lime);font-weight:900;}
   .prob-sort-hint.hidden{display:none;}
+  /* 解放追従ボタン（閲覧権 t1／出馬表内・regBanner 直上。stack は top.js が計測） */
+  :root{
+    --evm-fbtn-base-bottom:92px;
+    --evm-fbtn-reg-stack:0px;
+  }
+  .prob-body--unlock-fbtn{
+    padding-bottom:calc(var(--evm-fbtn-base-bottom) + var(--evm-fbtn-reg-stack) + 72px + env(safe-area-inset-bottom, 0px));
+  }
+  .fbtn{
+    position:fixed;left:50%;transform:translateX(-50%);
+    width:calc(100% - 20px);max-width:394px;
+    bottom:calc(var(--evm-fbtn-base-bottom) + var(--evm-fbtn-reg-stack) + env(safe-area-inset-bottom, 0px));
+    z-index:89;
+    display:flex;align-items:center;gap:10px;border-radius:16px;
+    padding:11px 12px 11px 14px;
+    background:linear-gradient(135deg,#d6ff3a,#a8e000);color:#101406;
+    box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08);
+    cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .fbtn[hidden]{display:none !important;}
+  .fbtn .fi{width:30px;height:30px;border-radius:9px;background:rgba(16,20,6,.14);display:grid;place-items:center;flex:0 0 auto;}
+  .fbtn .fi svg{width:16px;height:16px;stroke:#101406;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+  .fbtn .ft{flex:1;min-width:0;}
+  .fbtn .ft b{display:block;font-size:13.5px;font-weight:900;line-height:1.3;}
+  .fbtn .ft small{display:block;font-size:10px;font-weight:700;opacity:.75;}
+  .fbtn .fc{flex:0 0 auto;font-size:18px;font-weight:900;}
+  .fbtn.sub{background:linear-gradient(135deg,#7fb0ff,#4a7fe0);color:#06132b;}
+  .fbtn.sub .fi{background:rgba(6,19,43,.15);}
+  .fbtn.sub .fi svg{stroke:#06132b;}
+
+  /* 解放方法シート（閲覧権モック t2） */
+  .race-unlock-opts-overlay{
+    position:fixed;inset:0;z-index:305;
+    background:rgba(0,0,0,.6);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .race-unlock-opts-overlay.hidden{display:none;}
+  .race-unlock-opts-sheet{
+    position:relative;width:100%;max-width:414px;
+    background:var(--bg-card);
+    border-radius:18px 18px 0 0;border-top:1px solid var(--line);
+    padding:14px 16px calc(18px + env(safe-area-inset-bottom));
+    animation:raceUnlockSheetUp .22s ease-out;
+  }
+  @keyframes raceUnlockSheetUp{
+    from{transform:translateY(40px);opacity:.4;}
+    to{transform:translateY(0);opacity:1;}
+  }
+  .race-unlock-opts-sheet .grab{
+    width:36px;height:4px;border-radius:2px;background:#3a4150;
+    margin:0 auto 12px;
+  }
+  .race-unlock-opts-x{
+    position:absolute;right:14px;top:14px;
+    width:28px;height:28px;border-radius:50%;
+    background:var(--bg-sunken);border:1px solid var(--line);
+    display:grid;place-items:center;
+    color:var(--text-sub);font-size:14px;line-height:1;
+    padding:0;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .race-unlock-opts-sheet h3{
+    font-size:14.5px;font-weight:900;text-align:left;line-height:1.5;
+    padding-right:36px;
+  }
+  .race-unlock-opts-sheet h3 b{color:#fff;}
+  .race-unlock-opts-sheet h3 small{
+    display:block;font-size:10.5px;color:var(--text-sub);font-weight:700;
+    margin-top:4px;
+  }
+  .race-unlock-opts-sheet .opt{
+    display:flex;align-items:center;gap:10px;margin-top:9px;
+    border-radius:11px;padding:10px 12px;
+    border:1px solid var(--line);background:var(--bg-sunken);
+  }
+  .race-unlock-opts-sheet .opt.off{ opacity: .45; pointer-events: none;}
+  .race-unlock-opts-sheet .opt .oi{
+    width:30px;height:30px;border-radius:8px;
+    display:grid;place-items:center;flex:0 0 auto;
+    font-size:11px;font-weight:900;
+  }
+  .race-unlock-opts-sheet .opt .oi svg{width:16px;height:16px;}
+  .race-unlock-opts-sheet .opt .ot{flex:1;min-width:0;}
+  .race-unlock-opts-sheet .opt .ot b{display:block;font-size:12.5px;font-weight:900;}
+  .race-unlock-opts-sheet .opt .ot small{
+    display:block;font-size:9.5px;color:var(--text-sub);line-height:1.45;
+  }
+  .race-unlock-opts-sheet .opt .ot small b{display:inline;font-size:inherit;color:var(--text);}
+  .race-unlock-opts-sheet .opt .ob{
+    flex:0 0 auto;font-size:11.5px;font-weight:900;border-radius:16px;
+    padding:8px 13px;white-space:nowrap;
+    border:none;font-family:inherit;line-height:1.2;
+    cursor:pointer;text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+    appearance:none;
+  }
+  .race-unlock-opts-form{margin:0;}
+  .race-unlock-opts-sheet .opt.tk{border-color:rgba(200,243,29,.55);background:rgba(200,243,29,.06);}
+  .race-unlock-opts-sheet .opt.tk .oi{background:var(--lime);color:#101406;}
+  .race-unlock-opts-sheet .opt.tk .ob{background:var(--lime);color:#101406;}
+  .race-unlock-opts-sheet .opt.pt .oi{background:linear-gradient(135deg,#f5c518,#e8850c);color:#1a1305;}
+  .race-unlock-opts-sheet .opt.pt .ob{background:var(--pt);color:#1a1305;}
+  .race-unlock-opts-sheet .opt.sub .oi{background:var(--red);color:#04140e;}
+  .race-unlock-opts-sheet .opt.sub .ob{background:var(--red);color:#04140e;}
+  .race-unlock-opts-sheet .unote{
+    font-size:9.5px;color:var(--text-sub);margin-top:9px;line-height:1.6;
+  }
+  .race-unlock-opts-sheet .unote b{color:var(--text);}
+
+  /* チケット解放・確認シート（閲覧権 t3） */
+  .race-unlock-confirm-overlay{
+    position:fixed;inset:0;z-index:306;
+    background:rgba(0,0,0,.6);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .race-unlock-confirm-overlay.hidden{display:none;}
+  .race-unlock-confirm-sheet{
+    position:relative;width:100%;max-width:414px;
+    background:var(--bg-card);
+    border-radius:18px 18px 0 0;border-top:1px solid var(--line);
+    padding:14px 16px calc(22px + env(safe-area-inset-bottom));
+    animation:raceUnlockSheetUp .22s ease-out;
+  }
+  .race-unlock-confirm-sheet .grab{
+    width:36px;height:4px;border-radius:2px;background:#3a4150;
+    margin:0 auto 12px;
+  }
+  .race-unlock-confirm-sheet h3{
+    font-size:15px;font-weight:900;text-align:center;line-height:1.5;
+    color:#fff;
+  }
+  .race-unlock-confirm-sheet h3 b{color:#fff;}
+  .race-unlock-confirm-sheet .kv{
+    margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  }
+  .race-unlock-confirm-sheet .kv div{
+    display:flex;justify-content:space-between;gap:10px;
+    padding:9px 12px;font-size:11.5px;
+    border-bottom:1px solid var(--line);background:var(--bg-sunken);
+  }
+  .race-unlock-confirm-sheet .kv div:last-child{border-bottom:none;}
+  .race-unlock-confirm-sheet .kv span{color:var(--text-sub);flex:0 0 auto;}
+  .race-unlock-confirm-sheet .kv b{text-align:right;font-weight:800;color:#fff;}
+  .race-unlock-confirm-sheet .kv b em{font-style:normal;color:var(--lime);}
+  .race-unlock-confirm-form{margin:0;}
+  .race-unlock-confirm-sheet .go{
+    display:block;width:100%;text-align:center;margin-top:14px;
+    font-weight:900;font-size:14px;border-radius:24px;
+    padding:13px 0;background:var(--lime);color:#101406;
+    border:none;font-family:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .race-unlock-confirm-sheet .no{
+    display:block;width:100%;text-align:center;margin-top:8px;
+    font-size:12px;color:var(--text-sub);
+    background:none;border:none;font-family:inherit;cursor:pointer;
+    padding:6px 0;-webkit-tap-highlight-color:transparent;
+  }
+  .race-unlock-confirm-sheet .sn2{
+    font-size:9.5px;color:var(--text-sub);text-align:center;
+    margin-top:10px;line-height:1.6;
+  }
+  .race-unlock-confirm-sheet--point .kv b em{color:#f09a1e;}
+  .race-unlock-confirm-sheet--point .go{background:#f09a1e;color:#1a1305;}
 
   /* ===== 公開前ビュー（特別登録／出馬表／未公開） ===== */
   .pre-view{padding:10px 12px 12px;}
@@ -731,6 +895,12 @@
     /* フッター・追従バナー（下部ナビと重ならないよう右下・ナビより上） */
     footer.footer-site{margin-top:40px;padding-left:max(24px, calc((100% - 1240px) / 2 + 24px));padding-right:max(24px, calc((100% - 1240px) / 2 + 24px));}
     .reg-banner{left:auto;right:24px;transform:none;bottom:24px;width:380px;}
+    :root{--evm-fbtn-base-bottom:24px;}
+    .fbtn{left:auto;right:24px;transform:none;width:min(380px, calc(100% - 48px));}
+    .prob-body--unlock-fbtn{padding-bottom:calc(var(--evm-fbtn-base-bottom) + var(--evm-fbtn-reg-stack) + 72px);}
+    /* 解放シート：PCも acc-ov 同様に画面下固定（common.css の中央モーダル型シートは使わない） */
+    .race-unlock-opts-sheet{padding-bottom:22px;}
+    .race-unlock-confirm-sheet{padding-bottom:22px;}
   }
   @media (min-width:1024px) and (max-width:1199px){
     .pc-body{grid-template-columns:minmax(0,1fr) 300px;}

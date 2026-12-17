@@ -5,6 +5,50 @@
 (function () {
     'use strict';
 
+// TOP と同じ localStorage（evm_top_race_marks_v1：raceCode → 馬番 → 印）
+const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
+const MARK_CYCLE = ['', '◉', '◎', '◯', '▲', '☆', '△', '×', '消'];
+const MARK_SET = new Set(MARK_CYCLE);
+const simBoot = window.SIM_PAGE || {};
+const currentRaceCode = String(
+  simBoot.currentRaceCode || new URLSearchParams(window.location.search).get('rc') || ''
+).trim();
+
+function readMarkStore(){
+  try {
+    const raw = localStorage.getItem(MARK_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function applyMkSpan(mk, mark){
+  if (!mk) return;
+  if (!mark) {
+    mk.textContent = '−';
+    mk.classList.add('none');
+    return;
+  }
+  mk.textContent = mark;
+  mk.classList.remove('none');
+}
+
+function restoreRaceMarksFromStorage(){
+  if (!currentRaceCode || !selBody) return;
+  const raceMarks = readMarkStore()[currentRaceCode];
+  if (!raceMarks || typeof raceMarks !== 'object') return;
+  selBody.querySelectorAll('tr[data-umaban]').forEach(tr => {
+    const uma = tr.dataset.umaban;
+    if (!uma || !Object.prototype.hasOwnProperty.call(raceMarks, uma)) return;
+    const m = raceMarks[uma];
+    if (!MARK_SET.has(m)) return;
+    applyMkSpan(tr.querySelector('.mk'), m);
+  });
+}
+
 let HORSES = [];
 let byNum = {};
 
@@ -383,6 +427,7 @@ if (demoWin5) {
   applyWin5(true);
 }
 
+restoreRaceMarksFromStorage();
 refreshHorseIndex();
 renderMethods();
 renderAll();

@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/top/top.css?v=20261217a">
+    <link rel="stylesheet" href="/css/top/top.css?v=20261217b">
 {/block}
 
 {block name="content"}
@@ -96,7 +96,7 @@
                         <p class="prob-note">※ レース番号を選択してください</p>
                     </div>
                 {else}
-                    <div class="prob-body">
+                    <div class="prob-body{if $show_live_prob_body|default:false} prob-body--unlock-fbtn{/if}">
 
                         {* --- 公開前ビュー（未公開／特別登録／出馬表確定・好走確率未公開） --- *}
                         {if $show_pre_view|default:false}
@@ -296,6 +296,16 @@
                                     {assign var=sim_top_href value='/simulation/sim_top?rc='|cat:($current_raceCode|escape:'url')}
                                 {/if}
                                 <a class="btn-sim" href="{$sim_top_href|escape:'html'}" id="simBtn">的中確率シミュレーションをする ▶</a>
+
+                                {* 閲覧権・解放モック t1：追従ボタン（出馬表タブ内／regBanner 上に固定。仮：常時表示） *}
+                                <div class="fbtn" id="raceUnlockFbtn" role="button" tabindex="0">
+                                    <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                                    <span class="ft">
+                                        <b>このレースの好走確率・期待値を見る</b>
+                                        <small>無料チケット 残り2枚／100pt／サブスク</small>
+                                    </span>
+                                    <span class="fc" aria-hidden="true">›</span>
+                                </div>
                             </div><!-- /viewShutsuba -->
 
                             <!-- ===== 結果・払戻しビュー（結果取得後のみ機能） ===== -->
@@ -430,6 +440,80 @@
         </div><!-- /pc-side -->
         </div><!-- /pc-body -->
 
+        {* 解放方法の選択シート　ロック解除の追従バナーから遷移してくる *}
+        {if $show_live_prob_body|default:false && !empty($race_joho)}
+            <div class="race-unlock-opts-overlay hidden" id="raceUnlockOptsOverlay" aria-hidden="true">
+                <div class="race-unlock-opts-sheet" role="dialog" aria-labelledby="raceUnlockOptsTitle">
+                    <div class="grab" aria-hidden="true"></div>
+                    <button type="button" class="race-unlock-opts-x" id="raceUnlockOptsClose" aria-label="閉じる">×</button>
+                    <h3 id="raceUnlockOptsTitle"><b id="raceUnlockOptsRace">{if $race_joho['jyo_name']}{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R{else}{$race_joho['race_bango']|escape}R{/if}</b> の好走確率・期待値を見る<small>解放すると、確率・期待値・シミュレーションが使えます</small></h3>
+
+                    {* 解放方法：チケット／pt は確認シートへ。本解放は確認シートの POST（rc + unlock_method + unlock_confirm） *}
+                    <div class="opt tk">
+                    {* <div class="opt tk off"> *}
+                        <span class="oi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg></span>
+                        <span class="ot"><b>無料チケットで解放</b><small>本日の残り <b>2枚</b>（毎日0時に付与）</small></span>
+                        {* <span class="ot"><b>無料チケットで解放</b><small>本日の残り <b>0枚</b>（毎日0時に付与）</small></span> *}
+                        <button type="button" class="ob" id="raceUnlockTicketOpenConfirm">1枚使う</button>
+                        {* <button type="button" class="ob" disabled>1枚使う</button> *}
+                    </div>
+                    <div class="opt pt">
+                        <span class="oi" aria-hidden="true">P</span>
+                        <span class="ot"><b>***ptで解放</b><small>保有 *,***pt</small></span>
+                        <button type="button" class="ob" id="raceUnlockPointOpenConfirm">***pt</button>
+                    </div>
+                    <div class="opt sub">
+                        <span class="oi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span>
+                        <span class="ot"><b>サブスクなら全レース見放題</b><small>チケット・ポイント不要／初月無料</small></span>
+                        <a class="ob race-unlock-opts-sub-link" href="#" id="raceUnlockSubLink">初月無料</a>
+                    </div>
+                    <p class="unote">解放したレースは<b>結果確定まで</b>見られ、シミュレーションも使えます。</p>
+                </div>
+            </div>
+
+            {* チケット解放・確認シート *}
+            <div class="race-unlock-confirm-overlay hidden" id="raceUnlockTicketConfirmOverlay" aria-hidden="true">
+                <div class="race-unlock-confirm-sheet" role="dialog" aria-labelledby="raceUnlockTicketConfirmTitle">
+                    <div class="grab" aria-hidden="true"></div>
+                    <h3 id="raceUnlockTicketConfirmTitle">無料チケットを1枚使って<br><b id="raceUnlockConfirmRace">{if $race_joho['jyo_name']}{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R{else}{$race_joho['race_bango']|escape}R{/if}</b> を解放しますか？</h3>
+                    <div class="kv">
+                        <div><span>チケット</span><b>残り *枚 → <em>*枚</em></b></div>
+                        <div><span>見られる期間</span><b>このレースの結果確定まで</b></div>
+                        <div><span>見られるもの</span><b>勝利確率・複勝確率・期待値（LIVE）・シミュレーション</b></div>
+                    </div>
+                    <form class="race-unlock-confirm-form" id="raceUnlockTicketConfirmForm" method="post" action="{if $current_raceCode|default:'' != ''}?rc={$current_raceCode|escape:'url'}{else}/{/if}">
+                        <input type="hidden" name="rc" value="{$current_raceCode|default:''|escape:'html'}">
+                        <input type="hidden" name="unlock_method" value="ticket">
+                        <input type="hidden" name="unlock_confirm" value="1">
+                        <button type="submit" class="go">解放する</button>
+                    </form>
+                    <button type="button" class="no" id="raceUnlockTicketConfirmCancel">やめる</button>
+                    <p class="sn2">チケットは毎日0時に付与され、翌日には持ち越せません。<br>解放したレースは「解放済」として表示されます。</p>
+                </div>
+            </div>
+
+            {* ポイント解放・確認シート *}
+            <div class="race-unlock-confirm-overlay hidden" id="raceUnlockPointConfirmOverlay" aria-hidden="true">
+                <div class="race-unlock-confirm-sheet race-unlock-confirm-sheet--point" role="dialog" aria-labelledby="raceUnlockPointConfirmTitle">
+                    <div class="grab" aria-hidden="true"></div>
+                    <h3 id="raceUnlockPointConfirmTitle">***ptを使って<br><b id="raceUnlockPointConfirmRace">{if $race_joho['jyo_name']}{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R{else}{$race_joho['race_bango']|escape}R{/if}</b> を解放しますか？</h3>
+                    <div class="kv">
+                        <div><span>ポイント</span><b>***pt → <em>***pt</em></b></div>
+                        <div><span>見られる期間</span><b>このレースの結果確定まで</b></div>
+                        <div><span>見られるもの</span><b>勝利確率・複勝確率・期待値（LIVE）・シミュレーション</b></div>
+                    </div>
+                    <form class="race-unlock-confirm-form" id="raceUnlockPointConfirmForm" method="post" action="{if $current_raceCode|default:'' != ''}?rc={$current_raceCode|escape:'url'}{else}/{/if}">
+                        <input type="hidden" name="rc" value="{$current_raceCode|default:''|escape:'html'}">
+                        <input type="hidden" name="unlock_method" value="point">
+                        <input type="hidden" name="unlock_confirm" value="1">
+                        <button type="submit" class="go">解放する</button>
+                    </form>
+                    <button type="button" class="no" id="raceUnlockPointConfirmCancel">やめる</button>
+                    <p class="sn2">解放したレースは「解放済」として表示されます。</p>
+                </div>
+            </div>
+        {/if}
+
         <!-- 予想印ピッカー（印セルの長押しで表示） -->
         <div class="mark-sheet-overlay hidden" id="markSheetOverlay">
             <div class="mark-sheet">
@@ -456,7 +540,8 @@
       resultOpen: {if $result_open|default:false}true{else}false{/if},
       tabMode: {$tab_mode|default:0},
       probLocked: {if $prob_locked_effective|default:false}true{else}false{/if},
-      showLiveProbBody: {if $show_live_prob_body|default:false}true{else}false{/if}
+      showLiveProbBody: {if $show_live_prob_body|default:false}true{else}false{/if},
+      currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}'
     };
     </script>
     {if $show_back_bar|default:false}
@@ -473,5 +558,5 @@
     })();
     </script>
     {/if}
-    <script src="/js/top/top.js?v=20261216"></script>
+    <script src="/js/top/top.js?v=20261217b"></script>
 {/block}

@@ -156,5 +156,10 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/simulation/sim_top.js"></script>
+    <script>
+    window.SIM_PAGE = {
+      currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}'
+    };
+    </script>
+    <script src="/js/simulation/sim_top.js?v=20261217"></script>
 {/block}
