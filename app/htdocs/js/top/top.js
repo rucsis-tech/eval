@@ -210,6 +210,7 @@ const probLocked = !!topPageBoot.probLocked;
   const subTabs     = document.getElementById('subTabs');
   const viewShutsuba= document.getElementById('viewShutsuba');
   const viewResult  = document.getElementById('viewResult');
+  const raceUnlockFbtn = document.getElementById('raceUnlockFbtn');
   function showView(v){
     const isRes = (v === 'result');
     tabShutsuba.classList.toggle('on', !isRes);
@@ -219,6 +220,19 @@ const probLocked = !!topPageBoot.probLocked;
     subTabs.classList.toggle('disabled', isRes);
     viewShutsuba.hidden = isRes;
     viewResult.hidden = !isRes;
+    if (raceUnlockFbtn) raceUnlockFbtn.hidden = isRes;
+    const raceUnlockOptsOverlay = document.getElementById('raceUnlockOptsOverlay');
+    if (raceUnlockOptsOverlay && isRes) {
+      raceUnlockOptsOverlay.classList.add('hidden');
+      raceUnlockOptsOverlay.setAttribute('aria-hidden', 'true');
+    }
+    ['raceUnlockTicketConfirmOverlay', 'raceUnlockPointConfirmOverlay'].forEach(id => {
+      const ov = document.getElementById(id);
+      if (ov && isRes) {
+        ov.classList.add('hidden');
+        ov.setAttribute('aria-hidden', 'true');
+      }
+    });
     if(isRes){
       syncResultMarks(); // 出馬表で入力した予想印を結果ビューに反映
     }
@@ -402,6 +416,149 @@ const probLocked = !!topPageBoot.probLocked;
     hb.classList.remove('pop'); void hb.offsetWidth; hb.classList.add('pop');
     hb.closest('a').setAttribute('aria-label', '的中実績（本日' + hb.textContent + 'レース的中）');
   }, 25000);
+
+  // 解放追従ボタン：regBanner の実高さ＋隙間を --evm-fbtn-reg-stack に反映（非表示時は 0）
+  (function initRaceUnlockFbtnStack() {
+    const regBanner = document.getElementById('regBanner');
+    const unlockFbtn = document.getElementById('raceUnlockFbtn');
+    if (!unlockFbtn) return;
+    const root = document.documentElement;
+    const GAP_PX = 8;
+    const mqPc = window.matchMedia('(min-width:1024px)');
+
+    function syncRaceUnlockFbtnStack() {
+      const basePx = mqPc.matches ? 24 : 92;
+      root.style.setProperty('--evm-fbtn-base-bottom', basePx + 'px');
+      let stackPx = 0;
+      if (regBanner && !regBanner.classList.contains('hidden')) {
+        const h = regBanner.getBoundingClientRect().height;
+        if (h > 0) stackPx = Math.ceil(h) + GAP_PX;
+      }
+      root.style.setProperty('--evm-fbtn-reg-stack', stackPx + 'px');
+    }
+
+    syncRaceUnlockFbtnStack();
+    if (typeof mqPc.addEventListener === 'function') {
+      mqPc.addEventListener('change', syncRaceUnlockFbtnStack);
+    } else if (typeof mqPc.addListener === 'function') {
+      mqPc.addListener(syncRaceUnlockFbtnStack);
+    }
+    window.addEventListener('resize', syncRaceUnlockFbtnStack);
+    if (regBanner) {
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(syncRaceUnlockFbtnStack);
+        ro.observe(regBanner);
+      }
+      const mo = new MutationObserver(syncRaceUnlockFbtnStack);
+      mo.observe(regBanner, { attributes: true, attributeFilter: ['class'] });
+    }
+    window.addEventListener('load', syncRaceUnlockFbtnStack);
+  })();
+
+  // 解放方法シート（t2）／チケット・ポイント確認シート
+  (function initRaceUnlockSheets() {
+    const unlockFbtn = document.getElementById('raceUnlockFbtn');
+    const optsOverlay = document.getElementById('raceUnlockOptsOverlay');
+    const ticketConfirmOverlay = document.getElementById('raceUnlockTicketConfirmOverlay');
+    const pointConfirmOverlay = document.getElementById('raceUnlockPointConfirmOverlay');
+    if (!optsOverlay) return;
+
+    const raceLabelOpts = document.getElementById('raceUnlockOptsRace');
+    const raceLabelTicketConfirm = document.getElementById('raceUnlockConfirmRace');
+    const raceLabelPointConfirm = document.getElementById('raceUnlockPointConfirmRace');
+    const optsCloseBtn = document.getElementById('raceUnlockOptsClose');
+    const ticketOpenBtn = document.getElementById('raceUnlockTicketOpenConfirm');
+    const pointOpenBtn = document.getElementById('raceUnlockPointOpenConfirm');
+    const ticketCancelBtn = document.getElementById('raceUnlockTicketConfirmCancel');
+    const pointCancelBtn = document.getElementById('raceUnlockPointConfirmCancel');
+
+    function currentRaceLabel() {
+      const head = document.querySelector('.prob-body .race-info > b');
+      const fromDom = head && head.textContent.trim();
+      if (fromDom) return fromDom;
+      return (topPageBoot.raceUnlockLabel || '').trim() || '—';
+    }
+
+    function syncRaceLabels() {
+      const label = currentRaceLabel();
+      if (raceLabelOpts) raceLabelOpts.textContent = label;
+      if (raceLabelTicketConfirm) raceLabelTicketConfirm.textContent = label;
+      if (raceLabelPointConfirm) raceLabelPointConfirm.textContent = label;
+    }
+
+    function closeAllConfirmSheets() {
+      [ticketConfirmOverlay, pointConfirmOverlay].forEach(ov => {
+        if (!ov) return;
+        ov.classList.add('hidden');
+        ov.setAttribute('aria-hidden', 'true');
+      });
+    }
+
+    function openOptsSheet() {
+      syncRaceLabels();
+      closeAllConfirmSheets();
+      optsOverlay.classList.remove('hidden');
+      optsOverlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeOptsSheet() {
+      optsOverlay.classList.add('hidden');
+      optsOverlay.setAttribute('aria-hidden', 'true');
+    }
+
+    function openConfirmSheet(overlay) {
+      syncRaceLabels();
+      closeOptsSheet();
+      closeAllConfirmSheets();
+      if (!overlay) return;
+      overlay.classList.remove('hidden');
+      overlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeConfirmSheet(overlay) {
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.setAttribute('aria-hidden', 'true');
+    }
+
+    function wireConfirmOverlay(overlay, cancelBtn) {
+      if (cancelBtn) cancelBtn.addEventListener('click', () => closeConfirmSheet(overlay));
+      if (overlay) {
+        overlay.addEventListener('click', e => {
+          if (e.target === overlay) closeConfirmSheet(overlay);
+        });
+      }
+    }
+
+    if (unlockFbtn) {
+      unlockFbtn.addEventListener('click', openOptsSheet);
+      unlockFbtn.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        openOptsSheet();
+      });
+    }
+    if (optsCloseBtn) optsCloseBtn.addEventListener('click', closeOptsSheet);
+    optsOverlay.addEventListener('click', e => {
+      if (e.target === optsOverlay) closeOptsSheet();
+    });
+    if (ticketOpenBtn) {
+      ticketOpenBtn.addEventListener('click', () => openConfirmSheet(ticketConfirmOverlay));
+    }
+    if (pointOpenBtn) {
+      pointOpenBtn.addEventListener('click', () => openConfirmSheet(pointConfirmOverlay));
+    }
+    wireConfirmOverlay(ticketConfirmOverlay, ticketCancelBtn);
+    wireConfirmOverlay(pointConfirmOverlay, pointCancelBtn);
+
+    const subLink = document.getElementById('raceUnlockSubLink');
+    if (subLink) {
+      subLink.addEventListener('click', e => {
+        if (subLink.getAttribute('href') === '#') e.preventDefault();
+      });
+    }
+
+  })();
 
 })();
 
