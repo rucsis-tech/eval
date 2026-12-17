@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/top/top.css?v=20261216">
+    <link rel="stylesheet" href="/css/top/top.css?v=20261217a">
 {/block}
 
 {block name="content"}
@@ -14,6 +14,11 @@
         '44'=>'大井','45'=>'川崎','46'=>'金沢','47'=>'笠松','48'=>'名古屋',
         '50'=>'園田','51'=>'姫路','54'=>'高知','55'=>'佐賀'
     ]}
+    {* 日付タブ状態ラベル（status_key。PHP の prov＝確率公開／CSS は s-prob） *}
+    {assign var=date_tab_status_labels value=[
+        'none'=>'未公開','entry'=>'特別登録','card'=>'出馬表',
+        'prov'=>'確率公開','prob'=>'確率公開','live'=>'開催中','done'=>'結果'
+    ]}
         <div class="pc-body">
         <!-- ===== 確率テーブル（TOPの主役／レイヤー1） ===== -->
         <section class="pc-main">
@@ -24,32 +29,32 @@
             </div>
             <div class="prob">
                 <div class="prob-nav"><!-- PC：左のレース選択列（追従） -->
-                    {* 的中実績などから ?rc= で過去日を開いたとき（4タブの範囲外）：当週に戻る *}
+                    {* 表示中の日付タブ列に当週の日が無いとき（$is_now_week=false）：当週に戻る *}
                     {assign var=view_ymd value=$current_date|default:''}
-                    {assign var=view_in_date_tabs value=false}
-                    {foreach from=$kaisai_date_list|default:[] item=tab}
-                        {if $tab.date_code|default:'' == $view_ymd}
-                            {assign var=view_in_date_tabs value=true}
-                        {/if}
-                    {/foreach}
-                    {assign var=show_back_bar value=($view_ymd != '' && !$view_in_date_tabs)}
+                    {assign var=show_back_bar value=!($is_now_week|default:true)}
                     <div class="back-bar" id="backBar" data-ymd="{$view_ymd|escape:'html'}"{if !$show_back_bar} hidden{/if}>
                         <span><b></b> の結果を表示中</span>
                         <a href="/">当週に戻る ›</a>
                     </div>
                     <!-- 日付タブ（?rc= でページ遷移・4日表示） -->
                     <div class="tabs date d4">
-                    {foreach from=$kaisai_date_list item=tab}
+                    {foreach from=$kaisai_date_list|default:[] item=tab}
+                        {assign var=tab_st_key value=$tab['status_key']|default:'none'}
+                        {if $tab_st_key == 'prov'}
+                            {assign var=tab_st_css value='prob'}
+                        {else}
+                            {assign var=tab_st_css value=$tab_st_key}
+                        {/if}
+                        {if $tab['status_label']|default:'' != ''}
+                            {assign var=tab_st_label value=$tab['status_label']}
+                        {else}
+                            {assign var=tab_st_label value=$date_tab_status_labels[$tab_st_key]|default:''}
+                        {/if}
                         <a href="{$tab['href']|escape:'html'}"
-                        class="
-                        {if $tab['is_current']}on{/if}
-                        {if $tab['is_current'] && ($tab['is_next_week']|default:false)} {/if}
-                        {if $tab['is_next_week']|default:false}next{/if}
-                        ">
-                        {$tab['display_date']|escape}
-                        <span class="st s-{$tab['status_key']|default:'none'|escape}"> {*  *}
-                            {$tab['status_label']|default:''|escape}ステータス  {* ステータス表示 *}
-                        </span></a>
+                           class="{if $tab['is_current']}on {/if}{if $tab['is_next_week']|default:false}next {/if}{if $tab_st_key == 'none'}off{/if}">
+                            {$tab['display_date']|escape}
+                            <span class="st s-{$tab_st_css|escape}">{$tab_st_label|escape}</span>
+                        </a>
                     {/foreach}
                     </div>
                     <!-- 開催場タブ（?rc= でページ遷移・中央→地方の順） -->
