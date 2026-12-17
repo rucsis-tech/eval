@@ -197,7 +197,7 @@ function validateRaceCode( $rc )
             }
         }
     }
-    if ($is_prev_week01 == true) {
+    if ($is_prev_week01 == true && $target_days[0] < date('Y-m-d')) {
         $status_key01 = "done";
     }
 
@@ -246,7 +246,7 @@ function validateRaceCode( $rc )
             }
         }
     }
-    if ($is_prev_week02 == true) {
+    if ($is_prev_week02 == true && $target_days[1] < date('Y-m-d')) {
         $status_key02 = "done";
     }
 
@@ -294,10 +294,9 @@ function validateRaceCode( $rc )
             }
         }
     }
-    if ($is_prev_week03 == true) {
+    if ($is_prev_week03 == true && $target_days[2] < date('Y-m-d')) {
         $status_key03 = "done";
     }
-
 
     $date04 = new DateTime($target_days[3]);
     $w04 = $date04->format('w');
@@ -343,7 +342,7 @@ function validateRaceCode( $rc )
             }
         }
     }
-    if ($is_prev_week04 == true) {
+    if ($is_prev_week04 == true && $target_days[3] < date('Y-m-d')) {
         $status_key04 = "done";
     }
 
