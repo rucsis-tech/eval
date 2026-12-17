@@ -74,6 +74,7 @@
   .tabs.date.d4 a.next{background:rgba(255,255,255,.015);}
   .tabs.date.d4 a.next::before{content:"翌週";position:absolute;top:2px;left:4px;font-size:7px;font-weight:900;color:#4d5666;letter-spacing:.04em;}
   .tabs.date.d4 a.on .st{color:inherit;}
+  .tabs.date.d4 a.off{pointer-events:none;cursor:default;}
   .tabs.venue{padding:6px 10px;gap:8px;}
   .tabs.venue a{
     flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--text);

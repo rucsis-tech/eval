@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/top/top.css?v=20261217">
+    <link rel="stylesheet" href="/css/top/top.css?v=20261217a">
 {/block}
 
 {block name="content"}
@@ -51,7 +51,7 @@
                             {assign var=tab_st_label value=$date_tab_status_labels[$tab_st_key]|default:''}
                         {/if}
                         <a href="{$tab['href']|escape:'html'}"
-                           class="{if $tab['is_current']}on {/if}{if $tab['is_next_week']|default:false}next{/if}">
+                           class="{if $tab['is_current']}on {/if}{if $tab['is_next_week']|default:false}next {/if}{if $tab_st_key == 'none'}off{/if}">
                             {$tab['display_date']|escape}
                             <span class="st s-{$tab_st_css|escape}">{$tab_st_label|escape}</span>
                         </a>
