@@ -45,6 +45,11 @@ class SmartyCMSClass extends Smarty {
 
         $User = User::logined();
         $Admin = Admin::getAdmin($User);
+        if (empty($Admin)) {
+            $this->displayCMS('common/login.tpl');
+            exit;
+        }
+
         $this->assign('User', $User);
         $this->assign('Admin', $Admin);
         if ($User->developer < User::DEVELOPER_MEMBER) throw new Exception('権限が有りません', 401);
@@ -61,11 +66,6 @@ class SmartyCMSClass extends Smarty {
 
         // UID記録
         App::setCookieUID(User::logined()->uid);
-
-        if (empty($Admin)) {
-            $this->displayCMS('common/login.tpl');
-            exit;
-        }
 
         $this->Admin = $Admin;
 
