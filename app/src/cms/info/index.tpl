@@ -33,13 +33,13 @@
                 <td>{$Item->start_at}</td>
                 <td>{$Item->end_at}</td>
                 <td class="text-center">{$Item->priority}</td>
-                <td class="text-center">{if $Item->disabled == 0}表示{else}非表示{/if}</td>
+                <td class="text-center">{if $Item->publish}表示{else}非表示{/if}</td>
                 <td>
                     <a href="/cms/info/edit?id={$Item->id}">
                         <button class="btn btn-primary">編集</button>
                     </a>
-                    <a href="/cms/info/index?closed={$Item->id}" onclick="return CheckConfirm()">
-                        <button class="btn btn-danger">削除</button>
+                    <a href="/cms/info/index?closed={$Item->id}" onclick="return CheckConfirm('非表示に')">
+                        <button class="btn btn-danger">非表示</button>
                     </a>
                 </td>
             </tr>

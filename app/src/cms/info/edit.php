@@ -5,9 +5,9 @@ $Smarty->action(function ($Smarty) {
     // --------------------------------------------------
     // 対象アイテム
     $id = $_REQUEST['id'] ?? 0;
-    $Info = Info::where('type', Info::TYPE_INFO)
+    $Info = Info::cast(Info::where('type', Info::TYPE_INFO)
         ->where('id', $id)
-        ->first();
+        ->first());
     if (empty($Info)) $Smarty->location('index');
 
 

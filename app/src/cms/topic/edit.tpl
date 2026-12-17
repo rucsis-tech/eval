@@ -74,9 +74,9 @@
                 <tr>
                     <th style="max-width: 100px;">公開設定</th>
                     <td>
-                        <div class="switch_outer rem-4 {if !$Topic->disabled}active{/if}" id="outer" onclick="toggle_change(this)" type="button">
-                            <div class="toggle_switch {if !$Topic->disabled}active{/if}" id="switch"></div>
-                            <input type="hidden" value="{$Topic->disabled}" name="disabled" id="disabled" form="edit_submit">
+                        <div class="switch_outer rem-4 {if $Topic->publish}active{/if}" id="outer" onclick="toggle_change(this)" type="button">
+                            <div class="toggle_switch {if $Topic->publish}active{/if}" id="switch"></div>
+                            <input type="hidden" value="{$Topic->publish}" name="publish" id="publish" form="edit_submit">
                         </div>
                     </td>
                 </tr>
@@ -104,13 +104,13 @@
     <!-- FOOT ------------------------------------------------------------------------------------------------------->
 
     <script src="/cms/jslib/datetimepicker.js"></script>
+    <script src="/cms/jslib/toggle_change.js"></script>
     <script src="/cms/jslib/upload_image.js"></script>
-    <script>
-        const OriginBanner = null;//$Content|json}
-        const OriginCondition = null;//$Condition|json}
-
-    </script>
 {literal}
+    <script>
+        createDatetimepicker({id: 'start_at'});
+        createDatetimepicker({id: 'end_at'});
+    </script>
     <script type="module">
         import {createApp} from "/js/admin/vue.esm-browser.prod.js"
 
@@ -126,23 +126,9 @@
             },
             computed: {},
             methods: {
-                // race_code が変更された
-                changeRaceCode: function (race_code) {
-                    console.log(race_code);
-                    this.$refs.raceMark.changeRaceCode(race_code)
-                    this.$refs.kaime.changeRaceCode(race_code)
-                },
-                // 印が変更された
-                changeMark: function () {
-                    this.$refs.kaime.changeMark()
-                },
-
-                post: function (event) {
-                }
             },
             data() {
                 return {
-                    OriginBanner: OriginBanner,
                 }
             },
         }).mount('#editors');

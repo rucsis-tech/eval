@@ -42,7 +42,7 @@
                 <td style="min-width:100px;">{$Item->end_at}</td>
                 <td>
                     <div class="mx-2">
-                        {($Item->disabled) ? '非表示':'表示'}
+                        {($Item->publish) ? '表示':'非表示'}
                     </div>
                 </td>
                 <td>
@@ -52,8 +52,8 @@
                                 <button class="btn btn-primary">編集</button>
                             </a>
 
-                            <a href="/cms/topic/index?closed={$Item->id}" onclick="return CheckConfirm()">
-                                <button class="btn btn-danger" style="">削除</button>
+                            <a href="/cms/topic/index?closed={$Item->id}" onclick="return CheckConfirm('非表示に')">
+                                <button class="btn btn-danger" style="">非表示</button>
                             </a>
 
                         </div>

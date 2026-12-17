@@ -19,6 +19,8 @@
                         <li><a class="dropdown-item" href="/cms/topic/">トピックス</a></li>
                         <li><a class="dropdown-item" href="/cms/news/">速報</a></li>
                         <li><a class="dropdown-item" href="/cms/info/">お知らせ</a></li>
+                        <li><a class="dropdown-item" href="/cms/modal/">モーダル管理</a></li>
+
                     </ul>
                 </li>
 

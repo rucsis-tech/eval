@@ -54,9 +54,9 @@
                 <tr>
                     <th style="max-width: 100px;">公開設定</th>
                     <td>
-                        <div class="switch_outer rem-4 {if !$Topic->disabled}active{/if}" id="outer" onclick="toggle_change(this)" type="button">
-                            <div class="toggle_switch {if !$Topic->disabled}active{/if}" id="switch"></div>
-                            <input type="hidden" value="{$Topic->disabled}" name="disabled" id="disabled" form="edit_submit">
+                        <div class="switch_outer rem-4 {if $Topic->publish}active{/if}" id="outer" onclick="toggle_change(this)" type="button">
+                            <div class="toggle_switch {if $Topic->publish}active{/if}" id="switch"></div>
+                            <input type="hidden" value="{$Topic->publish}" name="publish" id="publish" form="edit_submit">
                         </div>
                     </td>
                 </tr>

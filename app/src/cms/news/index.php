@@ -9,7 +9,8 @@ $Smarty->action(function ($Smarty) {
         $Smarty->auth('CmsAdd', 'topic');
         $id = Info::insert([
             'type' => Info::TYPE_NEWS,
-            'title' => '新規'
+            'title' => '新規',
+            'publish'=>1,
         ]);
         $Smarty->location('/cms/topic/edit?id=' . $id);
     }
@@ -18,7 +19,7 @@ $Smarty->action(function ($Smarty) {
     if (isset($_REQUEST['closed'])) {
         $Smarty->auth('CmsDel', 'topic');
         $Topic = Info::first($_REQUEST['closed']);
-        $Topic->save(['closed' => 1]);
+        $Topic->save(['publish' => 0]);
     }
 
     // --------------------------------------------------
@@ -26,7 +27,6 @@ $Smarty->action(function ($Smarty) {
     $Smarty->auth('CmsList', 'topic');
     $Topics = Info::where('type', Info::TYPE_NEWS)
         ->orderBy('start_at', 'DESC')
-        ->where('closed', 0)
         ->all();
     foreach ($Topics as $Topic) {
         $Topic->datalize();

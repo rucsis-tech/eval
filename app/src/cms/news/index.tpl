@@ -17,7 +17,7 @@
         <thead class="">
         <tr>
             <th>ID</th>
-            <th>トピック文章</th>
+            <th>タイトル</th>
             <th>遷移先URL</th>
             <th>表示開始時間</th>
             <th>表示終了時間</th>
@@ -33,12 +33,12 @@
                 <td>{$Item->link_url}</td>
                 <td>{$Item->start_at}</td>
                 <td>{$Item->end_at}</td>
-                <td>{if $Item->disabled == 0}表示{else}非表示{/if}</td>
+                <td>{if $Item->publish}表示{else}非表示{/if}</td>
                 <td>
                     <a href="/cms/news/edit?id={$Item->id}">
                         <button class="btn btn-primary">編集</button>
                     </a>
-                    <a href="/cms/news/index?closed={$Item->id}" onclick="return CheckConfirm()">
+                    <a href="/cms/news/index?closed={$Item->id}" onclick="return CheckConfirm('非表示に')">
                         <button class="btn btn-danger" style="">削除</button>
                     </a>
                 </td>
