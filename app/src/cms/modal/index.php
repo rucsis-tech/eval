@@ -33,5 +33,8 @@ foreach ($List as $Item) {
     Info::cast($Item)->datalize();
 }
 
+$Smarty->assign('MODAL_STATUS', Info::MODAL_STATUS);
+$Smarty->assign('MODAL_PAGES', Info::MODAL_PAGES);
+
 $Smarty->assign('List', $List);
 $Smarty->displayCMS("modal/index.tpl");

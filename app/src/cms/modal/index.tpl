@@ -16,13 +16,14 @@
     <table class="table table-striped">
         <thead>
         <tr>
-            <th>ID</th>
-            <th>サムネイル画像</th>
-            <th>カテゴリ</th>
-            <th>トピック文章</th>
-            <th>表示開始</th>
-            <th>表示終了</th>
-            <th>公開設定</th>
+            <th>優先順位</th>
+            <th></th>
+            <th>内容</th>
+            <th>対象ステータス</th>
+            <th>対象ページ</th>
+            <th>配信期限</th>
+            <th>頻度</th>
+            <th>配信</th>
             <th></th>
         </tr>
         </thead>
@@ -30,20 +31,48 @@
         <tbody class="table-group-divider">
         {foreach $List as $Item}
             <tr>
-                <td>{$Item->id}</td>
-                <td style="max-width:100px;">
+                <td>{$Item->priority}</td>
+                <td style="width:80px;">
                     {if !empty($Item->image_path)}
                         <img src="{$Item->image_path|s3}" width="100px">
                     {/if}
                 </td>
-                <td style="max-width:400px;">{$Item->category}</td>
-                <td style="max-width:400px;">{$Item->content}</td>
-                <td style="min-width:100px;">{$Item->start_at}</td>
-                <td style="min-width:100px;">{$Item->end_at}</td>
+                <td style="max-width:400px;">
+                    {$Item->category}
+                    <br>
+                    {$Item->title}
+                    <br>
+                    {if $Item->caption}
+                        <span style="border: 1px solid #444;border-radius: 4px;font-size:80%;padding:2px;">{$Item->caption}</span>
+                    {/if}
+                </td>
+                <td style="max-width:400px;">
+                    <div style="float:left;">
+                        {foreach $Item->status as $key}
+                            <div style="border: 1px solid #444;border-radius: 4px;font-size:80%;padding:2px;width: fit-content;">{$MODAL_STATUS[$key]}</div>
+                        {/foreach}
+                    </div>
+                </td>
+                <td style="min-width:100px;">
+                    {foreach $Item->pages as $key}
+                        {$MODAL_PAGES[$key]}
+                    {/foreach}
+                </td>
+                <td style="min-width:100px;">
+                    {$Item->start_at}<br>
+                    　～{$Item->end_at}
+                </td>
                 <td>
                     <div class="mx-2">
-                        {($Item->publish) ? '表示':'非表示'}
+                        {$Item->pattern}<br>
+                        {$Item->days ? "{$Item->days}日後" : ''}
                     </div>
+                </td>
+                <td>
+                    <a href="/cms/modal/index?closed={$Item->id}" onclick="return CheckConfirm('非表示に')">
+                        <button class="btn btn-danger" style="">非表示</button>
+                    </a>
+
                 </td>
                 <td>
                     <div class="d-flex">
@@ -51,11 +80,6 @@
                             <a href="/cms/modal/edit?id={$Item->id}">
                                 <button class="btn btn-primary">編集</button>
                             </a>
-
-                            <a href="/cms/modal/index?closed={$Item->id}" onclick="return CheckConfirm('非表示に')">
-                                <button class="btn btn-danger" style="">非表示</button>
-                            </a>
-
                         </div>
                     </div>
                 </td>
