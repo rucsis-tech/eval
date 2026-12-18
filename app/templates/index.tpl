@@ -259,8 +259,8 @@
                                                         </td>
                                                     {else}
                                                         {* 通常表示（BaseData: tansho_b / fukusho_b / tan_kitai_b / fuku_kitai_b をそのまま表示） *}
-                                                        {assign var=win_v value=$uma['tansho_b']|default:''}
-                                                        {assign var=fuku_v value=$uma['fukusho_b']|default:''}
+                                                        {assign var=win_v value=$uma['tansho_b_disp']|default:''}
+                                                        {assign var=fuku_v value=$uma['fukusho_b_disp']|default:''}
                                                         {assign var=ev_win_v value=$uma['tan_kitai_b']|default:''}
                                                         {assign var=ev_fuku_v value=$uma['fuku_kitai_b']|default:''}
                                                         {assign var=prob_hi_win value=$uma['prob_hi_win']|default:false}

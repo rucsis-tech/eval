@@ -41,6 +41,28 @@ function validateRaceCode( $rc )
     return ERROR_NONE;
 }
 
+/*　BaseData の好走確率系は10倍スケールで渡される → 表示・判定は % 相当（÷10） */
+function top_prob_pct_from_storage($val) {
+    if ($val === null || $val === '') {
+        return $val;
+    }
+    if (!is_numeric($val)) {
+        return $val;
+    }
+    return (float)$val / 10;
+}
+
+/** 好走確率の画面表示（小数第1位・例 7 → 7.0） */
+function top_prob_pct_display($val) {
+    if ($val === null || $val === '') {
+        return '';
+    }
+    if (!is_numeric($val)) {
+        return (string)$val;
+    }
+    return number_format((float)$val, 1, '.', '');
+}
+
 
 (function () {
 
@@ -819,7 +841,7 @@ function validateRaceCode( $rc )
 
     //--------------------------------------------------
     // Eval BaseData（basedata_uma）→ 出走馬行へ最小マージ
-    // tpl は tansho_b / fukusho_b / tan_kitai_b / fuku_kitai_b を表示。
+    // tpl は tansho_b / fukusho_b / tan_kitai_b / fuku_kitai_b を表示（好走確率のみ ÷10）。
     // 妙味チップ用フラグ ev_hi_win / ev_hi_fuku のみ PHP で付与（期待値が 100% を超えるとき）
     //--------------------------------------------------
     $base_rc = $current_raceCode;
@@ -836,13 +858,13 @@ function validateRaceCode( $rc )
     foreach ($BaseRates as $items) {
         $ub = (int)$items->umaban;
         $base_rate_by_umaban[$ub] = [
-            'tansho' => $items->tansho, // 公開時勝利確率（▲▼の基準）
-            'tansho_b' => $items->tansho_b,
-            'fukusho_b' => $items->fukusho_b ?? null, // DB 列。未投入時は下でフォールバック
+            'tansho' => top_prob_pct_from_storage($items->tansho), // 公開時勝利確率（▲▼の基準）
+            'tansho_b' => top_prob_pct_from_storage($items->tansho_b),
+            'fukusho_b' => top_prob_pct_from_storage($items->fukusho_b ?? null),
             'tan_kitai_b' => $items->tan_kitai_b,
             'fuku_kitai_b' => $items->fuku_kitai_b,
-            'nichaku' => $items->nichaku,
-            'sanchaku' => $items->sanchaku,
+            'nichaku' => top_prob_pct_from_storage($items->nichaku),
+            'sanchaku' => top_prob_pct_from_storage($items->sanchaku),
         ];
     }
 
@@ -927,6 +949,9 @@ function validateRaceCode( $rc )
         $race_uma_list_prob[$i]['ev_hi_fuku'] = (
             $fuku_kitai_val !== null && $fuku_kitai_val !== '' && (float)$fuku_kitai_val > 100
         );
+
+        $race_uma_list_prob[$i]['tansho_b_disp'] = top_prob_pct_display($tansho_val);
+        $race_uma_list_prob[$i]['fukusho_b_disp'] = top_prob_pct_display($fukusho_val);
     }
     // var_dump($race_uma_list_prob[0]);
 
