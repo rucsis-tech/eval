@@ -61,5 +61,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/ranking/eval_ranking.js"></script>
+    <script src="/js/ranking/eval_ranking.js?v=20261218"></script>
 {/block}
