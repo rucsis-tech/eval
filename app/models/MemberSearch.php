@@ -521,7 +521,7 @@ class MemberSearch {
 
             // ポイントWindex
             if ($key == 'point_windex') {
-                $CATEGORY = Point::CATEGORY_WINDEX_RACE;
+                $CATEGORY = Point::CATEGORY_BASEDATA_RACE;
                 $joins["{$log_table} AS {$POINT_LOG}"] = "{$POINT_LOG}.uid = member_master.uid";
                 $joins["point_origin AS {$POINT_ORIGIN}"] = "{$POINT_ORIGIN}.id = {$POINT_LOG}.origin_id  AND {$POINT_ORIGIN}.category='{$CATEGORY}'";;
 

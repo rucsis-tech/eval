@@ -32,7 +32,7 @@ $Smarty->assign('WindexUmas', $WindexUmas);
 $CATEGORY_CONTENT_CANCEL = Point::CATEGORY_CONTENT_CANCEL;
 $PointLogs = Point::from('point_origin')
     ->select(['point_origin.id AS oid', 'point_log.*', 'CANCEL.work AS reason'])
-    ->where('point_origin.category', Point::CATEGORY_WINDEX_RACE)
+    ->where('point_origin.category', Point::CATEGORY_BASEDATA_RACE)
     ->where('point_origin.identifier', $race_code)
     ->leftJoin(App::logDB('point_log'), 'point_log.origin_id=point_origin.id')
     ->leftJoin('point_origin AS CANCEL', "CANCEL.category='{$CATEGORY_CONTENT_CANCEL}' AND CANCEL.rid=point_origin.id")

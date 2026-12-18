@@ -26,7 +26,7 @@ class ToolLocal extends Model {
     static function buy($uid, $race_code) {
         $Race = self::first('race_code', $race_code);
         if (empty($Race)) throw new Exception("{$race_code}が存在しません");
-        $log_id = Point::spend($uid, $Race->need_points, Point::CATEGORY_WINDEX_RACE, $Race->id, $race_code, $Race->created_at);
+        $log_id = Point::spend($uid, $Race->need_points, Point::CATEGORY_BASEDATA_RACE, $Race->id, $race_code, $Race->created_at);
         return $log_id;
     }
 
@@ -56,7 +56,7 @@ class ToolLocal extends Model {
         if ($place) $query->where('race_info.place', $place);
 
         if ($uid) {
-            $ORIGIN_CATEGORY = Point::CATEGORY_WINDEX_RACE;
+            $ORIGIN_CATEGORY = Point::CATEGORY_BASEDATA_RACE;
             $since = self::date(strtotime($day) - 86400 * 10);
             $pointLogTable = App::logDB('point_log');
             $query->select(["{$pointLogTable}.created_at AS licensed_at"])

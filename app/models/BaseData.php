@@ -12,6 +12,32 @@ class BaseData extends Model {
 
     static $DEFAULT_POINT = 100;
 
+    /**
+     * レース閲覧権限の購入
+     * @param $uid
+     * @param $race_code
+     * @return string
+     * @throws Exception
+     */
+    public
+    static function buy($uid, $race_code) {
+        $Race = self::cast(self::defaultRaceQuery()->first('race_info.race_code', $race_code));
+        if (empty($Race)) throw new Exception("{$race_code}が存在しません");
+        $Race->datalizeRace();
+        $log_id = Point::spend($uid, $Race->need_points, Point::CATEGORY_BASEDATA_RACE, $Race->id, $race_code, $Race->created_at);
+        return $log_id;
+    }
+
+    /**
+     * ライセンスの取得状態判定
+     * @return bool
+     * @throws Exception
+     */
+    public function licenced() {
+        if (!isset($this->local)) throw new Exception('uidを指定したdefaultRaceQueryでレース情報を取得してください');
+        return !empty($this->licensed_at);
+    }
+
 
     /**
      * レース情報クエリ
@@ -38,7 +64,7 @@ class BaseData extends Model {
         if ($place) $query->where('race_info.place', $place);
 
         if ($uid) {
-            $ORIGIN_CATEGORY = Point::CATEGORY_WINDEX_RACE;
+            $ORIGIN_CATEGORY = Point::CATEGORY_BASEDATA_RACE;
             $since = self::date(strtotime($day) - 86400 * 10);
             $pointLogTable = App::logDB('point_log');
             $query->select(["{$pointLogTable}.created_at AS licensed_at"])

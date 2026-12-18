@@ -52,7 +52,7 @@ $Smarty->action(function ($Smarty) {
         $WindexRace->datalizeRace();
         // ポイント消費
         $WindexRace->point_count = Point::table('point_origin')
-            ->where('category', 'IN', [Point::CATEGORY_WINDEX_RACE, Point::CATEGORY_CONTENT_CANCEL])
+            ->where('category', 'IN', [Point::CATEGORY_BASEDATA_RACE, Point::CATEGORY_CONTENT_CANCEL])
             ->where('identifier', $WindexRace->race_code)
             ->count();
 

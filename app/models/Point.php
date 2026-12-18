@@ -82,7 +82,7 @@ class Point extends Model {
     // -----------------
 
 
-    const CATEGORY_WINDEX_RACE = 'windex_race';     // レース指数消費
+    const CATEGORY_BASEDATA_RACE = 'basedata_race';   // BASEDATAレース指数消費
     // -----------------
     // rid = windex_race.id
     // identifier = [race_code]
@@ -106,6 +106,9 @@ class Point extends Model {
     ];
 
 
+    const LICENSE_NAMES = [
+
+    ];
 
     // -------------------------------------------------------------------------------------
     // -------------------------------------------------------------------------------------
@@ -211,6 +214,7 @@ class Point extends Model {
      */
     static
     public function spend($uid, $amount, $category, $id, $identifier, $back_at): string {
+
         self::invalid($uid);
 
         $target = $amount;
@@ -360,10 +364,11 @@ class Point extends Model {
      * @param $rid
      * @param $identifier
      * @param $reason
+     * @param string $text
      * @return int
      * @throws Exception
      */
-    static function giftOrigin($rid, $identifier, $reason, $text = ''): int {
+    static function giftOrigin($rid, $identifier, $reason, string $text = ''): int {
         $work = ['reason' => $reason, 'text' => $text];
         return self::origin(self::KIND_GIVE_POINTS, self::CATEGORY_GIVE, $rid, $identifier, $work);
     }
@@ -439,7 +444,7 @@ class Point extends Model {
         $Member = Member::getMember($uid);
         $data = [
             'email' => $Member->email,
-            'name' => ContentCondition::LICENSE_NAMES[$license],
+            'name' => self::LICENSE_NAMES[$license],
             'id' => $log_id,
             'point' => number_format($point),
             'created_at' => self::date(),

@@ -46,7 +46,7 @@
             $payoff = 0;
         }
 
-        if ($origin['category'] === Point::CATEGORY_WINDEX_RACE) {
+        if ($origin['category'] === Point::CATEGORY_BASEDATA_RACE) {
             // --------------------------------------------------------------
             // Windex指数閲覧
             $pid = "レースコード:<br>{$identifier}";

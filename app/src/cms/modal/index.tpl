@@ -29,9 +29,12 @@
         </thead>
 
         <tbody class="table-group-divider">
-        {foreach $List as $Item}
+        {foreach $List as $key=>$Item}
             <tr>
-                <td>{$Item->priority}</td>
+                <td style="text-align: center">
+                    <span style="font-size: 1.5rem;">{$key+1}</span><br>
+                    p:{$Item->priority}
+                </td>
                 <td style="width:80px;">
                     {if !empty($Item->image_path)}
                         <img src="{$Item->image_path|s3}" width="100px">
