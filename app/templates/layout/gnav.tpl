@@ -6,8 +6,12 @@
     {assign var=gnav_sim_href value='/simulation/sim_top?rc='|cat:($current_raceCode|escape:'url')}
 {/if}
 <nav class="gnav">
-    <a href="/results/results_top" class="hit{if $gnav == 'hit'} active{/if}" aria-label="的中実績（本日{$today_hit_count|default:0}レース的中）">
-        <span class="ico"><i class="hit-badge" aria-hidden="true">{$today_hit_count|default:0}</i><svg viewBox="0 0 24 24"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.2"/><path d="M11 13L21 3"/><path d="M21 3h-5"/><path d="M21 3v5"/></svg></span>
+    <a href="/results/results_top" class="{if $today_hit_count|default:0 > 0}hit{/if}{if $gnav == 'hit'} active{/if}" aria-label="的中実績（本日{$today_hit_count|default:0}レース的中）">
+        <span class="ico">
+            {if $today_hit_count|default:0 > 0}
+                <i class="hit-badge" aria-hidden="true">{$today_hit_count|default:0}</i>
+            {/if}
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.2"/><path d="M11 13L21 3"/><path d="M21 3h-5"/><path d="M21 3v5"/></svg></span>
         <span class="lbl">的中実績</span>
     </a>
     <a href="/ranking/eval_ranking" class="{if $gnav == 'ranking'}active{/if}">
@@ -22,7 +26,7 @@
         <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L20 9l-4.5 3.9L16.8 19 12 15.7 7.2 19l1.3-6.1L4 9l6.1-.4L12 3z"/></svg></span>
         <span class="lbl">おすすめ<br>攻略ツール</span>
     </a>
-    <a href="/settle/settle_point" class="{if $gnav == 'point'}active{/if}">
+    <a href="/settle/settle_point" class="{if $gnav == 'point'}active{/if}" style="pointer-events: none; cursor: default;">
         <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></svg></span>
         <span class="lbl">ポイント購入</span>
     </a>
