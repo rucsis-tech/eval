@@ -210,11 +210,13 @@ class LogClass {
         // CLIでは echo する
         if (DBClass::isCli()) echo "\n$uniq $mode $kind\n$message\n";
 
-        try {
-            return DBClass::sql("INSERT INTO ? SET uniq=?,mode=?,kind=LEFT(?,255),message=?  ",
-                [self::logDB('access_log'), $uniq, $mode, substr($kind, 0, 255), $message]);
-        } catch (Exception $e) {
+        $logDB = self::logDB('access_log');
 
+        try {
+            DBClass::sql("INSERT INTO {$logDB} SET uniq=?,mode=?,kind=LEFT(?,255),message=?  ",
+                [$uniq, $mode, substr($kind, 0, 255), $message]);
+            return true;
+        } catch (Exception $e) {
             return false;
         }
     }

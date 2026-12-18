@@ -50,9 +50,9 @@ class SmartyClass extends Smarty {
 
             // セッションログイン処理
             SessionClass::checkWebSession();
-            if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
-
             $User = User::logined();
+
+            if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
 
             $this->Member = Member::getMember(User::logined()->uid);
             if ($this->Member->uid) {

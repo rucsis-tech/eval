@@ -34,6 +34,8 @@ class SmartyCMSClass extends Smarty {
 
         // セッションログイン処理
         SessionClass::checkWebSession();
+        $User = User::logined();
+
         if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
         // 必要あればリダイレクト
         if (!empty($_COOKIE['redirect_step'])) {
@@ -47,7 +49,6 @@ class SmartyCMSClass extends Smarty {
             mkdir($this->compile_dir, 0777, true);
         }
 
-        $User = User::logined();
         $Admin = Admin::getAdmin($User);
         if (empty($Admin)) {
             $this->displayCMS('common/login.tpl');
