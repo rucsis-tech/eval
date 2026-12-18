@@ -59,7 +59,7 @@ $Console->action(function (Console $Console) {
     $target_milli = 0;
 
     foreach ($target_races as $race_code => $race) {
-        if ($target_race && $race_code != $target_race) continue;
+        if (isset($target_race) && $race_code != $target_race) continue;
         echo "race:$race_code\n";
         // レース詳細・馬柱・結果取得
         $uma_list = KeibaEx::getUmabashira($race_code);
