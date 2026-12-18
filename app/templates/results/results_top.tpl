@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/results/results_top.css">
+    <link rel="stylesheet" href="/css/results/results_top.css?v=20261218">
 {/block}
 
 {block name="content"}
@@ -18,7 +18,7 @@
             <div class="c-tabs">
                 <a href="#" class="on" data-scope="total">総合</a>
                 <a href="#" data-scope="jra">中央</a>
-                <a href="#" data-scope="local">地方</a>
+                <a href="#" data-scope="local" style="pointer-events: none; cursor: default; opacity: 0.4;">地方</a>
             </div>
 
             <div class="date-nav" id="dateNav"></div>
@@ -48,5 +48,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/results/results_top.js"></script>
+    <script src="/js/results/results_top.js?v=20261218"></script>
 {/block}
