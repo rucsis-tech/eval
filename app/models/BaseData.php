@@ -231,7 +231,8 @@ class BaseData extends Model {
 
         // 単勝確率B 単勝期待値B/単勝オッズで算出
         $tan_odds = $this->work('odds', 0);
-        $this->tansho_b = $tan_odds ? $this->tan_kitai_b / $tan_odds : $this->tansho;
+        $this->tansho_b = $this->tansho;
+        if ($tan_odds != 0) $this->tansho_b = $this->tan_kitai_b / $tan_odds;
 
         // 勝利確率保存
         if ($this->win_rate != $this->tansho_b) {
