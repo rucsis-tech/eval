@@ -121,8 +121,6 @@ function validateRaceCode( $rc )
     $Smarty->assign('kaisai_list', $kaisai_list );
     //var_dump($kaisai_list);
 
-
-
     // 開催４タブリスト作成
     if ( count($kaisai_days) >= 3 ) { //3日開催か？※3日開催が2週続く場合は未対応
         $first_day = $kaisai_days[0];
@@ -869,6 +867,67 @@ function validateRaceCode( $rc )
         }
     ));
 
+
+    //-------------------------------------
+    //Evalベースデータ勝利確率取得（レース別）
+    //-------------------------------------
+    //$base_rc = "2026120506050101"; //実際には該当するレースコードを充てる
+    $base_rc = $raceCode;
+    //レースコードをセットすると該当レースのみ、全体を取得したい場合は開催日を用いて別の呼び出し方法
+    $BaseRates = BaseData::defaultUmaQuery($base_rc)
+        ->all();
+    foreach ($BaseRates as $BaseRate) {
+        $BaseRate->datalize();
+    }
+    //var_dump($BaseRates);
+
+    $base_rate_list = [];
+    foreach ($BaseRates as $items) {
+        $base_rate_list[] = array (
+            "race_code" => $items -> race_code,
+            "umaban"  => $items -> umaban,
+            "bamei"  => $items -> name,
+            "tansho" => $items -> tansho,
+            "nichaku" => $items -> nichaku,
+            "sanchaku" => $items -> sanchaku,
+            "tansho_b" => $items -> tansho_b,
+            "tan_kitai_b" => $items -> tan_kitai_b,
+            "fuku_kitai_b" => $items -> fuku_kitai_b,
+            "win_rate" => $items -> win_rate,
+        );
+    }
+    //var_dump($base_rate_list);
+
+    //probデータへの追加
+    for ($i=0; $i<count($race_uma_list_prob); $i++) {
+
+        for ($j=0; $j< count($base_rate_list); $j++) {
+            if ($race_uma_list_prob[$i]['umaban'] == $base_rate_list[$j]['umaban'] && $race_uma_list_prob[$i]['bamei'] == $base_rate_list[$j]['bamei']) {
+                $race_uma_list_prob[$i]['tansho_b'] = $base_rate_list[$j]['tansho_b'];
+                if (count($base_rate_list) > 7) {
+                    $race_uma_list_prob[$i]['fukusho_b'] = $base_rate_list[$j]['sanchaku'];
+                }else{
+                    $race_uma_list_prob[$i]['fukusho_b'] = $base_rate_list[$j]['nichaku'];
+                }
+                $race_uma_list_prob[$i]['tan_kitai_b'] = $base_rate_list[$j]['tan_kitai_b'];
+                $race_uma_list_prob[$i]['fuku_kitai_b'] = $base_rate_list[$j]['fuku_kitai_b'];
+                $race_uma_list_prob[$i]['win_rate'] = $base_rate_list[$j]['win_rate'];
+            }
+        }
+    }
+    //var_dump($race_uma_list_prob[0]);
+
+    //レースコードをセットすると該当レースの基本情報取得(平田さん未完)
+    $BaseRace = BaseData::defaultRaceQuery($base_rc)
+        ->all();
+    foreach ($BaseRace as $BaseRace) {
+        $BaseRace->datalizeRace();
+    }
+    //var_dump($BaseRace);
+
+
+
+
     $Smarty->assign('top_race_phase', $top_race_phase);
     $Smarty->assign('show_pre_view', $show_pre_view);
     $Smarty->assign('show_live_prob_body', $show_live_prob_body);
@@ -940,6 +999,12 @@ _999:
     if (!isset($tab_mode)) {
         $Smarty->assign('tab_mode', TAB_MODE_SHUTUBA);
     }
+
+
+
+
+
+
 
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする

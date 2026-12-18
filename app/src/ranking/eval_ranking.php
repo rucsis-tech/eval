@@ -9,8 +9,11 @@
     $Smarty->assign('ENV', $ENV);
 
 
+    //-------------------------------------
     //Evalベースデータ勝利確率取得（レース別）
+    //-------------------------------------
     $base_rc = "2026120506050101"; //実際には該当するレースコードを充てる
+    //$base_rc = $raceCode;
     //レースコードをセットすると該当レースのみ、全体を取得したい場合は開催日を用いて別の呼び出し方法
     $BaseRates = BaseData::defaultUmaQuery($base_rc)
         ->all();
@@ -26,9 +29,12 @@
             "umaban"  => $items -> umaban,
             "bamei"  => $items -> name,
             "tansho" => $items -> tansho,
-            "tansho_b" => $items -> tansho_b,
             "nichaku" => $items -> nichaku,
             "sanchaku" => $items -> sanchaku,
+            "tansho_b" => $items -> tansho_b,
+            "tan_kitai_b" => $items -> tan_kitai_b,
+            "fuku_kitai_b" => $items -> fuku_kitai_b,
+            "win_rate" => $items -> win_rate,
         );
     }
     //var_dump($base_rate_list);
@@ -51,9 +57,11 @@
                 "umaban"  => $items -> umaban,
                 "bamei"  => $items -> name,
                 "tansho" => $items -> tansho,
-                "tansho_b" => $items -> tansho_b,
                 "nichaku" => $items -> nichaku,
                 "sanchaku" => $items -> sanchaku,
+                "tansho_b" => $items -> tansho_b,
+                "tan_kitai_b" => $items -> tan_kitai_b,
+                "fuku_kitai_b" => $items -> fuku_kitai_b,
             );
         }
     }
