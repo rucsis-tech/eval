@@ -212,7 +212,7 @@ class LogClass {
 
         try {
             return DBClass::sql("INSERT INTO ? SET uniq=?,mode=?,kind=LEFT(?,255),message=?  ",
-                [self::logDB('access_log'), $uniq, $mode, $kind, $message]);
+                [self::logDB('access_log'), $uniq, $mode, substr($kind, 0, 255), $message]);
         } catch (Exception $e) {
 
             return false;
@@ -336,7 +336,7 @@ class LogClass {
         $param = [
             'uniq' => $uniq,
             'mode' => $error_mode ?? static::getErrorMode($message, $kind, $message),
-            'kind' => $kind,
+            'kind' => substr($kind, 0, 255),
             'message' => $message,
         ];
 

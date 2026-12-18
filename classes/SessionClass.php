@@ -186,7 +186,7 @@ class SessionClass extends DBClass {
         if (!empty($tokenData['error'])) throw new Exception('State Token Error:' . json_encode($tokenData));
 
         $accessToken = $tokenData['access_token'];
-        $refreshToken = $tokenData['refresh_token'];
+        $refreshToken = $tokenData['refresh_token'] ?? '';
         $expire_at = self::date(time() + $tokenData['expires_in']);
 
         // アクセストークンからユーザー情報取得
