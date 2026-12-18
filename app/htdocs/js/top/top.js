@@ -73,6 +73,13 @@ const probLocked = !!topPageBoot.probLocked;
     trs.forEach(tr => tbody.appendChild(tr));
   }
 
+  function applyProbDiffIcon(td, mode) {
+    td.querySelectorAll('.diff').forEach(el => el.remove());
+    const diff = mode === 'win' ? td.getAttribute('data-dw') : td.getAttribute('data-df');
+    if (diff === 'up') td.insertAdjacentHTML('beforeend', '<i class="diff up">▲</i>');
+    else if (diff === 'down') td.insertAdjacentHTML('beforeend', '<i class="diff down">▼</i>');
+  }
+
   function switchMode(mode){
     if (probLocked) return;
     curMode = mode;
@@ -81,22 +88,34 @@ const probLocked = !!topPageBoot.probLocked;
     cells.forEach(td => {
       const isEv = td.classList.contains('ev');
       const raw = td.dataset[mode === 'win' ? 'win' : 'fuku'] || '';
-      td.textContent = isEv && mode === 'fuku'
-        ? raw
-        : (raw === '−' || raw === '-' ? '−' : raw);
-      if(!isEv) return;
-      td.classList.remove('hi','mid','range');
-      if(mode === 'win'){
-        if(td.dataset.hw === '1') td.classList.add('hi');
-      }else{
-        td.classList.add('range');
-        if(td.dataset.hf) td.classList.add(td.dataset.hf);
+      if (isEv) {
+        td.textContent = (raw === '−' || raw === '-') ? '−' : (/%$/.test(raw) ? raw : raw + '%');
+        // 妙味チップ: 単勝=data-hw、複勝=data-hf（100%超のみ）
+        td.classList.remove('hi','mid','range');
+        if(mode === 'win'){
+          if(td.dataset.hw === '1') td.classList.add('hi');
+        }else{
+          if(td.dataset.hf === '1') td.classList.add('hi');
+        }
+      } else {
+        td.textContent = (raw === '−' || raw === '-') ? '−' : raw;
+        // 好走確率強調: 勝利(単勝) ≥ 8% data-pw、複勝 ≥ 30% data-pf
+        td.classList.remove('hi');
+        const pw = td.getAttribute('data-pw');
+        const pf = td.getAttribute('data-pf');
+        if(mode === 'win'){
+          if(pw === '1') td.classList.add('hi');
+        }else{
+          if(pf === '1') td.classList.add('hi');
+        }
+        applyProbDiffIcon(td, mode);
       }
     });
     headerHTML(); sortRows();
   }
   tabWin.addEventListener('click',  e => { e.preventDefault(); switchMode('win');  });
   tabFuku.addEventListener('click', e => { e.preventDefault(); switchMode('fuku'); });
+  switchMode('win');
 
   const probSortLockHint = document.getElementById('probSortLockHint');
   function hideProbSortLockHint(){

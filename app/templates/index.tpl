@@ -258,26 +258,36 @@
                                                             <span class="lk"><span class="bl">000%</span>{$smarty.capture.lock_icon}</span>
                                                         </td>
                                                     {else}
-                                                        {* 通常表示 *}
-                                                        {assign var=win_v value=$uma['win']|default:''}
-                                                        {assign var=ev_win_v value=$uma['evWin']|default:''}
-                                                        {assign var=fuku_v value=$uma['fuku']|default:''}
-                                                        {assign var=ev_fuku_v value=$uma['evFuku']|default:''}
-                                                        {assign var=hf_v value=''}
-                                                        {if $uma['hf']|default:'' == 'mid' || $uma['hf']|default:'' == 'hi'}{assign var=hf_v value=$uma['hf']}{/if}
-                                                        <td class="rate{if $uma['probHi']|default:false} hi{/if}"
+                                                        {* 通常表示（BaseData: tansho_b / fukusho_b / tan_kitai_b / fuku_kitai_b をそのまま表示） *}
+                                                        {assign var=win_v value=$uma['tansho_b']|default:''}
+                                                        {assign var=fuku_v value=$uma['fukusho_b']|default:''}
+                                                        {assign var=ev_win_v value=$uma['tan_kitai_b']|default:''}
+                                                        {assign var=ev_fuku_v value=$uma['fuku_kitai_b']|default:''}
+                                                        {assign var=prob_hi_win value=$uma['prob_hi_win']|default:false}
+                                                        {assign var=prob_hi_fuku value=$uma['prob_hi_fuku']|default:false}
+                                                        {assign var=diff_win value=$uma['prob_diff_win']|default:''}
+                                                        {assign var=diff_fuku value=$uma['prob_diff_fuku']|default:''}
+                                                        {assign var=ev_hi_win value=$uma['ev_hi_win']|default:false}
+                                                        {assign var=ev_hi_fuku value=$uma['ev_hi_fuku']|default:false}
+                                                        {* data-pw/pf・data-dw/df → top.js タブで好走確率の強調と▲▼ *}
+                                                        <td class="rate{if $prob_hi_win} hi{/if}"
                                                             data-win="{if $win_v === ''}−{else}{$win_v|escape}%{/if}"
-                                                            data-fuku="{if $fuku_v === ''}−{else}{$fuku_v|escape}%{/if}">
+                                                            data-fuku="{if $fuku_v === ''}−{else}{$fuku_v|escape}%{/if}"
+                                                            data-pw="{if $prob_hi_win}1{else}0{/if}"
+                                                            data-pf="{if $prob_hi_fuku}1{else}0{/if}"
+                                                            data-dw="{$diff_win|escape}"
+                                                            data-df="{$diff_fuku|escape}">
                                                             {if $win_v === ''}−{else}{$win_v|escape}%{/if}
-                                                            {if $uma['diff']|default:'' == 'up'}<i class="diff up">▲</i>
-                                                            {elseif $uma['diff']|default:'' == 'down'}<i class="diff down">▼</i>
+                                                            {if $diff_win == 'up'}<i class="diff up">▲</i>
+                                                            {elseif $diff_win == 'down'}<i class="diff down">▼</i>
                                                             {/if}
                                                         </td>
-                                                        <td class="rate ev{if $uma['evHi']|default:false} hi{/if}"
+                                                        {* data-hw/hf → top.js のタブ切替で .hi（妙味チップ） *}
+                                                        <td class="rate ev{if $ev_hi_win} hi{/if}"
                                                             data-win="{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}"
-                                                            data-fuku="{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}{/if}"
-                                                            data-hw="{if $uma['evHi']|default:false}1{else}0{/if}"
-                                                            data-hf="{$hf_v|escape}">
+                                                            data-fuku="{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}"
+                                                            data-hw="{if $ev_hi_win}1{else}0{/if}"
+                                                            data-hf="{if $ev_hi_fuku}1{else}0{/if}">
                                                             {if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
                                                     {/if}
                                                 </tr>
@@ -288,7 +298,7 @@
                                 <div class="prob-sort-hint hidden" id="probSortLockHint" hidden role="status">
                                     ロック中は<b>勝利確率・期待値で並べ替えできません</b>。解放すると使えます
                                 </div>
-                                <p class="prob-note">※ 好走確率は前日公開の値から、<b style="color:var(--text)">発走約30分前にオッズを取り込んで最終補正され確定</b>します（「最終」横の時刻＝確定時刻／▲▼は公開時の値からの変動）。的中実績・ランキングの集計は最終（確定）の値を使用。期待値は発走まで5分毎に更新。複勝期待値は複勝オッズの変動幅に対応したレンジ表示（赤＝下限でも100%超／橙＝上限で100%超）。印＝あなたの予想印（タップで順送り・長押しで一覧から選択）。</p>
+                                <p class="prob-note">※ 好走確率は前日公開の値から、<b style="color:var(--text)">発走約30分前にオッズを取り込んで最終補正され確定</b>します（「最終」横の時刻＝確定時刻／▲▼は公開時の値からの変動）。的中実績・ランキングの集計は最終（確定）の値を使用。期待値は発走まで5分毎に更新（複勝期待値は単一値）。100%を超える期待値に妙味表示。印＝あなたの予想印（タップで順送り・長押しで一覧から選択）。</p>
 
                                 {* P4 sim_top へ: 表示中レース $current_raceCode があれば ?rc=に設定（フローティングボタンと同じ） *}
                                 {assign var=sim_top_href value='/simulation/sim_top'}
@@ -331,8 +341,8 @@
                                             {assign var=cj value=($uma['chakujun']|default:0)+0}
                                             {assign var=pr_raw value=$uma['probRank']|default:''} {* 確率順位 *}
                                             {assign var=pr_num value=($pr_raw|default:0)+0}
-                                            {assign var=ev_win_v value=$uma['evWin']|default:''} {* 単勝期待値 *}
-                                            {assign var=ev_fuku_v value=$uma['evFuku']|default:''} {* 複勝期待値 *}
+                                            {assign var=ev_win_v value=$uma['tan_kitai_b']|default:''} {* 単勝期待値 *}
+                                            {assign var=ev_fuku_v value=$uma['fuku_kitai_b']|default:''} {* 複勝期待値 *}
                                                 <tr>
                                                     <td><span class="chaku{if $cj >= 1 && $cj <= 3} c{$cj|escape}{/if}">{$cj|escape}</span></td>
                                                     <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
@@ -341,8 +351,8 @@
                                                     {assign var=nk value=($uma['ninki']|default:0)+0}
                                                     <td>{if $nk > 0}{$nk|escape}{else}−{/if}</td>
                                                     <td>{if $pr_raw === ''}−{elseif $pr_num >= 1 && $pr_num <= 5}<span class="prank p{$pr_num|escape}">{$pr_num|escape}</span>{elseif $pr_num > 0}{$pr_num|escape}{else}−{/if}</td>
-                                                    <td class="rate{if $uma['evWinHi']|default:false} hi{/if}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
-                                                    <td class="rate{if $uma['evFukuHi']|default:false} hi{/if}">{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}</td>
+                                                    <td class="rate{if $uma['ev_hi_win']|default:false} hi{/if}">{if $ev_win_v === ''}−{else}{$ev_win_v|escape}%{/if}</td>
+                                                    <td class="rate{if $uma['ev_hi_fuku']|default:false} hi{/if}">{if $ev_fuku_v === ''}−{else}{$ev_fuku_v|escape}%{/if}</td>
                                                 </tr>
                                         {/if}
                                     {/foreach}
@@ -558,5 +568,5 @@
     })();
     </script>
     {/if}
-    <script src="/js/top/top.js?v=20261217b"></script>
+    <script src="/js/top/top.js?v=20261218a"></script>
 {/block}
