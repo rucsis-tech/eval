@@ -21,6 +21,12 @@
   }
   .chip::after{content:"";position:absolute;inset:-6px -3px;}
   .chip.on{background:var(--red);border-color:var(--red);color:#fff;}
+  /* リリース初期は中央のみ（地方データなし） */
+  .chip.is-off,
+  .chip:disabled{
+    opacity:0.4;color:var(--text-sub);border-color:#3a4150;
+    cursor:default;pointer-events:none;
+  }
   .update-note{
     display:flex;align-items:center;gap:6px;margin-top:10px;
     font-size:9.5px;color:var(--text-sub);
@@ -98,18 +104,22 @@
   }
   .rk-ev .u{font-size:8.5px;color:var(--text-sub);font-weight:700;display:block;margin-top:1px;}
 
-  /* ===== 日付ナビ ===== */
+  /* ===== 日付ナビ（3日固定・等幅） ===== */
   .day-nav{
-    display:flex;align-items:center;gap:8px;
+    display:flex;align-items:stretch;gap:6px;
     margin-top:10px;padding:0 12px;
   }
-  .dn-btn{
-    flex:0 0 auto;font-size:11px;font-weight:800;color:var(--text);
-    background:var(--bg-sunken);border:1px solid var(--line);border-radius:14px;
-    padding:6px 13px;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  .dn-tab{
+    flex:1;min-width:0;
+    font-size:11px;font-weight:800;color:var(--text-sub);
+    background:var(--bg-sunken);border:0px solid var(--line);border-radius:8px;
+    padding:8px 4px;cursor:pointer;text-align:center;line-height:1.35;
+    -webkit-tap-highlight-color:transparent;
   }
-  .dn-btn:disabled{color:#3a4150;pointer-events:none;}
-  .dn-cur{flex:1;text-align:center;font-size:12.5px;font-weight:900;color:#fff;}
+  .dn-tab.on{
+    font-size:11px;font-weight:900;color:#fff;
+    border-color:#4a5468;background:var(--bg-card);
+  }
 
   /* ===== 本日/確定サマリー帯（上位確率馬の成績） ===== */
   .day-sum{
@@ -203,20 +213,32 @@
   }
   .rk-note{font-size:9.5px;color:var(--text-sub);padding:10px 14px;line-height:1.8;}
 
-  /* モック確認用 */
-  .demo-switch{display:flex;align-items:center;gap:6px;padding:14px 12px 0;flex-wrap:wrap;}
-  .demo-switch .d-lbl{font-size:8.5px;color:#5a6373;font-weight:700;}
-  .demo-switch button{
-    font-size:9px;font-weight:800;color:var(--text-sub);
-    background:var(--bg-sunken);border:1px solid var(--line);border-radius:11px;padding:4px 10px;cursor:pointer;
+  /* 日別ブロック：子の g-main / g-side を pc-grid の2カラムにのせる（モックと同じ兄弟配置） */
+  .rk-day-panel{display:contents;}
+  .rk-day-panel[hidden]{display:none !important;}
+  .rk-empty{
+    padding:24px 14px;text-align:center;font-size:11px;font-weight:700;color:var(--text-sub);
+    background:var(--bg-card);
   }
-  .demo-switch button.on{background:var(--red);border-color:var(--red);color:#fff;}
+  .rk-day-update{
+    margin:0;padding:8px 12px 10px;font-size:9.5px;color:var(--text-sub);
+    border-top:1px solid var(--line);
+  }
+  @media (max-width: 1023px){
+    .rk-day-panel{display:contents;}
+    .rk-day-panel[hidden]{display:none !important;}
+  }
   @media (max-width: 1023px){
     .gnav a .ico{transition:background .25s;}
   }
 
   /* ===== ページ別（PC） ===== */
   @media (min-width:1024px){
-.pc-ranking .g-side{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding-bottom:6px;}
+    /* display:contents のため DOM 上は .pc-grid 直下ではない → 子孫セレクタで2カラムを指定（行は自動＝g-full の次） */
+    .pc-ranking.pc-grid .g-main{grid-column:1;min-width:0;}
+    .pc-ranking.pc-grid .g-side{
+      grid-column:2;position:sticky;top:132px;min-width:0;
+      background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding-bottom:6px;
+    }
     .pc-ranking .g-main .rk-list{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:0;}
   }
