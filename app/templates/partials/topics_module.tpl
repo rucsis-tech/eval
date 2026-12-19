@@ -38,11 +38,11 @@
     </ul>
 
     <ul class="info-list" id="list-flash" hidden>
-        <li><a href="/results/results_top"><span class="i-txt">Eval、日・函館11R 3連複72.4倍<b style="color:var(--sig)">【8万6880円】</b>的中！</span><span class="date">7/12 15:42</span></a></li>
-        <li><a href="/results/results_top"><span class="i-txt">【WIN5】Eval確率上位で構成、払戻<b style="color:var(--sig)">【42万7100円】</b>！</span><span class="date">7/12 17:05</span></a></li>
-        <li><a href="/topics/topics_top?tab=flash"><span class="i-txt">好走確率50%超・Sランク馬、東京9Rで1着→単勝460円</span><span class="date">7/12 14:20</span></a></li>
-        <li><a href="/topics/topics_top?tab=flash"><span class="i-txt">【New】本日の馬具情報を公開しました（ポイント）</span><span class="date">7/14 09:00</span></a></li>
-        <li><a href="/results/results_top"><span class="i-txt">Eval、大井最終 馬単38.2倍<b style="color:var(--sig)">【3万8200円】</b>的中！</span><span class="date">7/11 20:48</span></a></li>
+        {foreach from=$NewsInfos item=news_item name=sokuhou}
+                {if $smarty.foreach.sokuhou.iteration <= 5}
+                    <li><a href="/?rc={$news_item->title|substr:0:16}"><span class="i-txt">{$news_item->content}</span><span class="date">{$news_item->start_at}</span></a></li>
+                {/if}
+        {/foreach}
     </ul>
 
     <ul class="info-list" id="list-info" hidden>

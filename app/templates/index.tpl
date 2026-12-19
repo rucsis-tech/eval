@@ -416,6 +416,7 @@
 
 
         <!-- ===== 会員状態別CTA（実装時はログイン状態で出し分け／以下はモック確認用切替付き） ===== -->
+        {*
         <div class="demo-switch">
             <span class="d-lbl">モック確認用：</span>
             <button class="on" data-state="guest">非ログイン</button>
@@ -424,6 +425,7 @@
             <button id="a2hsReset">ホーム追加バナー再表示</button>
             <button id="modalReplay">モーダル再生（選択中の状態）</button>
         </div>
+        *}
         <div class="member-cta">
             <!-- 非ログイン：無料登録に一本化 -->
             <div class="panel cta-guest" id="cta-guest">

@@ -1129,9 +1129,28 @@ _999:
     }
 
 
+    //速報リストの取得
+    //速報マーキー用    
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
 
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+    //var_dump($NewsInfos_base);
 
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
 
+    $Smarty->assign('NewsInfos', $NewsInfos);
+    //var_dump($NewsInfos);
+    
 
 
     // フルパス記述用トップURL取得
