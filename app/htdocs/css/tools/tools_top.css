@@ -11,28 +11,6 @@
   .concept{padding:12px 14px 4px;}
   .concept .lead{font-size:12px;line-height:1.8;color:var(--text);}
   .concept .lead b{color:#5fe8bd;}
-  /* 積み上げ図：マスターデータ＋上乗せレイヤー */
-  .stack{margin:12px 0 4px;display:grid;gap:5px;}
-  .stack .layer{
-    border-radius:8px;padding:9px 12px;
-    display:flex;align-items:center;gap:8px;
-    border:1px dashed #4a5468;background:var(--bg-sunken);
-  }
-  .stack .layer .l-no{
-    flex:0 0 auto;font-size:8.5px;font-weight:900;color:var(--text-sub);
-    border:1px solid #4a5468;border-radius:10px;padding:1px 8px;letter-spacing:.06em;
-  }
-  .stack .layer .l-txt{font-size:11px;font-weight:800;color:var(--text);}
-  .stack .layer .l-txt small{display:block;font-size:9px;font-weight:600;color:var(--text-sub);margin-top:1px;}
-  .stack .base{
-    border:1px solid var(--red);border-style:solid;
-    background:linear-gradient(135deg,#0a231c,#15171d);
-  }
-  .stack .base .l-no{background:var(--red);color:#fff;border-color:var(--red);}
-  .stack .base .l-txt{color:#fff;}
-  .stack .plus{text-align:center;font-size:12px;color:var(--text-sub);line-height:1;}
-  .concept .note{font-size:10px;color:var(--text-sub);line-height:1.7;margin-top:8px;}
-
   /* ===== Section common ===== */
   section{margin-top:14px;}
   .sec-title{
@@ -43,6 +21,7 @@
   .sec-title h2{font-size:14px;font-weight:800;color:#fff;letter-spacing:.02em;}
   .sec-title .en{font-size:9px;color:var(--text-sub);letter-spacing:.14em;font-weight:600;}
   .sec-title .cat-desc{margin-left:auto;font-size:9px;color:var(--text-sub);}
+  .sec-title .rel-tag{font-size:8.5px;font-weight:900;color:#1a2005;background:var(--lime);border-radius:3px;padding:1px 6px;}
 
   /* ===== 商品カード（フル表示） ===== */
   .goods{background:var(--bg-card);padding:10px 12px 12px;display:grid;gap:8px;}
@@ -72,6 +51,9 @@
   }
   .g-price.free{background:var(--free);color:#fff;}
   .g-price.sub{background:var(--subsc);color:#fff;}
+  .g-price.subfree{background:transparent;border:1px solid rgba(110,168,255,.6);color:#8db4ff;padding:5px 11px;text-align:center;line-height:1.25;}
+  .g-price.subfree b{display:block;font-size:10.5px;font-weight:900;}
+  .g-price.subfree small{display:block;font-size:9.5px;font-weight:900;color:var(--pt);}
   .g-empty{font-size:10.5px;color:var(--text-sub);text-align:center;padding:14px 0;}
 
   /* ===== アンバサダー紹介 ===== */

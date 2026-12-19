@@ -17,9 +17,7 @@
 
         <div class="g-left">
             <div class="concept">
-                <p class="lead">Eval MODEの土台は<b>全出走馬の好走確率</b>。そこにあなたのスタンスに合わせたファクターを上乗せして、自分だけの予想を組み立てるためのツール群です。</p>
-                <div class="stack" id="stack"></div>
-                <p class="note">どれを上乗せするかは自由。普段お使いの予想法・他サービスと組み合わせてもEvalの確率は土台として機能します。</p>
+                <p class="lead">Eval MODEが配信する<b>全出走馬の好走確率</b>は、どんな予想法にも使える<b>すべての予想の土台</b>です。攻略ツールは、Eval MODEの確率と組み合わせて使える分析・予想です。ご自身のスタンスに合わせてご活用ください。</p>
             </div>
         </div>
 
@@ -41,11 +39,11 @@
                             <a class="follow" href="https://x.com/master_eval" target="_blank" rel="noopener">𝕏 フォローして最新ポストを見る ↗</a>
                         </div>
                     </div>
-                    <a class="amb-entry" href="/pages/ambassadors">
+                    {* <a class="amb-entry" href="/pages/ambassadors">
                         <span class="stackav" id="ambStack"></span>
                         <span class="t"><b>アンバサダー一覧を見る</b><small id="ambCount"></small></span>
                         <span class="go">›</span>
-                    </a>
+                    </a> *}
                 </div>
             </section>
 
