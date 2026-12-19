@@ -54,7 +54,7 @@ $Console->action(function (Console $Console) {
     }
 
     // 各レース処理
-    $hasso_time = time();
+    $start_time = time();
     $race_milli = intval(($target_runtime * 1000) / count($target_races));
     $target_milli = 0;
 
@@ -99,7 +99,7 @@ $Console->action(function (Console $Console) {
             Info::addKaimeNews($place, $race_bango, $kaime_list);
 
         }
-        $milli = (time() - $hasso_time) * 1000;
+        $milli = (time() - $start_time) * 1000;
         $target_milli += $race_milli;
         if ($target_milli > $milli) {
             echo ($target_milli - $milli) . " milli sec wait\r";
