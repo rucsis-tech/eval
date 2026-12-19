@@ -387,8 +387,9 @@
 
         <!-- ===== 本日の攻略情報（圧縮版／詳細・一覧は攻略ツールページへ） ===== -->
         <section>
-            <div class="sec-title"><h2>本日の攻略情報</h2><span class="en">TODAY'S PICKS</span><a class="right" href="/tools/tools_top">一覧 ▶</a></div>
+            <div class="sec-title"><h2>本日の攻略情報</h2><span class="en">TODAY'S PICKS</span><span class="right">一覧 ▶</span>
             <div class="goods">
+                {*
                 <a href="/tools/tools_detail">
                     <span class="g-title">🐎 本日の推奨馬リスト<span class="new">NEW</span></span>
                     <span class="g-price">500pt</span>
@@ -401,13 +402,14 @@
                     <span class="g-title">📈 本日のラップ分析情報<span class="new">NEW</span></span>
                     <span class="g-price">300pt</span>
                 </a>
+                *}
             </div>
         </section>
 
         <!-- ===== アンバサダー（2026-10-01）：アイコン＋名前の横スクロール。タップでアンバサダーページの該当者の位置へ ===== -->
         <section class="amb-top">
-            <div class="sec-title"><h2>アンバサダー</h2><span class="en">AMBASSADOR</span><a class="right" href="/pages/ambassadors">一覧 ▶</a></div>
-            <ul class="amb-strip" id="ambStrip"></ul>
+            <div class="sec-title"><h2>アンバサダー</h2><span class="en">AMBASSADOR</span><span class="right">一覧 ▶</span>
+            {*<ul class="amb-strip" id="ambStrip"></ul>*}
         </section>
 
         {include file="partials/topics_module.tpl"}

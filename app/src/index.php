@@ -1150,7 +1150,31 @@ _999:
 
     $Smarty->assign('NewsInfos', $NewsInfos);
     //var_dump($NewsInfos);
+
     
+    //トピックスリストの取得
+    $TopicsInfos_base = Info::where('type', 'topic')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($TopicsInfos_base as $TopicsInfo_base) {
+        $TopicsInfo_base->datalize();
+    }
+    $Smarty->assign('TopicsInfos', $TopicsInfos_base);
+    //var_dump($TopicsInfos_base);
+
+
+    //お知らせの取得
+    $Infos_base = Info::where('type', 'info')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($Infos_base as $InfosInfo_base) {
+        $InfosInfo_base->datalize();
+    }
+    $Smarty->assign('Infos', $Infos_base);
+    //var_dump($Infos_base);
+
 
 
     // フルパス記述用トップURL取得

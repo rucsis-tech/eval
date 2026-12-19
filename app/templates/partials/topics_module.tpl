@@ -7,13 +7,19 @@
         <a href="#" data-tab="info">お知らせ</a>
     </div>
     <ul class="card-list" id="list-topics">
-        <li class="card"><a href="/topics/topics_detail?id=1">
-            <div class="thumb th-navy">WIN5<br>確率構成</div>
-            <div class="body">
-                <h3>【WIN5攻略】Eval確率上位×点数最適化で組む今週の構成案 対象5レースの好走確率を全公開</h3>
-                <div class="meta"><span class="badge b-sub">サブスク限定</span>2026-07-13 18:00 <span class="b-new">NEW</span><span class="like">♡ 34</span></div>
-            </div>
-        </a></li>
+        {foreach from=$TopicsInfos item=topics_item name=topics_list}
+            {if $smarty.foreach.topics_list.iteration <= 5}
+                <li class="card"><a href="/topics/topics_detail?id={$topics_item->id}">
+                    <div class="thumb th-navy">WIN5<br>確率構成</div>
+                    <div class="body">
+                        <h3>{$topics_item->title}</h3>
+                    <div class="meta">{$topics_item->start_at|date_format:'Y-m-d H:i'} <span class="b-new">NEW</span><span class="like">♡ {$topics_item->good}</span></div>
+                    </div>
+                </a></li>
+            {/if}
+        {/foreach}
+
+        {*
         <li class="card"><a href="/topics/topics_detail?id=2">
             <div class="thumb th-red">危険な<br>人気馬</div>
             <div class="body">
@@ -35,6 +41,7 @@
                 <div class="meta"><span class="badge b-free">無料</span>2026-07-12 17:00<span class="like">♡ 45</span></div>
             </div>
         </a></li>
+        *}
     </ul>
 
     <ul class="info-list" id="list-flash" hidden>
@@ -46,9 +53,16 @@
     </ul>
 
     <ul class="info-list" id="list-info" hidden>
+        {foreach from=$Infos item=info_item name=info_list}
+            {if $smarty.foreach.info_list.iteration <= 5}
+                <li><a href="/topics/info_detail?id={$info_item->id}"><span class="i-txt">{$info_item->title}</span><span class="date">{$info_item->start_at|date_format:'Y-m-d'}</span></a></li>
+            {/if}
+        {/foreach}
+        {*
         <li><a href="/topics/info_detail?id=103"><span class="i-txt">【News】地方競馬（門別・高知・大井）の確率提供を開始しました</span><span class="date">07/10</span></a></li>
         <li><a href="/topics/info_detail?id=104"><span class="i-txt">【Info】ポイントの有効期限にご注意ください</span><span class="date">07/01</span></a></li>
         <li><a href="/topics/info_detail?id=105"><span class="i-txt">【お知らせ】アプリのプッシュ通知設定について</span><span class="date">06/24</span></a></li>
+        *}
     </ul>
 
     <a class="read-more" href="/topics/topics_top" id="readMore">Read More...</a>
