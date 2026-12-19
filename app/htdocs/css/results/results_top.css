@@ -17,7 +17,7 @@
   }
   .c-tabs a.on{background:var(--red);color:#fff;}
 
-  /* ===== 日付チップ（横スクロール・本日が先頭） ===== */
+  /* ===== 日付チップ（横スクロール・左が古い日・右が新しい日） ===== */
   .date-nav{
     display:flex;gap:6px;overflow-x:auto;padding:10px 12px 2px;
     -webkit-overflow-scrolling:touch;scrollbar-width:none;

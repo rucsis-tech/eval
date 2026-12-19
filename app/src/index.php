@@ -41,6 +41,28 @@ function validateRaceCode( $rc )
     return ERROR_NONE;
 }
 
+/*　BaseData の好走確率系は10倍スケールで渡される → 表示・判定は % 相当（÷10） */
+function top_prob_pct_from_storage($val) {
+    if ($val === null || $val === '') {
+        return $val;
+    }
+    if (!is_numeric($val)) {
+        return $val;
+    }
+    return (float)$val / 10;
+}
+
+/** 好走確率の画面表示（小数第1位・例 7 → 7.0） */
+function top_prob_pct_display($val) {
+    if ($val === null || $val === '') {
+        return '';
+    }
+    if (!is_numeric($val)) {
+        return (string)$val;
+    }
+    return number_format((float)$val, 1, '.', '');
+}
+
 
 (function () {
 
@@ -789,12 +811,11 @@ function validateRaceCode( $rc )
 
     //--------------------------------------------------
     // TOP レース公開（特別登録・出馬表と、確率公開出馬表との出し分け）
-    // 優先: 取得データの有無（特別登録=umaban0／出走馬>0／win・evWin）
+    // 優先: 取得データの有無（特別登録=umaban0／出走馬>0／BaseData の確率・期待値）
     //--------------------------------------------------
-    // 特別登録・出走馬にリスト分割、好走確率の判定
+    // 特別登録（umaban0）と出走馬に分割。好走確率の有無は BaseData マージ後に判定する
     $race_uma_special = [];
     $race_uma_shutsuba = [];
-    $has_prob_data = false;
     foreach ($race_uma_list as $uma_row) {
         if (!is_array($uma_row)) {
             continue;
@@ -806,11 +827,175 @@ function validateRaceCode( $rc )
         }
         if ($ub > 0) {
             $race_uma_shutsuba[] = $uma_row;
-            $win_v = trim((string)($uma_row['win'] ?? ''));
-            $ev_win_v = trim((string)($uma_row['evWin'] ?? ''));
-            if ($win_v !== '' || $ev_win_v !== '') {
-                $has_prob_data = true;
+        }
+    }
+
+    // 出馬表の確率テーブル用（特別登録馬は含めない）
+    $race_uma_list_prob = $race_uma_shutsuba;
+    $race_uma_list_by_chakujun = array_values(array_filter(
+        $race_uma_list_by_chakujun,
+        static function ($uma_row) {
+            return is_array($uma_row) && (int)($uma_row['umaban'] ?? 0) > 0;
+        }
+    ));
+
+    //--------------------------------------------------
+    // Eval BaseData（basedata_uma）→ 出走馬行へ最小マージ
+    // tpl は tansho_b / fukusho_b / tan_kitai_b / fuku_kitai_b を表示（好走確率のみ ÷10）。
+    // 妙味チップ用フラグ ev_hi_win / ev_hi_fuku のみ PHP で付与（期待値が 100% を超えるとき）
+    //--------------------------------------------------
+    $base_rc = $current_raceCode;
+    try {
+        $BaseRates = BaseData::defaultUmaQuery($base_rc)->all();
+        foreach ($BaseRates as $BaseRate) {
+            $BaseRate->datalize();
+        }
+    } catch (Throwable $e) {
+        $BaseRates = [];
+    }
+
+    $base_rate_by_umaban = [];
+    foreach ($BaseRates as $items) {
+        $ub = (int)$items->umaban;
+        $base_rate_by_umaban[$ub] = [
+            'tansho' => top_prob_pct_from_storage($items->tansho), // 公開時勝利確率（▲▼の基準）
+            'tansho_b' => top_prob_pct_from_storage($items->tansho_b),
+            'fukusho_b' => top_prob_pct_from_storage($items->fukusho_b ?? null),
+            'tan_kitai_b' => $items->tan_kitai_b,
+            'fuku_kitai_b' => $items->fuku_kitai_b,
+            'nichaku' => top_prob_pct_from_storage($items->nichaku),
+            'sanchaku' => top_prob_pct_from_storage($items->sanchaku),
+        ];
+    }
+
+    $horse_count = count($race_uma_list_prob);
+    foreach ($race_uma_list_prob as $i => $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub >= 1 && isset($base_rate_by_umaban[$ub])) {
+            $base = $base_rate_by_umaban[$ub];
+            $race_uma_list_prob[$i]['tansho'] = $base['tansho'];
+            $race_uma_list_prob[$i]['nichaku'] = $base['nichaku'];
+            $race_uma_list_prob[$i]['sanchaku'] = $base['sanchaku'];
+            $race_uma_list_prob[$i]['tansho_b'] = $base['tansho_b'];
+            $race_uma_list_prob[$i]['tan_kitai_b'] = $base['tan_kitai_b'];
+            $race_uma_list_prob[$i]['fuku_kitai_b'] = $base['fuku_kitai_b'];
+
+            // 複勝確率B: DB の fukusho_b を優先。空のときだけ2着内/3着内（暫定・頭数ベース）
+            if ($base['fukusho_b'] !== null && $base['fukusho_b'] !== '') {
+                $race_uma_list_prob[$i]['fukusho_b'] = $base['fukusho_b'];
+            } elseif ($horse_count > 7) {
+                $race_uma_list_prob[$i]['fukusho_b'] = $base['sanchaku'];
+            } else {
+                $race_uma_list_prob[$i]['fukusho_b'] = $base['nichaku'];
             }
+        }
+        if ($ub < 1) {
+            continue;
+        }
+
+        // 好走確率の強調（.rate.hi）。勝利≥8%／複勝≥30%。tpl/JS は data-pw・data-pf
+        $tansho_val = $race_uma_list_prob[$i]['tansho_b'] ?? null;
+        $fukusho_val = $race_uma_list_prob[$i]['fukusho_b'] ?? null;
+        $race_uma_list_prob[$i]['prob_hi_win'] = (
+            $tansho_val !== null && $tansho_val !== '' && (float)$tansho_val >= 8
+        );
+        $race_uma_list_prob[$i]['prob_hi_fuku'] = (
+            $fukusho_val !== null && $fukusho_val !== '' && (float)$fukusho_val >= 30
+        );
+
+        // 好走確率▲▼：公開時（tansho／2着内・3着内）と現在値（tansho_b／fukusho_b）のみ比較
+        $tansho_pub = $race_uma_list_prob[$i]['tansho'] ?? null;
+        $fuku_pub = $horse_count > 7
+            ? ($race_uma_list_prob[$i]['sanchaku'] ?? null)
+            : ($race_uma_list_prob[$i]['nichaku'] ?? null);
+        $race_uma_list_prob[$i]['prob_diff_win'] = '';
+        $race_uma_list_prob[$i]['prob_diff_fuku'] = '';
+        // 単勝の場合
+        if ($tansho_pub !== null && $tansho_pub !== ''
+            && $tansho_val !== null && $tansho_val !== ''
+            && is_numeric($tansho_pub) && is_numeric($tansho_val)
+        ) {
+            $pub_w = (float)$tansho_pub;
+            $cur_w = (float)$tansho_val;
+            if ($cur_w > $pub_w) {
+                $race_uma_list_prob[$i]['prob_diff_win'] = 'up';
+            } elseif ($cur_w < $pub_w) {
+                $race_uma_list_prob[$i]['prob_diff_win'] = 'down';
+            }
+        }
+        // 複勝の場合
+        if ($fuku_pub !== null && $fuku_pub !== ''
+            && $fukusho_val !== null && $fukusho_val !== ''
+            && is_numeric($fuku_pub) && is_numeric($fukusho_val)
+        ) {
+            $pub_f = (float)$fuku_pub;
+            $cur_f = (float)$fukusho_val;
+            if ($cur_f > $pub_f) {
+                $race_uma_list_prob[$i]['prob_diff_fuku'] = 'up';
+            } elseif ($cur_f < $pub_f) {
+                $race_uma_list_prob[$i]['prob_diff_fuku'] = 'down';
+            }
+        }
+
+        // 妙味：期待値が100％を越える場合（#probTable td.rate.ev.hi の CSS チップ）。tpl/JS は data-hw・data-hf のみ参照
+        $tan_kitai_val = $race_uma_list_prob[$i]['tan_kitai_b'] ?? null;
+        $fuku_kitai_val = $race_uma_list_prob[$i]['fuku_kitai_b'] ?? null;
+        $race_uma_list_prob[$i]['ev_hi_win'] = (
+            $tan_kitai_val !== null && $tan_kitai_val !== '' && (float)$tan_kitai_val > 100
+        );
+        $race_uma_list_prob[$i]['ev_hi_fuku'] = (
+            $fuku_kitai_val !== null && $fuku_kitai_val !== '' && (float)$fuku_kitai_val > 100
+        );
+
+        $race_uma_list_prob[$i]['tansho_b_disp'] = top_prob_pct_display($tansho_val);
+        $race_uma_list_prob[$i]['fukusho_b_disp'] = top_prob_pct_display($fukusho_val);
+    }
+    // var_dump($race_uma_list_prob[0]);
+
+    // 結果ビュー（着順）にも同じ項目を馬番でコピー（期待値4項目＋妙味フラグ）
+    $base_prob_keys = [
+        'tansho_b', 'fukusho_b', 'tan_kitai_b', 'fuku_kitai_b',
+        'prob_hi_win', 'prob_hi_fuku', 'ev_hi_win', 'ev_hi_fuku',
+    ];
+    $prob_by_umaban = [];
+    foreach ($race_uma_list_prob as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub > 0) {
+            $prob_by_umaban[$ub] = $uma_row;
+        }
+    }
+    foreach ($race_uma_list_by_chakujun as $i => $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub < 1 || !isset($prob_by_umaban[$ub])) {
+            continue;
+        }
+        foreach ($base_prob_keys as $key) {
+            if (array_key_exists($key, $prob_by_umaban[$ub])) {
+                $race_uma_list_by_chakujun[$i][$key] = $prob_by_umaban[$ub][$key];
+            }
+        }
+    }
+
+    // 1頭でも tansho_b または tan_kitai_b が入っていれば好走確率公開フェーズへ
+    $has_prob_data = false;
+    foreach ($race_uma_list_prob as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $tb = $uma_row['tansho_b'] ?? null;
+        $tk = $uma_row['tan_kitai_b'] ?? null;
+        if (($tb !== null && $tb !== '') || ($tk !== null && $tk !== '')) {
+            $has_prob_data = true;
+            break;
         }
     }
 
@@ -858,70 +1043,13 @@ function validateRaceCode( $rc )
     $pre_view_is_entry = ($top_race_phase === 'entry');
     $pre_view_count = count($pre_view_horses);
 
-    // 通常 prob-t・結果ビュー用（特別登録 umaban0 は含めない）
-    $race_uma_list_prob = $race_uma_shutsuba;
-    $race_uma_list_by_chakujun = array_values(array_filter(
-        $race_uma_list_by_chakujun,
-        static function ($uma_row) {
-            return is_array($uma_row) && (int)($uma_row['umaban'] ?? 0) > 0;
-        }
-    ));
-
-
-    //-------------------------------------
-    //Evalベースデータ勝利確率取得（レース別）
-    //-------------------------------------
-    //$base_rc = "2026120506050101"; //実際には該当するレースコードを充てる
-    $base_rc = $raceCode;
-    //レースコードをセットすると該当レースのみ、全体を取得したい場合は開催日を用いて別の呼び出し方法
-    $BaseRates = BaseData::defaultUmaQuery($base_rc)
-        ->all();
-    foreach ($BaseRates as $BaseRate) {
-        $BaseRate->datalize();
-    }
-    //var_dump($BaseRates);
-
-    $base_rate_list = [];
-    foreach ($BaseRates as $items) {
-        $base_rate_list[] = array (
-            "race_code" => $items -> race_code,
-            "umaban"  => $items -> umaban,
-            "bamei"  => $items -> name,
-            "tansho" => $items -> tansho,
-            "nichaku" => $items -> nichaku,
-            "sanchaku" => $items -> sanchaku,
-            "tansho_b" => $items -> tansho_b,
-            "tan_kitai_b" => $items -> tan_kitai_b,
-            "fuku_kitai_b" => $items -> fuku_kitai_b,
-            "win_rate" => $items -> win_rate,
-        );
-    }
-    //var_dump($base_rate_list);
-
-    //probデータへの追加
-    for ($i=0; $i<count($race_uma_list_prob); $i++) {
-
-        for ($j=0; $j< count($base_rate_list); $j++) {
-            if ($race_uma_list_prob[$i]['umaban'] == $base_rate_list[$j]['umaban'] && $race_uma_list_prob[$i]['bamei'] == $base_rate_list[$j]['bamei']) {
-                $race_uma_list_prob[$i]['tansho_b'] = $base_rate_list[$j]['tansho_b'];
-                if (count($base_rate_list) > 7) {
-                    $race_uma_list_prob[$i]['fukusho_b'] = $base_rate_list[$j]['sanchaku'];
-                }else{
-                    $race_uma_list_prob[$i]['fukusho_b'] = $base_rate_list[$j]['nichaku'];
-                }
-                $race_uma_list_prob[$i]['tan_kitai_b'] = $base_rate_list[$j]['tan_kitai_b'];
-                $race_uma_list_prob[$i]['fuku_kitai_b'] = $base_rate_list[$j]['fuku_kitai_b'];
-                $race_uma_list_prob[$i]['win_rate'] = $base_rate_list[$j]['win_rate'];
-            }
-        }
-    }
-    //var_dump($race_uma_list_prob[0]);
-
     //レースコードをセットすると該当レースの基本情報取得(平田さん未完)
-    $BaseRace = BaseData::defaultRaceQuery($base_rc)
-        ->all();
-    foreach ($BaseRace as $BaseRace) {
-        $BaseRace->datalizeRace();
+    try {
+        $BaseRace = BaseData::defaultRaceQuery($base_rc)->all();
+        foreach ($BaseRace as $BaseRaceItem) {
+            $BaseRaceItem->datalizeRace();
+        }
+    } catch (Throwable $e) {
     }
     //var_dump($BaseRace);
 

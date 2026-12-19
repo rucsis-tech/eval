@@ -23,11 +23,11 @@
         <a class="more" href="#" id="flashMore">一覧 ▶</a>
     </div>
 
-    <div class="surveybar">
+    {* <div class="surveybar">
         <span class="lbl">アンケート</span>
         <a class="q" href="/simulation/sim_win5">Q. 今週のWIN5、Eval確率上位で構成するなら何点まで買う？</a>
         <a class="ans-btn" href="/enquete/enquete_top">回答<small>🎁50pt</small></a>
         <a class="more" href="/enquete/enquete_top">一覧 ▶</a>
-    </div>
+    </div> *}
 </div>
 {/if}

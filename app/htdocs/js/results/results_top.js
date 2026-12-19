@@ -113,9 +113,15 @@ function render(){
   const sched = schedN(d) || 0;
 
   // ---- 日付チップ ----
-  document.getElementById('dateNav').innerHTML = DAYS.map((x, i) =>
+  // 左＝古い日→右＝新しい日。初期選択（本日）が見えるよう右端へスクロール
+  const nav = document.getElementById('dateNav');
+  nav.innerHTML = DAYS.map((x, i) =>
     `<a class="date-chip${i === dayIdx ? ' on' : ''}" data-i="${i}">${x.date}${x.today ? '<span class="today-mk">本日</span>' : ''}</a>`
-  ).join('');
+  ).reverse().join('');
+  const onChip = nav.querySelector('.date-chip.on');
+  if (onChip) {
+    nav.scrollLeft = (onChip.offsetLeft - nav.offsetLeft) + onChip.offsetWidth - nav.clientWidth + 12;
+  }
   document.querySelectorAll('.date-chip').forEach(c => c.addEventListener('click', (e) => {
     e.preventDefault();
     dayIdx = Number(c.dataset.i);
