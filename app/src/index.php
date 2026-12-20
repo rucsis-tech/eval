@@ -73,9 +73,12 @@ function top_prob_pct_display($val) {
     $Smarty->assign('ENV', $ENV);
 
     $error_code = 0;
-    //ページへのアクセス年月日
+    //ページへのアクセス年月日時
     $now_date_time = date("Ymd H:i:s");
     //var_dump($now_date_time);
+    //ページへのアクセス年月日
+    $now_date = date('Y-m-d');
+    //var_dump($now_date);
     //ページへのアクセス当週の開催日リスト
     $now_week_list = Race::getKaisaiDays();
     //var_dump($now_week_list);
@@ -104,7 +107,12 @@ function top_prob_pct_display($val) {
         }else{
             //レースコードが無い場合にデフォルトのレースコードを採用する
             $kaisai_days_base = Race::getKaisaiDays();
-            $kaisai_list_base = Race::getKaisaiList($kaisai_days_base[0]);
+            for($i=0; $i<count($kaisai_days_base); $i++){
+                if ($kaisai_days_base[$i] == $now_date) {
+                    $kaisai_list_base = Race::getKaisaiList($kaisai_days_base[$i]);
+                    break;
+                }
+            }
             $raceCode = array_key_first($kaisai_list_base) . "01";
         }
     }else{
@@ -1043,17 +1051,27 @@ function top_prob_pct_display($val) {
     $pre_view_is_entry = ($top_race_phase === 'entry');
     $pre_view_count = count($pre_view_horses);
 
-    //レースコードをセットすると該当レースの基本情報取得(平田さん未完)
+    //レース開催日をセットすると開催日のレース基本情報取得
     try {
-        $BaseRace = BaseData::defaultRaceQuery($base_rc)->all();
+        $BaseRace = BaseData::defaultRaceQuery(substr($base_rc, 0, 8))->all();
         foreach ($BaseRace as $BaseRaceItem) {
             $BaseRaceItem->datalizeRace();
         }
     } catch (Throwable $e) {
     }
     //var_dump($BaseRace);
+    for($i=0; $i<count($BaseRace); $i++){
+        if ($BaseRace[$i]->race_code == $raceCode) {
+            $BaseRaceItem = $BaseRace[$i];
+            break;
+        }
+    }
+    //var_dump($BaseRaceItem);
 
-
+    //レースの閲覧に必要な条件（初期はポイントのみ）
+    $need_points = $BaseRaceItem->need_points;
+    $Smarty->assign('need_points', $need_points);
+    //var_dump($need_points);
 
 
     $Smarty->assign('top_race_phase', $top_race_phase);
@@ -1175,6 +1193,8 @@ _999:
     $Smarty->assign('Infos', $Infos_base);
     //var_dump($Infos_base);
 
+   //var_dump($Smarty->Member);
+   //$Smarty->Member->gift_point = 1000;
 
 
     // フルパス記述用トップURL取得
