@@ -39,15 +39,18 @@
         {/block}
 
         {if $show_reg_banner|default:false}
-        <div class="reg-banner" id="regBanner">
-            <span class="rb-ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
-            <div class="rb-text">
-                <p class="rb-main">無料会員登録でもっと便利に</p>
-                <p class="rb-sub">登録だけで<b>各種無料参考情報</b>が利用可能に</p>
-            </div>
-            <a class="rb-btn" href="/auth/entry">無料登録</a>
-            <span class="close" id="regClose" aria-label="閉じる">×</span>
-        </div>
+            {* 無料登録バナー：ログイン前のみ表示 *}
+            {if empty($Smarty->Member->uid)}
+                <div class="reg-banner" id="regBanner">
+                    <span class="rb-ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>
+                    <div class="rb-text">
+                        <p class="rb-main">無料会員登録でもっと便利に</p>
+                        <p class="rb-sub">登録だけで<b>各種無料参考情報</b>が利用可能に</p>
+                    </div>
+                    <a class="rb-btn" href="/auth/entry">無料登録</a>
+                    <span class="close" id="regClose" aria-label="閉じる">×</span>
+                </div>
+            {/if}
         {/if}
 
         {include file="layout/drawer.tpl"}

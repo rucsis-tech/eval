@@ -17,35 +17,47 @@
             <a class="d-item" href="/ranking/eval_ranking">本日の好走確率ランキング<span class="chev">›</span></a>
             <a class="d-item" href="/results/results_top">的中実績<span class="chev">›</span></a>
             <a class="d-item" href="/tools/tools_top">おすすめ攻略ツール<span class="chev">›</span></a>
-            <a class="d-item" href="/settle/settle_point">ポイント購入<span class="chev">›</span></a>
+            <a class="d-item" href="#" style="opacity:.4; pointer-events: none;">ポイント購入<span class="chev">›</span></a>
+            {* <a class="d-item" href="/settle/settle_point">ポイント購入<span class="chev">›</span></a> *}
         </nav>
         <nav class="d-sec">
             <p class="d-sec-t">読みもの・参加</p>
             <a class="d-item" href="/topics/topics_top">トピックス一覧<span class="chev">›</span></a>
             <a class="d-item" href="/topics/topics_top?tab=flash">速報一覧<span class="chev">›</span></a>
             <a class="d-item" href="/topics/topics_top?tab=info">お知らせ<span class="chev">›</span></a>
-            <a class="d-item" href="/pages/ambassadors">アンバサダー<span class="chev">›</span></a>
-            <a class="d-item" href="/enquete/enquete_top">アンケート<span class="em">🎁ptがもらえる</span><span class="chev">›</span></a>
+            <a class="d-item" href="#" style="opacity:.4; pointer-events: none;">アンバサダー<span class="chev">›</span></a>
+            <a class="d-item" href="#" style="opacity:.4; pointer-events: none;">アンケート<span class="em">🎁ptがもらえる</span><span class="chev">›</span></a>
+            {* <a class="d-item" href="/pages/ambassadors">アンバサダー<span class="chev">›</span></a>
+            <a class="d-item" href="/enquete/enquete_top">アンケート<span class="em">🎁ptがもらえる</span><span class="chev">›</span></a> *}
         </nav>
-        <nav class="d-sec" id="d-acc-guest"{if $member_type != 'guest'} hidden{/if}>
-            <p class="d-sec-t">アカウント {$member_type}</p>
-            <a class="d-btn primary" href="/auth/entry">無料会員登録（30秒で完了） ▶</a>
-            <a class="d-btn ghost" href="/auth/login">ログイン</a>
-        </nav>
-        <nav class="d-sec" id="d-acc-free"{if $member_type != 'free'} hidden{/if}>
-            <p class="d-sec-t">アカウント {$member_type}</p>
-            <a class="d-item" href="/mypage/mypage">マイページ<span class="chev">›</span></a>
-            <a class="d-item" href="/mypage/mypage">購入履歴<span class="chev">›</span></a>
-            <a class="d-btn primary" href="/settle/settle_subsc">サブスクに申し込む（初月無料） ▶</a>
-            <a class="d-item d-logout" href="/">ログアウト</a>
-        </nav>
-        <nav class="d-sec" id="d-acc-subsc"{if $member_type != 'subsc'} hidden{/if}>
-            <p class="d-sec-t">アカウント {$member_type}</p>
-            <a class="d-item" href="/mypage/mypage">マイページ<span class="chev">›</span></a>
-            <a class="d-item" href="/mypage/mypage">購入履歴<span class="chev">›</span></a>
-            <a class="d-item" href="/mypage/mypage">サブスクのプラン確認・変更<span class="chev">›</span></a>
-            <a class="d-item d-logout" href="/">ログアウト</a>
-        </nav>
+        {* ログイン前 *}
+        {if empty($Smarty->Member->uid)}
+            <nav class="d-sec" id="d-acc-guest">
+                <p class="d-sec-t">アカウント {$member_type}</p>
+                <a class="d-btn primary" href="/auth/entry">無料会員登録（30秒で完了） ▶</a>
+                <a class="d-btn ghost" href="/auth/login">ログイン</a>
+            </nav>
+        {/if}
+        {* 無料会員 *}
+        {if $member_type == 'free'}
+            <nav class="d-sec" id="d-acc-free">
+                <p class="d-sec-t">アカウント {$member_type}</p>
+                <a class="d-item" href="/mypage/mypage">マイページ<span class="chev">›</span></a>
+                <a class="d-item" href="/mypage/mypage">購入履歴<span class="chev">›</span></a>
+                <a class="d-btn primary" href="/settle/settle_subsc">サブスクに申し込む（初月無料） ▶</a>
+                <a class="d-item d-logout" href="/auth/logout">ログアウト</a>
+            </nav>
+        {/if}
+        {* サブスク会員 *}
+        {if $member_type == 'subsc'}
+            <nav class="d-sec" id="d-acc-subsc">
+                <p class="d-sec-t">アカウント {$member_type}</p>
+                <a class="d-item" href="/mypage/mypage">マイページ<span class="chev">›</span></a>
+                <a class="d-item" href="/mypage/mypage">購入履歴<span class="chev">›</span></a>
+                <a class="d-item" href="/mypage/mypage">サブスクのプラン確認・変更<span class="chev">›</span></a>
+                <a class="d-item d-logout" href="/auth/logout">ログアウト</a>
+            </nav>
+        {/if}
         <details class="d-fold">
             <summary>サポート・規約</summary>
             <a class="d-item sub" href="/pages/faq">よくある質問・料金プラン</a>
