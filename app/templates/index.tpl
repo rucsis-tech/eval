@@ -308,14 +308,16 @@
                                 <a class="btn-sim" href="{$sim_top_href|escape:'html'}" id="simBtn">的中確率シミュレーションをする ▶</a>
 
                                 {* 閲覧権・解放モック t1：追従ボタン（出馬表タブ内／regBanner 上に固定。仮：常時表示） *}
-                                <div class="fbtn" id="raceUnlockFbtn" role="button" tabindex="0">
-                                    <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
-                                    <span class="ft">
-                                        <b>このレースの好走確率・期待値を見る</b>
-                                        <small>無料チケット 残り2枚／{$need_points|default:100}pt／サブスク</small>
-                                    </span>
-                                    <span class="fc" aria-hidden="true">›</span>
-                                </div>
+                                {if $member_type == "free"}
+                                    <div class="fbtn" id="raceUnlockFbtn" role="button" tabindex="0">
+                                        <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                                        <span class="ft">
+                                            <b>このレースの好走確率・期待値を見る</b>
+                                            <small>無料チケット 残り2枚／{$need_points|default:100}pt／サブスク</small>
+                                        </span>
+                                       <span class="fc" aria-hidden="true">›</span>
+                                    </div>
+                                {/if}
                             </div><!-- /viewShutsuba -->
 
                             <!-- ===== 結果・払戻しビュー（結果取得後のみ機能） ===== -->
@@ -367,8 +369,8 @@
                                         {foreach from=$payout_rows item=prow}
                                         <tr>
                                             <td class="k">{$prow.kind|escape}</td>
-                                            <td class="c">{foreach from=$prow.combo_lines item=cline name=pc}{$cline|escape}{if !$smarty.foreach.pc.last}<br>{/if}{/foreach}</td>
-                                            <td class="y">{foreach from=$prow.yen_lines item=yline name=py}{$yline|escape}{if !$smarty.foreach.py.last}<br>{/if}{/foreach}</td>
+                                            <td class="c">{foreach from=$prow.combo_lines item=cline name=pc}{if $cline|substr:0:1 !== '0'}{$cline|escape}{if !$smarty.foreach.pc.last}<br>{/if}{/if}{/foreach}</td>
+                                            <td class="y">{foreach from=$prow.yen_lines item=yline name=py}{if $yline != '0円'}{$yline|escape}{if !$smarty.foreach.py.last}<br>{/if}{/if}{/foreach}</td>
                                         </tr>
                                         {/foreach}
                                         </tbody>
@@ -455,6 +457,8 @@
         </div><!-- /pc-body -->
 
         {* 解放方法の選択シート　ロック解除の追従バナーから遷移してくる *}
+        {if $member_type == "free"}
+
         {if $show_live_prob_body|default:false && !empty($race_joho)}
             <div class="race-unlock-opts-overlay hidden" id="raceUnlockOptsOverlay" aria-hidden="true">
                 <div class="race-unlock-opts-sheet" role="dialog" aria-labelledby="raceUnlockOptsTitle">
@@ -471,9 +475,13 @@
                         <button type="button" class="ob" id="raceUnlockTicketOpenConfirm">1枚使う</button>
                         {* <button type="button" class="ob" disabled>1枚使う</button> *}
                     </div>
-                    <div class="opt pt {if (!empty($Smarty->Member->uid))}{if $need_points > ($Smarty->Member->gift_point + $Smarty->Member->premium_point)}off{/if}{/if}">
+                    {if (!empty($Smarty->Member->uid))}
+                        <div class="opt pt {if $need_points > ($Smarty->Member->gift_point + $Smarty->Member->premium_point)}off{/if}">
+                    {else}
+                        <div class="opt pt off">
+                    {/if}
                         <span class="oi" aria-hidden="true">P</span>
-                        <span class="ot"><b>{$need_points|number_format}ptで解放</b><small>保有 {if (!empty($Smarty->Member->uid))}{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}{/if}pt</small></span>
+                        <span class="ot"><b>{$need_points|number_format}ptで解放</b><small>保有 {if (!empty($Smarty->Member->uid))}{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}{else}- {/if}pt</small></span>
                         <button type="button" class="ob" id="raceUnlockPointOpenConfirm">{$need_points|number_format}pt</button>
                     </div>
                     <div class="opt sub off">
@@ -512,7 +520,7 @@
                     <div class="grab" aria-hidden="true"></div>
                     <h3 id="raceUnlockPointConfirmTitle">{$need_points|number_format}ptを使って<br><b id="raceUnlockPointConfirmRace">{if $race_joho['jyo_name']}{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R{else}{$race_joho['race_bango']|escape}R{/if}</b> を解放しますか？</h3>
                     <div class="kv">
-                        <div><span>ポイント</span><b>{if (!empty($Smarty->Member->uid))}{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}{/if}pt → <em>{if (!empty($Smarty->Member->uid))}{(($Smarty->Member->gift_point + $Smarty->Member->premium_point) - $need_points)|number_format}{/if}pt</em></b></div>
+                        <div><span>ポイント</span><b>{if (!empty($Smarty->Member->uid))}{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}{else}- {/if}pt → <em>{if (!empty($Smarty->Member->uid))}{(($Smarty->Member->gift_point + $Smarty->Member->premium_point) - $need_points)|number_format}{else}- {/if}pt</em></b></div>
                         <div><span>見られる期間</span><b>このレースの結果確定まで</b></div>
                         <div><span>見られるもの</span><b>勝利確率・複勝確率・期待値（LIVE）・シミュレーション</b></div>
                     </div>
@@ -528,7 +536,9 @@
             </div>
         {/if}
 
-        <!-- 予想印ピッカー（印セルの長押しで表示） -->
+    {/if} 
+
+    <!-- 予想印ピッカー（印セルの長押しで表示） -->
         <div class="mark-sheet-overlay hidden" id="markSheetOverlay">
             <div class="mark-sheet">
                 <p class="ms-title" id="msTitle"></p>
