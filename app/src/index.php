@@ -1069,7 +1069,10 @@ function top_prob_pct_display($val) {
     //var_dump($BaseRaceItem);
 
     //レースの閲覧に必要な条件（初期はポイントのみ）
-    $need_points = $BaseRaceItem->need_points;
+    $need_points = 10000;
+    if (!empty($BaseRaceItem)) {
+        $need_points = $BaseRaceItem->need_points;
+    }
     $Smarty->assign('need_points', $need_points);
     //var_dump($need_points);
 

@@ -432,26 +432,32 @@
         *}
         <div class="member-cta">
             <!-- 非ログイン：無料登録に一本化 -->
-            <div class="panel cta-guest" id="cta-guest">
-                <p class="lead">全出走馬の好走確率と<br><span style="white-space:nowrap">リアルタイム期待値（LIVE期待値）</span><br><b>無料登録</b>ですべて見られます</p>
-                <p class="sub">メールアドレスだけ・30秒で完了</p>
+            {if empty($Smarty->Member->uid)}
+                <div class="panel cta-guest" id="cta-guest">
+                    <p class="lead">全出走馬の好走確率と<br><span style="white-space:nowrap">リアルタイム期待値（LIVE期待値）</span><br><b>無料登録</b>ですべて見られます</p>
+                   <p class="sub">メールアドレスだけ・30秒で完了</p>
                 <a class="btn" href="/auth/entry">今すぐ無料登録 ▶</a>
                 <a class="login" href="/auth/entry">アカウントをお持ちの方はログイン ▶</a>
-            </div>
-            <!-- 無料会員：サブスク訴求 -->
-            <div class="panel cta-free" id="cta-free" hidden>
-                <span class="offer">初月無料</span>
-                <p class="lead">今日の<b>最終確率とLIVE期待値</b>、<br>全レース分を見逃していませんか？</p>
-                <p class="price">サブスクなら全レース・全機能が使い放題　<b>月額2,980円</b><small>（税込・価格は仮）</small></p>
-                <a class="btn" href="/settle/settle_subsc">初月無料でサブスクを始める ▶</a>
-                <a class="pt-link" href="/settle/settle_point">ポイント購入はこちら（攻略情報の単品購入に）</a>
-            </div>
-            <!-- サブスク会員：ポイント導線のみ -->
-            <div class="panel cta-subsc" id="cta-subsc" hidden>
-                <span class="p-coin">P</span>
-                <p class="txt"><b>本日の攻略情報</b>はポイントで単品購入できます（残高 7,777pt）</p>
-                <a class="btn" href="/settle/settle_point">ポイント購入 ▶</a>
-            </div>
+                </div>
+            {else}
+                {if $member_type != "subsc"}
+                    <!-- 無料会員：サブスク訴求 -->
+                    <div class="panel cta-free" id="cta-free" hidden>
+                        <span class="offer">初月無料</span>
+                        <p class="lead">今日の<b>最終確率とLIVE期待値</b>、<br>全レース分を見逃していませんか？</p>
+                        <p class="price">サブスクなら全レース・全機能が使い放題　<b>月額2,980円</b><small>（税込・価格は仮）</small></p>
+                        <a class="btn" href="/settle/settle_subsc">初月無料でサブスクを始める ▶</a>
+                        <a class="pt-link" href="/settle/settle_point">ポイント購入はこちら（攻略情報の単品購入に）</a>
+                    </div>
+                {else}
+                    <!-- サブスク会員：ポイント導線のみ -->
+                    <div class="panel cta-subsc" id="cta-subsc" hidden>
+                        <span class="p-coin">P</span>
+                        <p class="txt"><b>本日の攻略情報</b>はポイントで単品購入できます（残高 7,777pt）</p>
+                        <a class="btn" href="/settle/settle_point">ポイント購入 ▶</a>
+                    </div>
+                {/if}
+            {/if}
         </div>
         </div><!-- /pc-side -->
         </div><!-- /pc-body -->
