@@ -471,9 +471,9 @@
                         <button type="button" class="ob" id="raceUnlockTicketOpenConfirm">1枚使う</button>
                         {* <button type="button" class="ob" disabled>1枚使う</button> *}
                     </div>
-                    <div class="opt pt {if $need_points > ($Smarty->Member->gift_point + $Smarty->Member->premium_point)}off{/if}">
+                    <div class="opt pt {if (!empty($Smarty->Member->uid))}{if $need_points > ($Smarty->Member->gift_point + $Smarty->Member->premium_point)}off{/if}{/if}">
                         <span class="oi" aria-hidden="true">P</span>
-                        <span class="ot"><b>{$need_points|number_format}ptで解放</b><small>保有 {($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}pt</small></span>
+                        <span class="ot"><b>{$need_points|number_format}ptで解放</b><small>保有 {if (!empty($Smarty->Member->uid))}{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}{/if}pt</small></span>
                         <button type="button" class="ob" id="raceUnlockPointOpenConfirm">{$need_points|number_format}pt</button>
                     </div>
                     <div class="opt sub off">
@@ -512,7 +512,7 @@
                     <div class="grab" aria-hidden="true"></div>
                     <h3 id="raceUnlockPointConfirmTitle">{$need_points|number_format}ptを使って<br><b id="raceUnlockPointConfirmRace">{if $race_joho['jyo_name']}{$race_joho['jyo_name']|escape}{$race_joho['race_bango']|escape}R{else}{$race_joho['race_bango']|escape}R{/if}</b> を解放しますか？</h3>
                     <div class="kv">
-                        <div><span>ポイント</span><b>{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}pt → <em>{(($Smarty->Member->gift_point + $Smarty->Member->premium_point) - $need_points)|number_format}pt</em></b></div>
+                        <div><span>ポイント</span><b>{if (!empty($Smarty->Member->uid))}{($Smarty->Member->gift_point + $Smarty->Member->premium_point)|number_format}{/if}pt → <em>{if (!empty($Smarty->Member->uid))}{(($Smarty->Member->gift_point + $Smarty->Member->premium_point) - $need_points)|number_format}{/if}pt</em></b></div>
                         <div><span>見られる期間</span><b>このレースの結果確定まで</b></div>
                         <div><span>見られるもの</span><b>勝利確率・複勝確率・期待値（LIVE）・シミュレーション</b></div>
                     </div>
