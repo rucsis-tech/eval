@@ -113,6 +113,9 @@ function top_prob_pct_display($val) {
                     break;
                 }
             }
+            if ( empty($kaisai_list_base) ) {
+                $kaisai_list_base = Race::getKaisaiList($kaisai_days_base[0]);
+            }
             $raceCode = array_key_first($kaisai_list_base) . "01";
         }
     }else{
@@ -162,7 +165,13 @@ function top_prob_pct_display($val) {
             $first_day = $kaisai_days[0];
             $second_day = $kaisai_days[1];
             $third_day = date('Y-m-d', strtotime('+7 day', strtotime($kaisai_days[0])));
+            if ( $third_day == "2027-01-02") {//年末年始だけの特別対応
+                $third_day = "2027-01-04";
+            }
             $fourth_day = date('Y-m-d', strtotime('+8 day', strtotime($kaisai_days[0])));
+            if ( $fourth_day == "2027-01-03") {//年末年始だけの特別対応
+                $fourth_day = "2027-01-05";
+            }
         }else{
             if ( count($kaisai_days) == 1 ) { //開催日が1日か？年末年始などの変則の場合はそれぞれ都度対応
                 $first_day = $kaisai_days[0];
@@ -685,6 +694,8 @@ function top_prob_pct_display($val) {
     if ($current_race === null || empty($current_race->info) || (int)($current_race->info['commit'] ?? 0) === 9) {
         $error_code = ERROR_NO_BACHU_DATA;
         //競争中止や該当するレース番号がなかった場合の対応
+        $result_open = 0;
+        $need_points = 10000;
         goto _999;
     }
 
