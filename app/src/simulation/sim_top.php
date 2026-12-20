@@ -116,7 +116,13 @@ function validateRaceCode( $rc )
             $first_day = $kaisai_days[0];
             $second_day = $kaisai_days[1];
             $third_day = date('Y-m-d', strtotime('+7 day', strtotime($kaisai_days[0])));
+            if ( $third_day == "2027-01-02") {//年末年始だけの特別対応
+                $third_day = "2027-01-04";
+            }
             $fourth_day = date('Y-m-d', strtotime('+8 day', strtotime($kaisai_days[0])));
+            if ( $fourth_day == "2027-01-03") {//年末年始だけの特別対応
+                $fourth_day = "2027-01-05";
+            }
         }else{
             if ( count($kaisai_days) == 1 ) { //開催日が1日か？年末年始などの変則の場合はそれぞれ都度対応
                 $first_day = $kaisai_days[0];
