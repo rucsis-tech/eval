@@ -8,24 +8,6 @@
 {block name="content"}
     {assign var=cm value=$current_month+0}
     {assign var=cy value=$current_year+0}
-    {if $cm <= 1}
-        {assign var=prev_y value=$cy-1}
-        {assign var=prev_m value=12}
-    {else}
-        {assign var=prev_y value=$cy}
-        {assign var=prev_m value=$cm-1}
-    {/if}
-    {if $cm >= 12}
-        {assign var=next_y value=$cy+1}
-        {assign var=next_m value=1}
-    {else}
-        {assign var=next_y value=$cy}
-        {assign var=next_m value=$cm+1}
-    {/if}
-    {if $prev_m < 10}{assign var=prev_ms value="0{$prev_m}"}{else}{assign var=prev_ms value=$prev_m}{/if}
-    {if $next_m < 10}{assign var=next_ms value="0{$next_m}"}{else}{assign var=next_ms value=$next_m}{/if}
-    {assign var=prev_ym value="{$prev_y}{$prev_ms}"}
-    {assign var=next_ym value="{$next_y}{$next_ms}"}
     {* 場コード（レースコード日付8桁の次の2桁）→競馬場名 *}
     {assign var=place_names value=[
         '01'=>'札幌','02'=>'函館','03'=>'福島','04'=>'新潟','05'=>'東京',
@@ -44,9 +26,17 @@
         </div>
 
         <div class="month-nav">
+            {if $schedule_has_prev|default:false}
             <a href="/schedule/schedule?ym={$prev_ym|escape:'url'}" aria-label="前の月">‹</a>
+            {else}
+            <span class="nav-btn is-disabled" aria-hidden="true">‹</span>
+            {/if}
             <span class="m">{$cy|escape}年{$cm|escape}月</span>
+            {if $schedule_has_next|default:false}
             <a href="/schedule/schedule?ym={$next_ym|escape:'url'}" aria-label="次の月">›</a>
+            {else}
+            <span class="nav-btn is-disabled" aria-hidden="true">›</span>
+            {/if}
             <a href="/schedule/schedule" class="today-btn">本日へ</a>
         </div>
 

@@ -7,25 +7,69 @@ define ("ERROR_PARAM_FORMAT", 1 );
 define ("ERROR_PARAM_YEAR", 1 );
 define ("ERROR_PARAM_MONTH", 2 );
 define ("ERROR_NO_DATA", 3 );
-define ("FIRST_YEAR", 2026 );    // 選択可能な最終年
-define ("LAST_YEAR", 2026 );    // 選択可能な最終年
+define ('FIRST_YEAR', 2026);    // 遷移用年リストの最古年（上限は schedule_max_ym＝DB）
+/** 月切替「‹」で遡れる下限（YYYYMM） */
+define ('SCHEDULE_MIN_YM', '202611');
+/** race_kaisai に存在する最終開催日から表示上限 YYYYMM を得る */
+function schedule_load_max_ym(): string {
+    $min_day = substr(SCHEDULE_MIN_YM, 0, 4) . '-' . substr(SCHEDULE_MIN_YM, 4, 2) . '-01';
+    $row = Race::select(['MAX(day) AS max_day'])
+        ->from('race_kaisai')
+        ->where('day', '>=', $min_day)
+        ->first();
+    $max_day = ($row && !empty($row->max_day)) ? (string)$row->max_day : '';
+    if ($max_day === '') {
+        return SCHEDULE_MIN_YM;
+    }
+    $digits = preg_replace('/\D/', '', $max_day);
+    if (strlen($digits) >= 6) {
+        return substr($digits, 0, 6);
+    }
+
+    return SCHEDULE_MIN_YM;
+}
+
 //--------------------------------------------------
 // 引数のチェック
 //--------------------------------------------------
-function validateYmCode( $ym )
+function validateYmCode(string $ym, string $schedule_max_ym): int
 {
-    if( !preg_match('/^(20\d{2})(0[1-9]|1[0-2])$/', $ym, $matches) ) {
+    if (!preg_match('/^(20\d{2})(0[1-9]|1[0-2])$/', $ym, $matches)) {
         return ERROR_PARAM_FORMAT; // 無効な書式
     }
-    $y = substr( $ym, 0, 4 );
-    if( $y < date("Y")-5 || $y > LAST_YEAR ){
+    $y = (int)substr($ym, 0, 4);
+    if ($y < (int)date('Y') - 5) {
         return ERROR_PARAM_YEAR;
     }
-    $m = substr( $ym, 4, 2 );
-    if( $m < 1 || $m > 12 ){
+    $m = (int)substr($ym, 4, 2);
+    if ($m < 1 || $m > 12) {
         return ERROR_PARAM_MONTH;
     }
+    if ($ym < SCHEDULE_MIN_YM) {
+        return ERROR_PARAM_YEAR;
+    }
+    if ($schedule_max_ym !== '' && $ym > $schedule_max_ym) {
+        return ERROR_PARAM_YEAR;
+    }
+
     return ERROR_NONE;
+}
+
+/** 表示中 ym を ±1 ヶ月シフト（YYYYMM） */
+function schedule_shift_ym(string $ym, int $delta): string {
+    $y = (int)substr($ym, 0, 4);
+    $m = (int)substr($ym, 4, 2);
+    $m += $delta;
+    while ($m < 1) {
+        $m += 12;
+        $y--;
+    }
+    while ($m > 12) {
+        $m -= 12;
+        $y++;
+    }
+
+    return sprintf('%04d%02d', $y, $m);
 }
 //==================================================
 
@@ -36,34 +80,52 @@ function validateYmCode( $ym )
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    // 開催データが入っている最終月（› の上限・?ym= のクランプ）
+    $schedule_max_ym = schedule_load_max_ym();
+
     //引数（年月を選択された場合の再読み込み用）
-    if( empty($_GET['ym']) ){
+    if (empty($_GET['ym'])) {
         //引数が無ければアクセス年月
         $ym = date('Ym');
         $day = date('Ymd');
-    }else{
-        $ym = $_GET['ym'];
-        $day = $ym."01";
+    } else {
+        $ym = (string)$_GET['ym'];
+        $day = $ym . '01';
     }
 
-
-
-    $error_code =validateYmCode( $ym );
-    if( $error_code != ERROR_NONE ){
+    $error_code = validateYmCode($ym, $schedule_max_ym);
+    if ($error_code != ERROR_NONE) {
         $ym = date('Ym');
         $error_code = ERROR_NONE;
     }
+    // サービス開始前／未登録の未来月はクランプ（直リンク ?ym= も含む）
+    if ($ym < SCHEDULE_MIN_YM) {
+        $ym = SCHEDULE_MIN_YM;
+    }
+    if ($ym > $schedule_max_ym) {
+        $ym = $schedule_max_ym;
+    }
 
-    $current_year = substr( $ym, 0, 4);
-    $current_month = substr( $ym, 4, 2);
+    $current_year = substr($ym, 0, 4);
+    $current_month = substr($ym, 4, 2);
     $Smarty->assign('current_year', $current_year);
     $Smarty->assign('current_month', $current_month);
 
+    $schedule_has_prev = ($ym > SCHEDULE_MIN_YM);
+    $prev_ym = $schedule_has_prev ? schedule_shift_ym($ym, -1) : '';
+    $next_ym = schedule_shift_ym($ym, 1);
+    $schedule_has_next = ($next_ym <= $schedule_max_ym);
+    $Smarty->assign('schedule_min_ym', SCHEDULE_MIN_YM);
+    $Smarty->assign('schedule_max_ym', $schedule_max_ym);
+    $Smarty->assign('schedule_has_prev', $schedule_has_prev);
+    $Smarty->assign('schedule_has_next', $schedule_has_next);
+    $Smarty->assign('prev_ym', $prev_ym);
+    $Smarty->assign('next_ym', $next_ym);
+
     //var_dump($current_year, $current_month);
 
-
-    $ly = LAST_YEAR;
-    $y = LAST_YEAR - FIRST_YEAR + 1;
+    $ly = max((int)substr($schedule_max_ym, 0, 4), FIRST_YEAR);
+    $y = $ly - FIRST_YEAR + 1;
     $years = [];
     for ($i = 0; $i < $y; $i++) $years[] = $ly - $i;
 
