@@ -450,7 +450,8 @@ function results_day_stats(array $races, bool $is_today): array {
 
   // 日付チップはモック同様・左が古い日／右が新しい日
   $hit_day_nav_list = [];
-  foreach (array_reverse($hit_day_list) as $tab) {
+  //foreach (array_reverse($hit_day_list) as $tab) {
+  foreach ($hit_day_list as $tab) {
     $hit_day_nav_list[] = [
       'display_date' => $tab['display_date'],
       'kaisai_day' => $tab['kaisai_day'],

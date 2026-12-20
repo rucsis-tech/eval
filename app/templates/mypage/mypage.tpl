@@ -117,7 +117,7 @@
       </ul>
     
       <div class="out-wrap">
-        <a class="logout-btn">ログアウト</a>
+        <a class="logout-btn" href="/auth/logout">ログアウト</a>
         <a class="quit-link">退会手続きについて</a>
       </div>
 
