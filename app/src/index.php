@@ -1208,29 +1208,30 @@ _999:
     $Smarty->assign('Infos', $Infos_base);
     //var_dump($Infos_base);
 
-   //var_dump($Smarty->Member);
    //$Smarty->Member->gift_point = 1000;
-
-   $license_type = "free";//デフォルトはfree
+   $has_license = false; //デフォルトはfalse
    $uid = $Smarty->Member->uid;
    if (!empty($uid)) {
-       //サブスクユーザーなら"subsc"または"free"
-       //$license_type = "subsc";
+       //サブスクユーザーなら"　解放だが、現時点ではpoint_onlyの判別無し
+       if ($Smarty->Member->member_type == "subsc") {
+          $has_license = true;
+       }
        //必要ポイントが0なら解放
        if ($need_points == 0) {
-          $license_type = "license free";
+            $has_license = true;
        }
        //レース閲覧ライセンス確認
        $license = BaseData::defaultRaceQuery($uid) ->all();
        //var_dump($license);
        if (!empty($license)) {
-          $license_type = "license holder";
+          $has_license = true;
        }
    }
    if ($result_open == 1) {
-      $license_type = "result";
+       $has_license = true;
    }
-   //var_dump($license_type);
+    $Smarty->assign('has_license', $has_license);
+    //var_dump($has_license);
 
 
     // フルパス記述用トップURL取得
@@ -1263,7 +1264,7 @@ _999:
         'show_campaign_modal' => false,  // true: partials/modal.tpl（キャンペーン告知モーダル）
         'show_reg_banner' => true,      // true: 下部ナビ上の無料登録追従バナー（非ログイン向け）
         'show_footer' => true,          // layout/footer.tpl（非表示時はキーごと省略）
-        'member_type' => $license_type,       // テスト用に勝利確率・単勝期待値の表示制限で使用。ドロワー内アカウント欄: guest | free | subsc
+        //'member_type' => 'free',       // テスト用に勝利確率・単勝期待値の表示制限で使用。ドロワー内アカウント欄: guest | free | subsc
         //'is_login' => false,            // false: ヘッダー右「ログイン」／true: 「マイページ」＋/mypage へ
         'user_point' => 7777,           // ヘッダーの保有ポイント表示（未ログイン時は 0 想定）
         'today_hit_count' => $hit_count,        // 下部ナビ「的中実績」の .hit-badge 件数
