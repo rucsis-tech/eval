@@ -4,9 +4,9 @@ use JetBrains\PhpStorm\NoReturn;
 
 class Limiter {
 
-    private static $RELEASE_CACHE_DIR = '/opt/neouma/cache';
-    private static $TMP_BLOCK_DIR = '/opt/neouma/cache/block';
-    private static $TMP_MARK_DIR = '/opt/neouma/cache/mark';
+    private static $RELEASE_CACHE_DIR = '/opt/eval/cache';
+    private static $TMP_BLOCK_DIR = '/opt/eval/cache/block';
+    private static $TMP_MARK_DIR = '/opt/eval/cache/mark';
     public static $WEB_CPU_USAGE = 0;
     public static $API_CPU_USAGE = 0;
     private static $API_USAGE_FILE = '/tmp/api.cpu';

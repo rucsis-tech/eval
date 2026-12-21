@@ -16,7 +16,7 @@ class ToolLocal extends Model {
 
 
     /**
-     * レース閲覧権限の購入
+     * 開催場所別閲覧権限の購入
      * @param $uid
      * @param $race_code
      * @return string
