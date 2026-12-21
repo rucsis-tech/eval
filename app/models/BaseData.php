@@ -229,10 +229,10 @@ class BaseData extends Model {
         // 複勝期待値B
         $this->fuku_kitai_b = $this->fuku_kitai + $this->getFukuHosei();
 
-        // 単勝確率B 単勝期待値B/単勝オッズで算出
+        // 単勝確率B 単勝期待値B/単勝オッズで算出（tansho と同じ10倍スケール＝表示は ÷10）
         $tan_odds = $this->work('odds', 0);
         $this->tansho_b = $this->tansho;
-        if ($tan_odds != 0) $this->tansho_b = $this->tan_kitai_b / $tan_odds;
+        if ($tan_odds != 0) $this->tansho_b = $this->tan_kitai_b / $tan_odds * 10;
 
         // 勝利確率保存
         if ($this->win_rate != $this->tansho_b) {
