@@ -28,7 +28,7 @@ class AuthMailClass extends AuthClass {
             'scope' => 'profile',
         );
 
-        return BASE_URL . 'auth/login?' . http_build_query($query);
+        return BASE_URL . 'auth/entry?' . http_build_query($query);
     }
 
 

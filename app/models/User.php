@@ -200,6 +200,28 @@ class User extends Model {
 
     }
 
+    /**
+     * リフレッシュ(仮)
+     * @param $session
+     * @return array
+     * @throws Exception
+     */
+    private
+    static function refresh($session): array {
+
+        $API = AuthClass::getAuthAPI($session['provider']);
+        $refreshed = $API->refresh($session['refresh_token']);
+        if (isset($refreshed['access_token'])) {
+            $access_token = $refreshed['access_token'];
+            $session['access_token'] = $access_token;
+            $session['expire_at'] = self::date($refreshed['expires_in']);
+
+            return $session;
+
+        } else {
+            return [];
+        }
+    }
 
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -247,28 +269,11 @@ class User extends Model {
         return $profile;
     }
 
-    /**
-     * リフレッシュ(仮)
-     * @param $session
-     * @return array
-     * @throws Exception
-     */
-    private
-    static function refresh($session): array {
 
-        $API = AuthClass::getAuthAPI($session['provider']);
-        $refreshed = $API->refresh($session['refresh_token']);
-        if (isset($refreshed['access_token'])) {
-            $access_token = $refreshed['access_token'];
-            $session['access_token'] = $access_token;
-            $session['expire_at'] = self::date($refreshed['expires_in']);
-
-            return $session;
-
-        } else {
-            return [];
-        }
+    public function getAuths(){
+        return self::from('user_auth')->where('uid', $this->uid)->all();
     }
+
 
 
 }

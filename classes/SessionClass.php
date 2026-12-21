@@ -205,6 +205,7 @@ class SessionClass extends DBClass {
         );
 
         self::$EMAIL = $profile['email'] ?? '';
+        self::$STATE = $state;
         self::$EXPIRE_AT = $expire_at;
         self::$ACCESS_TOKEN = $accessToken;
         self::$REFRESH_TOKEN = $refreshToken;
@@ -289,7 +290,6 @@ class SessionClass extends DBClass {
     private function setSessionData(array $session): void {
         self::$TOKEN = $session['token'] ?? '';
         self::$GUID = $session['guid'] ?? '';
-        self::$STATE = $session['state'] ?? '';
         self::$PROVIDER = $session['provider'] ?? '';
         self::$WORK = $session['work'] ?? [];
     }

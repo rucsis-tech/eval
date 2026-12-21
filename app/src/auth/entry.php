@@ -50,11 +50,17 @@ use classes\auth\MyAuthMailClass;
     $redirect_url = $_REQUEST['redirect_url'] ?? BASE_URL;
     $Smarty->assign('redirect_url', $redirect_url);
 
+
     $Smarty->actionGET(function ($Smarty) {
 
+        // 選択及びメールアドレスボックス表示
+
+        $Smarty->assign('client_id', $_GET['client_id'] ?? ''); // 連携判別
+        $Smarty->assign('state', $_GET['state'] ?? ''); // 連携判別
         $Smarty->display("auth/entry.tpl");
 
     });
+
 
     $Smarty->actionPOST(function ($Smarty) {
 
@@ -63,14 +69,16 @@ use classes\auth\MyAuthMailClass;
         try {
             // アドレスチェック
             $email = $_POST["email"] ?? null;
+            $state = $_POST["state"] ?? '';
             $checked = MailRucsisClass::checkAddress($email);
             if ($checked !== true) throw new Exception($checked);
 
             // 送信
             $MyAuthMail = new MyAuthMailClass(App::mail());
-            $MyAuthMail->entryVerifyCodeMail($email);
+            $MyAuthMail->entryVerifyCodeMail($email, ['state' => $state]);
 
-            $Smarty->location("/auth/register?email={$email}");
+            $q = http_build_query(['email' => $email]);
+            $Smarty->location("/auth/register?{$q}");
 
         } catch (AppException $e) {
 

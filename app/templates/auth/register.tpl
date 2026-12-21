@@ -26,6 +26,7 @@
             <p class="resend">コードが届かない場合は <a href="#">再送信</a>（迷惑メールフォルダもご確認ください）</p>
         </div>
 
+        {$error}
     </div>
 {/block}
 

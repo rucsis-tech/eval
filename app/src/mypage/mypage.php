@@ -14,16 +14,24 @@
     }
 
     //SNS連携状態
+    $auths = User::logined()->getAuths();
+    $auth = User::logined()->provider;
     $is_Mail = 0;
     $is_LINE = 0;
     $is_Google = 0;
     $is_X = 0;
+    foreach ($auths as $auth) {
+        if ($auth->provider == \classes\auth\AuthMailClass::$provider) $is_Mail = 1;
+        if ($auth->provider == \classes\auth\AuthLineClass::$provider) $is_LINE = 1;
+        if ($auth->provider == \classes\auth\AuthGoogleClass::$provider) $is_Google = 1;
+        if ($auth->provider == \classes\auth\AuthXClass::$provider) $is_X = 1;
+    }
 
+    $Smarty->assign('auth', $auth);
     $Smarty->assign('is_Mail', $is_Mail);
     $Smarty->assign('is_LINE', $is_LINE);
     $Smarty->assign('is_Google', $is_Google);
     $Smarty->assign('is_X', $is_X);
-
 
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする

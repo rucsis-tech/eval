@@ -66,7 +66,8 @@ use classes\auth\MyAuthMailClass;
             $MyAuthMail = new MyAuthMailClass(App::mail());
             $response = $MyAuthMail->verifyCodeMail($email);
 
-            $Smarty->location("/auth/register?email={$email}");
+            $q = http_build_query(['email' => $email]);
+            $Smarty->location("/auth/register?{$q}");
 
         } catch (Exception $e) {
 

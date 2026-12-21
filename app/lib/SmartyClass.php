@@ -51,10 +51,10 @@ class SmartyClass extends Smarty {
             // セッションログイン処理
             SessionClass::checkWebSession();
             $User = User::logined();
-
             if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
 
             $this->Member = Member::getMember(User::logined()->uid);
+            $this->Member->providor = $User->provider ?? '';
             if ($this->Member->uid) {
                 // Member - EMAIL確認
                 if (empty($this->Member->email) && $User->provider == AuthMailClass::$provider) {

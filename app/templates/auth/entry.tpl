@@ -9,6 +9,7 @@
     <div class="pc-wrap pc-signup w-form">
 
         <div class="wrap" id="signupView">
+            {if empty($client_id)}
             <h1 class="a-title"><b>30秒</b>で無料登録</h1>
             <p class="a-lead">登録した瞬間から、<b>好走確率とリアルタイム期待値（LIVE期待値）</b>が見られます。パスワード設定は不要です。</p>
             <div class="value-row">
@@ -24,11 +25,14 @@
                 <a class="s-btn s-google" href="link?prv=google&redirect_url={$redirect_url}" data-social="Google"><span class="s-ico"><span class="g-mark"></span></span>Googleで登録</a>
                 <a class="s-btn s-x" href="link?prv=x&redirect_url={$redirect_url}" data-social="X"><span class="s-ico">𝕏</span>Xで登録</a>
             </div>
+            {/if}
 
             <form method="post" action="entry">
-            <div class="divider">または メールアドレスで登録</div>
-            <div class="mail-form">
+                <div class="divider">または メールアドレスで登録</div>
+
+                <div class="mail-form">
                 <input class="in-text" id="mailInput" type="email" name="email" placeholder="メールアドレスを入力" autocomplete="email">
+                    <input class="in-text" id="state" type="hidden" name="state" value="{$state}">
                 <button class="btn-main disabled" id="mailBtn" type="submit">認証コードを受け取る ▶</button>
                 <p class="mail-note"><b>パスワード不要。</b>メールに届く6桁コードを入力するだけで登録完了です。</p>
             </div>

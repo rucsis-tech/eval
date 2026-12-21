@@ -3,8 +3,13 @@
 $Smarty = new SmartyClass();
 
 $Smarty->actionGET(function ($Smarty) {
-    $redirect_url = $_GET['redirect_url'];
+    $redirect_url = $_GET['redirect_url'] ?? BASE_URL . '/';
     $provider = $_GET['prv'] ?? null;
+
+    $url = '/';
+    $state = '';
+
+
 
     if ($provider === 'line') {
         $state = \classes\auth\AuthLineClass::getLoginState();
@@ -18,10 +23,13 @@ $Smarty->actionGET(function ($Smarty) {
         $state = \classes\auth\AuthXClass::getLoginState();
         $url = \classes\auth\AuthXClass::getLoginURL($redirect_url, $state);
 
-    } else {
+    } else if ($provider === 'mail') {
+        $state = \classes\auth\AuthMailClass::getLoginState();
+        $url = \classes\auth\AuthMailClass::getLoginURL($redirect_url, $state);
+    }
 
-        $url = '/';
-
+    if (!empty($_GET['lk'])) {
+        User::where('uid', User::logined()->uid)->update(['link_state' => $state]);
     }
 
     $Smarty->location($url);
