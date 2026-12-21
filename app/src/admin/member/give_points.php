@@ -20,6 +20,7 @@ $ApiAdmin->action(function (ApiAdmin $API, $request) {
             $success[] = $member['uid'];
         } catch (Exception $e) {
             Point::rollback();
+            throw new Exception($e->getMessage());
         }
     }
 
