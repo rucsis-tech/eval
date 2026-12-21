@@ -1221,9 +1221,9 @@ _999:
             $has_license = true;
        }
        //レース閲覧ライセンス確認
-       $license = BaseData::defaultRaceQuery($uid) ->all();
-       //var_dump($license);
-       if (!empty($license)) {
+       $license = BaseData::defaultRaceQuery(substr($raceCode,0,8),substr($raceCode,8,2),$uid) ->all();
+       $race_num = intval(substr($raceCode,14,2));
+       if (!empty($license[$race_num-1]->licensed_at)) {
           $has_license = true;
        }
    }

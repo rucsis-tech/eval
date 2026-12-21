@@ -440,7 +440,7 @@
                     <p class="lead">全出走馬の好走確率と<br><span style="white-space:nowrap">リアルタイム期待値（LIVE期待値）</span><br><b>無料登録</b>ですべて見られます</p>
                    <p class="sub">メールアドレスだけ・30秒で完了</p>
                 <a class="btn" href="/auth/entry">今すぐ無料登録 ▶</a>
-                <a class="login" href="/auth/entry">アカウントをお持ちの方はログイン ▶</a>
+                <a class="login" href="/auth/login">アカウントをお持ちの方はログイン ▶</a>
                 </div>
             {else}
                 {if $member_type != "subsc"}
