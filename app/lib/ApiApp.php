@@ -70,6 +70,8 @@ class ApiApp {
                     'post' => $_POST,
                     'json' => $this->payload,
                 ];
+            } else {
+                $this->message = 'エラーが発生しました';
             }
         }
 

@@ -99,9 +99,9 @@
     
       <div class="sec-title"><h2>通知設定</h2><span class="en">NOTIFICATION</span></div>
       <ul class="set-list">
-        <li class="set-row">お得なキャンペーン情報（メール）<span class="tgl on" data-tgl></span></li>
-        <li class="set-row">重賞・注目レースのお知らせ（メール）<span class="tgl on" data-tgl></span></li>
-        <li class="set-row">ポイント有効期限のお知らせ（メール）<span class="tgl on" data-tgl></span></li>
+          <li class="set-row">お得なキャンペーン情報（メール）<span id="nCampaign" class="tgl {if $nCampaign}on{/if}" data-tgl></span></li>
+          <li class="set-row">重賞・注目レースのお知らせ（メール）<span id="nRace" class="tgl {if $nRace}on{/if}" data-tgl></span></li>
+          <li class="set-row">ポイント有効期限のお知らせ（メール）<span id="nPoint" class="tgl {if $nPoint}on{/if}" data-tgl></span></li>
       </ul>
       <p class="set-note">※ プッシュ通知はアプリ版（第2段階）で提供予定です。重要なお知らせ（契約・決済関連）は設定に関わらず送信されます。</p>
     
@@ -126,4 +126,32 @@
 
 {block name="scripts"}
     {*<script src="/js/mypage/mypage.js"></script>*}
+    <script src="/js/cms/post.js"></script>
+{literal}
+    <script>
+        function distributeOnOff(event) {
+            let id = event.target.getAttribute('id');
+            let classList = event.target.classList;
+            let data = {}
+            if (event.target.classList.contains("on")) {
+                event.target.classList.remove('on')
+                data[id] = 0
+            } else {
+                event.target.classList.add('on')
+                data[id] = 1
+            }
+            postJsonRequest('_update', data, true).then(response => {
+                if (response.status != 'OK') alert(response.message)
+            }).catch(error => {
+                console.log(error)
+                if (error.error) alert(error.error)
+            })
+        }
+
+        document.getElementById("nCampaign").addEventListener("click", distributeOnOff);
+        document.getElementById("nRace").addEventListener("click", distributeOnOff);
+        document.getElementById("nPoint").addEventListener("click", distributeOnOff);
+
+    </script>
+{/literal}
 {/block}

@@ -46,7 +46,7 @@ class Member extends Model {
         $Query = self::select([
             'member_master.*', 'member_master.id AS member_id', 'member_master.id AS id',
             'member_condition.last_login_at', 'member_condition.accessed_at',
-            'member_distribute.accept', 'member_distribute.mail_status', 'member_distribute.created_at AS distribute_at',
+            'member_distribute.accept', 'member_distribute.mail_status', 'member_distribute.created_at AS distribute_at', 'member_distribute.work AS distribute_work',
             'member_state.*', 'member_state.updated_at AS state_at',
         ])
             ->innerJoin('member_state', 'member_state.uid = member_master.uid')

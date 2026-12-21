@@ -66,6 +66,12 @@
         'today_hit_count' => 14,
     ]);
 
+    $Smarty->assign([
+        'nCampaign' => $Smarty->Member->json('distribute_work', 'nCampaign'),
+        'nRace' => $Smarty->Member->json('distribute_work', 'nRace'),
+        'nPoint' => $Smarty->Member->json('distribute_work', 'nPoint'),
+    ]);    
+    
     $title = "マイページ";
     $title_url = $home_url . "mypage/mypage";
     $Smarty->assign('title', $title);

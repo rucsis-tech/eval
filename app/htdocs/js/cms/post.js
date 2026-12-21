@@ -1,4 +1,4 @@
-function postJsonRequest(url, data) {
+function postJsonRequest(url, data, all) {
     if (!data.noDisplay) loadStart();
 
     return fetch(url, {
@@ -13,14 +13,16 @@ function postJsonRequest(url, data) {
             return response.json()　//ここでBodyからJSONを返す
         })
         .then((result) => {
-            console.log(url, data, result)
+            //console.log(url, data, result)
             const status = result.status;
             const message = result.message;
+            if (all) return result;
             return result.response;
         })
         .catch((e) => {
             loadEnd();
             console.log(e)  //エラーをキャッチし表示
+            return e
         })
 }
 
