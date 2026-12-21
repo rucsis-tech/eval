@@ -247,8 +247,8 @@ class ToolLocal extends Model {
                 unset($datum['umaban']);
 
                 // レコード取得
-                $Exist = self::where('race_code', $datum['race_code'])
-                    ->where('umaban', $datum['umaban'])
+                $Exist = self::where('race_code', $race_code)
+                    ->where('umaban', $umaban)
                     ->first();
                 if ($Exist) {
                     // 上書き
