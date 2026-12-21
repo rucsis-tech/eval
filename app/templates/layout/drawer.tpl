@@ -31,7 +31,7 @@
             <a class="d-item" href="/enquete/enquete_top">アンケート<span class="em">🎁ptがもらえる</span><span class="chev">›</span></a> *}
         </nav>
         {* ログイン前 *}
-        {if empty($Smarty->Member->uid)}
+        {if $member_type == 'guest'}
             <nav class="d-sec" id="d-acc-guest">
                 <p class="d-sec-t">アカウント {$member_type}</p>
                 <a class="d-btn primary" href="/auth/entry">無料会員登録（30秒で完了） ▶</a>
