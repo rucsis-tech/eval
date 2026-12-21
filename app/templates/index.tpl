@@ -174,8 +174,11 @@
                                 {assign var=initial_result_view value=true}
                             {/if}
 
-                            {* 無料会員・未解放レース想定（仮：member_type=free で確率・期待値をロック） *}
-                            {assign var=prob_locked value=($member_type|default:'guest' == 'free')}
+                            {* 無料会員・未解放レース想定（has_license が falseなら 確率・期待値はロック） *}
+                            {assign var=prob_locked value=true}
+                            {if $has_license}
+                                {assign var=prob_locked value=false}
+                            {/if}
 
                             {* 確率・期待値のロックは確定前のみ有効 *}
                             {assign var=prob_locked_effective value=($prob_locked && !($result_open|default:false))}
@@ -308,7 +311,7 @@
                                 <a class="btn-sim" href="{$sim_top_href|escape:'html'}" id="simBtn">的中確率シミュレーションをする ▶</a>
 
                                 {* 閲覧権・解放モック t1：追従ボタン（出馬表タブ内／regBanner 上に固定。仮：常時表示） *}
-                                {if $member_type == "free"}
+                                {if $has_license == false}
                                     <div class="fbtn" id="raceUnlockFbtn" role="button" tabindex="0">
                                         <span class="fi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
                                         <span class="ft">
@@ -462,8 +465,8 @@
         </div><!-- /pc-side -->
         </div><!-- /pc-body -->
 
-        {* 解放方法の選択シート　ロック解除の追従バナーから遷移してくる *}
-        {if $member_type == "free"}
+    {* 解放方法の選択シート　ロック解除の追従バナー（id="raceUnlockFbtn"）から遷移してくる。未解放レースのみ表示 *}
+    {if $has_license == false}
 
         {if $show_live_prob_body|default:false && !empty($race_joho)}
             <div class="race-unlock-opts-overlay hidden" id="raceUnlockOptsOverlay" aria-hidden="true">
