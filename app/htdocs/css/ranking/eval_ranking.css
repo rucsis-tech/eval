@@ -181,10 +181,8 @@
   /* レースへの動線（行タップ＝該当レースの出馬表へ・当該馬ハイライト想定） */
   .rk-go{flex:0 0 auto;color:#4a5468;font-size:14px;font-weight:800;margin-left:2px;}
 
-  /* ロック行（会員状態による表示範囲制御） */
-  .rk-row.locked .rk-body,
-  .rk-row.locked .rk-prob,
-  .rk-row.locked .rk-ev{filter:blur(5px);pointer-events:none;user-select:none;}
+  /* ロック行（値は空で生成・順位のみ表示） */
+  .rk-row.locked{cursor:default;}
   .rk-row.locked::after{
     content:"🔒 " attr(data-lockmsg);
     position:absolute;inset:0;
