@@ -4,8 +4,8 @@
 
 class KeibaEx {
 
-    const UMA_DEV_API_URL = "https://dev.eval-mode.com/keiba/api/json/";
-    const UMA_RELEASE_API_URL = "https://dev.eval-mode.com/keiba/api/json/"; // とりあえずDEV
+    const UMA_DEV_API_URL = "https://api.eval-mode.com/keiba/api/json/";
+    const UMA_RELEASE_API_URL = "https://api.eval-mode.com/keiba/api/json/";
 
 
     static public function api() {
