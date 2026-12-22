@@ -8,6 +8,73 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    //速報リストの取得
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+    //var_dump($NewsInfos_base);
+
+    //速報内容を日付（start_at）で仕訳
+    $NewsInfos_dates = [];
+    $tz = new DateTimeZone('Asia/Tokyo');
+
+    foreach ($NewsInfos_base as $value) {
+        $dt = new DateTimeImmutable($value->start_at, $tz);
+        $NewsInfos_dates[] = $dt->format('Y-m-d');
+    }
+
+    $NewsInfos_dates = array_values(array_unique($NewsInfos_dates));
+    rsort($NewsInfos_dates);
+    //var_dump($NewsInfos_dates);
+    
+    $week = ['日', '月', '火', '水', '木', '金', '土'];
+    $NewsInfos = [];
+    for ($i=0; $i<count($NewsInfos_dates); $i++) {
+        $date_tmp = new DateTime($NewsInfos_dates[$i]);
+        $w_tmp = $date_tmp->format('w');
+        $display_date = $date_tmp->format('n/j') . '(' . $week[$w_tmp] . ')';
+        $NewsInfos[$NewsInfos_dates[$i]]["display_date"] = $display_date;
+    
+        for ($j=0; $j<count($NewsInfos_base); $j++) {
+            if ( $NewsInfos_dates[$i] == substr($NewsInfos_base[$j]->start_at, 0, 10 ) ){
+                $NewsInfos[$NewsInfos_dates[$i]]["info"][] = $NewsInfos_base[$j];
+            }
+        }
+    }
+
+    $Smarty->assign('NewsInfos', $NewsInfos);
+    //var_dump($NewsInfos);
+
+    
+    //トピックスリストの取得
+    $TopicsInfos_base = Info::where('type', 'topic')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($TopicsInfos_base as $TopicsInfo_base) {
+        $TopicsInfo_base->datalize();
+    }
+    $Smarty->assign('TopicsInfos', $TopicsInfos_base);
+    //var_dump($TopicsInfos_base);
+
+
+    //お知らせの取得
+    $Infos_base = Info::where('type', 'info')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($Infos_base as $InfosInfo_base) {
+        $InfosInfo_base->datalize();
+    }
+    $Smarty->assign('Infos', $Infos_base);
+    //var_dump($Infos_base);
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
