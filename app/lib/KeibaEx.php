@@ -5,7 +5,7 @@
 class KeibaEx {
 
     const UMA_DEV_API_URL = "https://dev.eval-mode.com/keiba/api/json/";
-    const UMA_RELEASE_API_URL = "https://api.eval-mode.com/keiba/api/json/";
+    const UMA_RELEASE_API_URL = "https://dev.eval-mode.com/keiba/api/json/"; // とりあえずDEV
 
 
     static public function api() {
@@ -43,7 +43,7 @@ class KeibaEx {
      * 開催日程
      * @param $date
      * @return mixed
-     * https://api2.winsight.jp/keiba/api/json/kaisai/kaisai.php?ym=[開催月：YYYYMM] ※def:アクセス当月
+     * /keiba/api/json/kaisai/kaisai.php?ym=[開催月：YYYYMM] ※def:アクセス当月
      */
 
     static
@@ -62,7 +62,7 @@ class KeibaEx {
      * 開催日レース一覧
      * @param $date
      * @return mixed
-     * https://api2.winsight.jp/keiba/api/json/race/racelist.php?date=[開催日：YYYYMMDD] ※def:アクセス当日
+     * /keiba/api/json/race/racelist.php?date=[開催日：YYYYMMDD] ※def:アクセス当日
      * @throws Exception
      */
     static
@@ -111,7 +111,7 @@ class KeibaEx {
      * @param $race_code
      * @return mixed
      *
-     * https://api2.winsight.jp/keiba/api/json/uma/umabashira.php?date=[開催日：YYYYMMDD]&jyo=[場所コード]&bango=[レース番号]
+     * /keiba/api/json/uma/umabashira.php?date=[開催日：YYYYMMDD]&jyo=[場所コード]&bango=[レース番号]
      * @throws Exception
      */
     static function getUmabashira($race_code) {

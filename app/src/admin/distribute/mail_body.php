@@ -27,7 +27,7 @@ $ApiAdmin->action(function (ApiAdmin $API, $request) {
         $toList = MailRucsisClass::makeToList($list);
         // 配信
         $Mail = new MailRucsisClass();
-        $Mail->setFrom('magazine@winsight.jp', 'Winsight');
+        $Mail->setFrom('info@eval-mode.com', 'Eval-MODE');
         $res = $Mail->sender($toList, $request['mail_subject'], $request['mail_text'], null);
 
         return ['res' => $res ?? [], 'list' => $list];

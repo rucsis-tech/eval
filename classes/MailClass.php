@@ -6,7 +6,7 @@ use Exception;
 
 class MailClass {
 
-    protected string $proxyURL = 'http://neouma.local/api/mail/proxy';
+    protected string $proxyURL = 'http://eval.local/api/mail/proxy';
     const CONTENT_TYPE_PLAIN = 'plain';
     const CONTENT_TYPE_HTML = 'html';
 
