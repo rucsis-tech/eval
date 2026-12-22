@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/pages/guide.css">
+    <link rel="stylesheet" href="/css/pages/guide.css?v=20261222a">
 {/block}
 
 {block name="content"}
@@ -148,8 +148,13 @@
 
     <!-- CTA -->
     <div class="cta-wrap">
-    <a class="cta-main" href="/auth/entry">無料ではじめる（30秒） ›</a>
-    <a class="cta-sub" href="/settle/settle_subsc">プランをくわしく見る ›</a>
+
+    {* ログイン前 *}
+    {if $Smarty->Member->member_type == 'guest'}
+        <a class="cta-main" href="/auth/entry">無料ではじめる（30秒） ›</a>
+    {/if}
+
+    {* <a class="cta-sub" href="/settle/settle_subsc">プランをくわしく見る ›</a> *}
     </div>
     <p class="note">※ 本ページの数値・画面はサンプルです。確率・期待値は的中や利益を保証するものではありません。馬券の購入は20歳以上・ご自身の判断でお願いします。</p>
 
