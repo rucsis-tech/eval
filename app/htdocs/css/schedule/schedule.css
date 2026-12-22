@@ -41,7 +41,7 @@
     text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
     position:relative;
   }
-  .day-card.off{opacity:.45;cursor:default;}
+  .day-card.off{opacity:.45;cursor:default;pointer-events:none;}
   .day-card.today{border-color:var(--red);background:linear-gradient(150deg,#0f1d17,#15171d 60%);}
   .day-card .d-date{flex:0 0 44px;text-align:center;}
   .day-card .d-num{font-size:19px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1.2;}
