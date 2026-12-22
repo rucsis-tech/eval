@@ -7,8 +7,8 @@ use classes\MailClass;
 class MailRucsisClass extends MailClass {
 
     protected string $proxyURL = '';//http://18.182.77.39:1080/api/mail/proxy';
-    private string $mailURL = 'https://dev.eval-mode.com/keiba/mail/bridge_mailsend.php';
-    private string $distributeURL = 'https://api.winsight.jp/keiba/mail/bridge_douhousend.php';
+    private string $mailURL = 'https://dev.eval-mode.com/keiba/mail/bridge_mailsend.php'; // とりあえずDEV
+    private string $distributeURL = 'https://dev.eval-mode.com/keiba/mail/bridge_douhousend.php';
 
 
     public function __construct() {
@@ -17,7 +17,7 @@ class MailRucsisClass extends MailClass {
 
     protected function proxyURL() {
         if (App::isLocal()) {
-            return 'http://neouma.local/api/mail/proxy';
+            return 'http://eval.local/api/mail/proxy';
         }
         return $this->proxyURL;
     }

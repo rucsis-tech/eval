@@ -25,7 +25,7 @@
         <td>/community/top</td>
     </tr>
     <tr>
-        <th>Winsightについて</th>
+        <th>Eval-MODEについて</th>
         <td>/pages/about</td>
     </tr>
     <tr>

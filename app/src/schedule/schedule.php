@@ -71,6 +71,21 @@ function schedule_shift_ym(string $ym, int $delta): string {
 
     return sprintf('%04d%02d', $y, $m);
 }
+
+/** getWeekInfo の週が表示中 YYYYMM と日付が重なるか */
+function schedule_week_overlaps_ym(array $week_info, string $ym): bool {
+    $y = substr($ym, 0, 4);
+    $m = substr($ym, 4, 2);
+    $month_start = $y . '-' . $m . '-01';
+    $month_end = date('Y-m-t', strtotime($month_start));
+    $week_start = (string)($week_info['start_day'] ?? '');
+    $week_end = (string)($week_info['end_day'] ?? '');
+    if ($week_start === '' || $week_end === '') {
+        return false;
+    }
+
+    return $week_start <= $month_end && $week_end >= $month_start;
+}
 //==================================================
 
 (function () {
@@ -147,7 +162,7 @@ function schedule_shift_ym(string $ym, int $delta): string {
 
     for($i=0; $i<6; $i++) {
         $kaisai_week_info_tmp = Race::getWeekInfo($tmp_day);
-        if ( substr($kaisai_week_info_tmp["next_day"], 5, 2) == $current_month ) {
+        if (schedule_week_overlaps_ym($kaisai_week_info_tmp, $ym)) {
             $kaisai_week_info[] = Race::getKaisaiDays(strtotime($kaisai_week_info_tmp["start_day"]));
         }
         $tmp_day = strtotime( $kaisai_week_info_tmp["next_day"] );

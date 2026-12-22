@@ -28,7 +28,7 @@ class SmartyCMSClass extends Smarty {
 
         // ドメインURL（HTTPS）ではブラウザにセキュリティ制限(=>WP画像)があるので使えない
         if (str_contains(BASE_URL, 'eval-mode.jp')) {
-            echo "Sorry, CMS is not available for winsight.jp URL";
+            echo "Sorry, CMS is not available for eval-mode URL";
             exit;
         }
 

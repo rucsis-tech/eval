@@ -41,7 +41,7 @@ class AppLog extends LogClass {
 
     public static function getErrorMode($msg, $kind, $message = ''): string {
         if (str_contains($kind, 'checkdns')) return 'domain';
-        if (str_contains($kind, 'file_get_contents') && str_contains($message, 'api2.winsight')) return 'api';
+        if (str_contains($kind, 'file_get_contents') && str_contains($message, 'api.')) return 'api';
         if (str_contains($message, 'card_declined')) return 'card_dcl';
         if (str_contains($message, 'amount_limit_exceeded')) return 'card_limit';
         if (str_contains($message, 'unlink') && str_contains($message, 'block')) return 'block';
