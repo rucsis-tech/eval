@@ -26,7 +26,7 @@
         <span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L20 9l-4.5 3.9L16.8 19 12 15.7 7.2 19l1.3-6.1L4 9l6.1-.4L12 3z"/></svg></span>
         <span class="lbl">おすすめ<br>攻略ツール</span>
     </a>
-    <a href="/settle/settle_point" class="{if $gnav == 'point'}active{/if}" style="pointer-events: none; cursor: default;">
+    <a href="/settle/settle_point" class="{if $gnav == 'point'}active{/if}" style="pointer-events: none; cursor: default; opacity: 0.4;">
         <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 16V8h3a2.5 2.5 0 0 1 0 5h-3"/></svg></span>
         <span class="lbl">ポイント購入</span>
     </a>
