@@ -56,6 +56,7 @@
   .kv th{background:var(--bg-sunken);color:var(--text-sub);font-weight:800;width:108px;font-size:10px;}
   .kv td{color:var(--text);}
   .kv td small{color:var(--text-sub);}
+  .kv td a{color:var(--blue-link);text-decoration:none;cursor:pointer;word-break:break-all;}
   .kv-wrap{padding:0 14px;}
 
   /* ===== お問い合わせ（フォーム型） ===== */

@@ -62,7 +62,7 @@
         {/if}
         <details class="d-fold">
             <summary>サポート・規約</summary>
-            <a class="d-item sub" href="/pages/faq">よくある質問・料金プラン</a>
+            <a class="d-item sub" href="/pages/faq">よくある質問</a>
             <a class="d-item sub" href="/inquiry/form">お問い合わせ</a>
             <a class="d-item sub" href="/pages/company">運営会社</a>
             <a class="d-item sub" href="/pages/rules">利用規約</a>
