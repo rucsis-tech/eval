@@ -40,7 +40,7 @@ use classes\auth\MyAuthClass;
         try {
             $code = MyAuthClass::checkin($email, $password);
             $redirect_url = empty($params['redirect_url']) ? BASE_URL : $params['redirect_url'];
-            $state = empty($params['state']) ? AuthMailClass::getLoginState(0) : $params['state'];
+            $state = AuthMailClass::getLoginState();
             setcookie('redirect_url', '');
             $Smarty->location("$redirect_url" . (str_contains($redirect_url, '?') ? '&' : '?') . "state=$state&code=$code");
 

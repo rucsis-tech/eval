@@ -108,6 +108,7 @@ class User extends Model {
         $guid = SessionClass::$GUID;
         $provider = SessionClass::getProvider();
         $state = SessionClass::$STATE ?? '';
+        $state_type = SessionClass::$STATE_TYPE ?? '';
 
         // 情報ないのでゲスト
         if (empty($provider)) return self::createGuest();
@@ -120,14 +121,23 @@ class User extends Model {
 
             // 他のAUTHから連携してログインしたか？
             if ($state) $User = self::where('link_state', $state)->first();
-            // 未登録・新規作成
-            if (empty($User)) $User = self::create($guid, $provider);
-            else
-                // 新規 user_auth レコードで連携
+            if (empty($User)) {
+                // 未登録・新規作成
+                if ($state_type != AuthClass::STATE_ENTRY) throw new AppException('新規会員登録を行ってください');
+                $User = self::create($guid, $provider);
+            } else {
+                // 新規ユーザー user_auth レコードで連携
+                if ($state_type != AuthClass::STATE_LINK) throw new AppException('登録に失敗しました');
                 self::insert(['uid' => $User->uid, 'guid' => $guid, 'provider' => $provider, 'email' => '',], 'user_auth');
+            }
 
             $User = self::getByGUID($guid);
+        } else {
+
+            // 既存ユーザーにログイン以外の行為はできない
+            if ($state && $state_type != AuthClass::STATE_LOGIN) throw new AppException('登録済みのアカウントです');
         }
+
 
         // ----------------------------------------------------------------------------------
         // プロファイルチェック

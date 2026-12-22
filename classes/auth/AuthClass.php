@@ -9,6 +9,10 @@ class AuthClass {
     public static string $provider = '';
     const CRYPT_KEY = 'auth-crypt-13224';
 
+    const STATE_LOGIN = 'state-login'; // 連携ログイン検証用
+    const STATE_ENTRY = 'state-entry'; // 連携登録検証用
+    const STATE_LINK = 'state-link';   // 連携登録検証用
+
     static
     public function getAuthAPI($provider): AuthClass {
 
@@ -50,26 +54,25 @@ class AuthClass {
      */
 
     static
-    public function getLoginURL($redirect_url, $state = ''): string {
+    public function getLoginURL($redirect_url, $state): string {
         return "";
     }
 
 
     static
-    public function getLoginState($id = ''): string {
+    public function getLoginState($state_type = self::STATE_LOGIN): string {
         $provider = static::$provider;
-        $time = time();
-        $r = random_int(10000, 99999);
-        return CryptClass::encrypt("$provider,$id,$time,$r", self::CRYPT_KEY);
+        $state = MyAuthClass::saveTmp($state_type, $provider, ['provider' => $provider, 'time' => time()]);
+        return $state;
     }
 
     static public function explodeLoginState($state): array {
-        $states = CryptClass::decrypt($state, self::CRYPT_KEY);
-        $array = explode(',', $states);
+        $Tmp = MyAuthClass::getTmp($state);
         return [
-            'provider' => $array[0] ?? '',
-            'id' => $array[1] ?? '',
-            'time' => $array[2] ?? '',
+            'provider' => $Tmp->work('provider'),
+            'state_type' => $Tmp->type,
+            'id' => 0,
+            'time' => $Tmp->work('time'),
         ];
     }
 

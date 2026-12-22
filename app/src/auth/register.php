@@ -98,7 +98,7 @@ use classes\auth\MyAuthClass;
 
                 $work = $Tmp->work();
                 $code = MyAuthClass::saveTmp(MyAuthClass::TYPE_LOGIN_CODE, $email, []);
-                $state = $work['state'] ?? AuthMailClass::getLoginState();
+                $state = AuthMailClass::getLoginState();
 
             }
 

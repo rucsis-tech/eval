@@ -16,7 +16,6 @@ $Console->action(function (Console $Console) {
     if (empty($email)) throw new Exception('emailアドレスを指定してください');
 
     $commands = $Console->commands;
-    pre($commands);
 
     // ----------------------------------------------------------------
     // Adminユーザー追加
@@ -35,7 +34,7 @@ $Console->action(function (Console $Console) {
     // 全権限追加
     // php user.php flatwork76@gmail.com -a
     if (isset($commands['a'])) {
-        echo "DIVISION $email -a\n";
+        echo "DIVISION $email\n";
         $Base = MyAuthClass::first('email', $email);
         if ($Base) {
             $guid = AuthMailClass::makeGUID($Base->gid);
@@ -58,8 +57,8 @@ $Console->action(function (Console $Console) {
     // php add_user.php flatwork76@gmail.com -p ****
 
     if (isset($commands['p'])) {
-        echo "CHANGE PASS $email -p\n";
         $password = trim($commands['p']);
+        echo "CHANGE PASS $email {$password}\n";
         $Base = MyAuthClass::first('email', $email);
         if ($Base) {
             $Base->setPassword($password);

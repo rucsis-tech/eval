@@ -10,7 +10,6 @@ class MailRucsisClass extends MailClass {
     private string $mailURL = 'https://dev.eval-mode.com/keiba/mail/bridge_mailsend.php'; // とりあえずDEV
     private string $distributeURL = 'https://dev.eval-mode.com/keiba/mail/bridge_douhousend.php';
 
-
     public function __construct() {
         $this->setFrom(config('EMAIL_FROM_ADDRESS'), config('EMAIL_FROM_NAME'));
     }

@@ -179,7 +179,7 @@ class MyAuthMailClass extends MyAuthClass {
      * @return array
      * @throws RandomException
      */
-    public function verifyCodeMail($email, $id = 0): array {
+    public function verifyCodeMail($email): array {
 
         // コード発行
         $verify_code = random_int(100000, 999999);
@@ -191,7 +191,7 @@ class MyAuthMailClass extends MyAuthClass {
             'email' => $email,
             'to' => $email,
             'verify_code' => $verify_code,
-            'state' => (AuthMailClass::getLoginState($id))
+            'state' => (AuthMailClass::getLoginState())
         ];
         if (empty($base)) {
             // メールアドレスが存在しない場合、存在しないメール送信

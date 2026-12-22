@@ -91,10 +91,10 @@
       <ul class="set-list">
         <li><a class="set-row">ニックネーム<span class="s-sub">eval_user</span>{*<span class="s-chev">›</span>*}</a></li>
         {*<li><a class="set-row">誕生日<span class="s-sub">未登録（登録で毎年ボーナスpt）</span><span class="s-chev">›</span></a></li>*}
-          <li class="set-row">メールアドレス<span class="s-sub">{$Smarty->Member->email}</span>{if $is_Mail == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?lk=1&prv=mail"><span class="s-link-btn">連携する</span></a>{/if}</li>
-          <li class="set-row"><span class="sns-badge line">L</span>LINE{if $is_LINE == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?lk=1&prv=line"><span class="s-link-btn">連携する</span></a>{/if}</li>
-          <li class="set-row"><span class="sns-badge google">G</span>Google{if $is_Google == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?lk=1&prv=google"><span class="s-link-btn">連携する</span></a>{/if}</li>
-          <li class="set-row"><span class="sns-badge x">𝕏</span>X{if $is_X == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?lk=1&prv=x"><span class="s-link-btn">連携する</span></a>{/if}</li>
+          <li class="set-row">メールアドレス<span class="s-sub">{$Smarty->Member->email}</span>{if $is_Mail == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?type=link&prv=mail"><span class="s-link-btn">連携する</span></a>{/if}</li>
+          <li class="set-row"><span class="sns-badge line">L</span>LINE{if $is_LINE == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?type=link&prv=line"><span class="s-link-btn">連携する</span></a>{/if}</li>
+          <li class="set-row"><span class="sns-badge google">G</span>Google{if $is_Google == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?type=link&prv=google"><span class="s-link-btn">連携する</span></a>{/if}</li>
+          <li class="set-row"><span class="sns-badge x">𝕏</span>X{if $is_X == 1}<span class="s-linked">連携済み</span>{else}<a href="/auth/link?type=link&prv=x"><span class="s-link-btn">連携する</span></a>{/if}</li>
       </ul>
     
       <div class="sec-title"><h2>通知設定</h2><span class="en">NOTIFICATION</span></div>

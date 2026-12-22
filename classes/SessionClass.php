@@ -14,6 +14,7 @@ class SessionClass extends DBClass {
     static string $GUID = '';
     static string $PROVIDER = '';
     static string $STATE = '';
+    static string $STATE_TYPE = '';
     static array $WORK = [];
 
 
@@ -206,6 +207,7 @@ class SessionClass extends DBClass {
 
         self::$EMAIL = $profile['email'] ?? '';
         self::$STATE = $state;
+        self::$STATE_TYPE = $states['state_type'] ?? '';
         self::$EXPIRE_AT = $expire_at;
         self::$ACCESS_TOKEN = $accessToken;
         self::$REFRESH_TOKEN = $refreshToken;

@@ -26,7 +26,7 @@ $ApiAdmin->action(function (ApiAdmin $API, $request) {
     if (!$guid) {
         throw new Exception("ログインtoken取得失敗" . json_encode($session));
     }
-    $User = User::getLoginUser();
+    $User = User::logined();
     //$API->auth(Admin::UserLogin);
 
     $Response = (object)[

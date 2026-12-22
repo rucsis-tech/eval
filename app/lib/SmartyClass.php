@@ -29,8 +29,6 @@ class SmartyClass extends Smarty {
 
         parent::__construct();
 
-        // 連続アクセス制限
-        // App::block();
         // アクセス制限チェック
         Limiter::markIPFile();
         App::restrictServerAccess();
@@ -50,10 +48,17 @@ class SmartyClass extends Smarty {
 
             // セッションログイン処理
             SessionClass::checkWebSession();
-            $User = User::logined();
+            try {
+                $User = User::logined();
+            } catch(AppException $e) {
+                SessionClass::destroy();
+                $message = $e->getMessage();
+                echo "{$message}\n";
+                exit;
+            }
             if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
 
-            $this->Member = Member::getMember(User::logined()->uid);
+            $this->Member = Member::getMember($User->uid);
             $this->Member->providor = $User->provider ?? '';
             if ($this->Member->uid) {
                 // Member - EMAIL確認

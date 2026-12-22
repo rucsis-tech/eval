@@ -29,7 +29,7 @@ class MyAuthClass extends DBClass {
     const TYPE_TOKEN = 'token';             // トークン保存
     const TYPE_TOW_STEP = 'tow-step';
     const TYPE_VERIFY_CODE = 'verify-code';   //6桁コード認証
-    const TYPE_SOCIAL_LOGIN = 'social-login'; // 連携ログイン検証用
+
 
     const EXPIRES_IN = 2592000;     // トークン有効期限
     const EXPIRES_REGISTER = 86400; // 登録メール期限
@@ -79,17 +79,19 @@ class MyAuthClass extends DBClass {
         unset($work['email']);
         $work = json_encode($work);
 
-        if ($type === self::TYPE_CHANGE) {
-            // メール変更のときのみログアウトしたら困るので TYPE_CHANGE 以外を上書きしない
-            $tmp = self::table('auth_tmp')->where('email', $email)->where('type', $type)->first();
-        } else {
-            // 自分のモノ再利用
-            $tmp = self::table('auth_tmp')->where('email', $email)->where('created_at', '>', self::date(-86400 * 30))->first();
+        if ($email) {
+            if ($type === self::TYPE_CHANGE) {
+                // メール変更のときのみログアウトしたら困るので TYPE_CHANGE 以外を上書きしない
+                $tmp = self::table('auth_tmp')->where('email', $email)->where('type', $type)->first();
+            } else {
+                // 自分のモノ再利用
+                $tmp = self::table('auth_tmp')->where('email', $email)->where('created_at', '>', self::date(-86400 * 30))->first();
+            }
         }
 
         if (empty($tmp)) {
-            // 一ヶ月以上前は誰のでも再利用
-            $tmp = self::table('auth_tmp')->where('created_at', '<', self::date(-86400 * 30))->first();
+            // 3日以上前は誰のでも再利用
+            $tmp = self::table('auth_tmp')->where('created_at', '<', self::date(-86400 * 3))->first();
         }
 
         if ($tmp) {
@@ -169,7 +171,7 @@ class MyAuthClass extends DBClass {
         $Auth = self::create($email, $work);
         if ($password) $Auth->setPassword($password);
 
-        if (empty($work['state'])) $work['state'] = AuthMailClass::getLoginState(0);
+        $work['state'] = AuthMailClass::getLoginState(AuthClass::STATE_ENTRY);
         $work['code'] = self::saveTmp(self::TYPE_LOGIN_CODE, $email, []);
         $work['gid'] = $Auth->gid;
 
@@ -407,7 +409,7 @@ class MyAuthClass extends DBClass {
 
     public function change($hash) {
         // ハッシュから取得
-        $tmp = $this->getAuthTmp($hash);
+        $tmp = self::getAuthTmp($hash);
         $email = $tmp['email'];
         $work = json_decode($tmp['work'], true);
         $new_email = $work['new_email'];
@@ -454,6 +456,12 @@ class MyAuthClass extends DBClass {
         return $profile;
     }
 
+    static public function getTmp($hash): self {
+        return self::table('auth_tmp')
+            ->where('hash', $hash)
+            ->where('created_at', '>', self::date(time() - 86400 * 3))
+            ->first();
+    }
 
     /**
      * 仮登録ハッシュ照合
@@ -462,12 +470,12 @@ class MyAuthClass extends DBClass {
      * @throws Exception
      */
 
-    public function getAuthTmp($hash): array {
+    static public function getAuthTmp($hash): array {
         //期限切れ処理
-        $this->TmpClean();
+        self::TmpClean();
 
         $sql = "SELECT * FROM `auth_tmp` WHERE `hash` = ? AND created_at > ?";
-        $res = self::sql($sql, [$hash, $this->date(time() - 86400 * 30)]);
+        $res = self::sql($sql, [$hash, self::date(time() - 86400 * 30)]);
         if (count($res) == 0) {
             throw new Exception('No Auth Tmp');
         }
@@ -477,9 +485,9 @@ class MyAuthClass extends DBClass {
 
 
     // 有効期限切れ処理
-    protected function TmpClean() {
+    static protected function TmpClean() {
         $sql = "DELETE FROM `auth_tmp` WHERE `created_at` < ? ";
-        $res = self::sql($sql, [$this->date(time() - 86400 * 30)]);
+        $res = self::sql($sql, [self::date(time() - 86400 * 30)]);
     }
 
 
