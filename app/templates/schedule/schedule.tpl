@@ -83,6 +83,7 @@
                     {if $day_slots !== null && isset($day_slots.win5_on)}
                         {assign var=win5_day value=$day_slots.win5_on+0}
                     {/if}
+                    {assign var=day_link_active value=($day_ymd > $schedule_top_link_cutoff_ymd)}
                     {assign var=top_href value='/'}
                     {assign var=has_venue_rows value=false}
                     {if $day_slots !== null}
@@ -96,8 +97,12 @@
                         {/foreach}
                     {/if}
                     <li>
-                        <a class="day-card" href="{$top_href|escape:'html'}"
+                        {if $day_link_active}
+                            <a class="day-card" href="{$top_href|escape:'html'}"
                            data-day="{$day|escape}" title="タップで{$day_md|escape}の確率テーブルへ">
+                        {else}
+                            <span class="day-card off" data-day="{$day|escape}">
+                        {/if}
                             <span class="d-date">
                                 <span class="d-num">{$day_num|escape}</span><br>
                                 <span class="d-dow"></span>
@@ -145,7 +150,7 @@
                                 {/if}
                             </span>
                             <span class="d-chev">›</span>
-                        </a>
+                        {if $day_link_active}</a>{else}</span>{/if}
                     </li>
                     {/foreach}
                 </ul>

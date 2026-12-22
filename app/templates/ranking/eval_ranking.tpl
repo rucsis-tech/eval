@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/ranking/eval_ranking.css?v=20261219e">
+    <link rel="stylesheet" href="/css/ranking/eval_ranking.css?v=20261222a">
 {/block}
 
 {block name="content"}
@@ -39,7 +39,10 @@
         </div>
 
         {foreach from=$ranking_days item=day}
-        <div class="rk-day-panel"{if !$day.is_active} hidden{/if} data-date-code="{$day.date_code|escape}">
+        <div class="rk-day-panel"{if !$day.is_active} hidden{/if}
+             data-date-code="{$day.date_code|escape}"
+             data-guest-mask="{if $day.guest_mask}1{else}0{/if}"
+             data-guest-lock-msg="{$day.guest_lock_msg|escape}">
             <div class="g-side">
                 <div class="day-sum">
                     <span class="ds-lbl">
@@ -70,7 +73,7 @@
                         <li class="rk-empty">この日の掲載データはありません</li>
                     {/if}
                 </ul>
-                <p class="rk-note">{$day.note|escape}</p>
+                {* <p class="rk-note">{$day.note|escape}</p> *}
 
                 {if $day.cta}
                 <div class="rk-cta {$day.cta.cls|escape}">
@@ -87,5 +90,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/ranking/eval_ranking.js?v=20261219f"></script>
+    <script src="/js/ranking/eval_ranking.js?v=20261222a"></script>
 {/block}

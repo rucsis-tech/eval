@@ -9,7 +9,9 @@ define ("ERROR_PARAM_MONTH", 2 );
 define ("ERROR_NO_DATA", 3 );
 define ('FIRST_YEAR', 2026);    // 遷移用年リストの最古年（上限は schedule_max_ym＝DB）
 /** 月切替「‹」で遡れる下限（YYYYMM） */
-define ('SCHEDULE_MIN_YM', '202611');
+define ('SCHEDULE_MIN_YM', '202612');
+/** 日別リンクなしの設定日（この日付以前・同日を含む、YYYYMMDD） */
+define ('SCHEDULE_TOP_LINK_CUTOFF_YMD', '20261220');
 /** race_kaisai に存在する最終開催日から表示上限 YYYYMM を得る */
 function schedule_load_max_ym(): string {
     $min_day = substr(SCHEDULE_MIN_YM, 0, 4) . '-' . substr(SCHEDULE_MIN_YM, 4, 2) . '-01';
@@ -131,6 +133,7 @@ function schedule_week_overlaps_ym(array $week_info, string $ym): bool {
     $next_ym = schedule_shift_ym($ym, 1);
     $schedule_has_next = ($next_ym <= $schedule_max_ym);
     $Smarty->assign('schedule_min_ym', SCHEDULE_MIN_YM);
+    $Smarty->assign('schedule_top_link_cutoff_ymd', SCHEDULE_TOP_LINK_CUTOFF_YMD);
     $Smarty->assign('schedule_max_ym', $schedule_max_ym);
     $Smarty->assign('schedule_has_prev', $schedule_has_prev);
     $Smarty->assign('schedule_has_next', $schedule_has_next);

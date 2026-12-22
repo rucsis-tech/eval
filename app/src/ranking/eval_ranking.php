@@ -30,16 +30,12 @@ function ranking_hasso_disp($hasso_jikoku) {
     return (string)$hasso_jikoku;
 }
 
-/** @return array{limit:int,lock_area:?string,msg:string} */
-function ranking_member_rule(string $member_type): array {
-    $rules = [
-        'guest' => ['limit' => 3, 'lock_area' => null, 'msg' => '無料登録で4位以下を表示'],
-        'free' => ['limit' => 10, 'lock_area' => null, 'msg' => 'サブスクで11位以下を表示'],
-        'sub_chuo' => ['limit' => 99, 'lock_area' => 'local', 'msg' => '地方はプラン対象外'],
-        'sub_chiho' => ['limit' => 99, 'lock_area' => 'jra', 'msg' => '中央はプラン対象外'],
-        'sub_full' => ['limit' => 99, 'lock_area' => null, 'msg' => ''],
-    ];
-    return $rules[$member_type] ?? $rules['guest'];
+/** ログイン前ゲスト向けマスク（過去日以外＝当日・未来・4位以下） */
+const RANKING_GUEST_MASK_LIMIT = 3;
+const RANKING_GUEST_LOCK_MSG = '無料登録で4位以下を表示';
+
+function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
+    return !$is_archive && $member_type === 'guest';
 }
 
 (function () {
@@ -71,9 +67,6 @@ function ranking_member_rule(string $member_type): array {
     }else{
         $base_day = $_GET['code'];
     }
-    //$base_day = "20261205"; //デバックダミー／実際には該当する開催日を充てる　⇒　削除する際は『表示確認用』のブロックあわせて削除する
-    //var_dump($base_day);
-
 
     $target_days = [];
     foreach ($last_week_list as $item) {
@@ -182,7 +175,7 @@ function ranking_member_rule(string $member_type): array {
     $home_url = $protocol . $host . "/";
     $Smarty->assign('home_url', $home_url);
 
-    $member_type = 'guest';
+    $member_type = (string)($Smarty->Member->member_type ?? 'guest');
 
     //-------------------------------------
     //Evalベースデータ勝利確率取得（開催日別）
@@ -260,46 +253,6 @@ function ranking_member_rule(string $member_type): array {
         $rows_by_day[$day_key] = $day_rows;
     }
 
-    // 20261205表示確認用の処理　日付タブ（今週の開催日）と DB の開催日がずれたとき、掲載データのある日でタブを組み直す
-    // 『$base_day = "20261205";』を外す際にこのブロックも削除する
-    // $data_day_codes = array_keys($rows_by_day);
-    // sort($data_day_codes);
-    // $tab_day_codes = array_column($kaisai_date_list, 'date_code');
-    // if (!empty($data_day_codes) && count(array_intersect($tab_day_codes, $data_day_codes)) === 0) {
-    //     $pick = array_slice($data_day_codes, 0, 3);
-    //     while (count($pick) < 3) {
-    //         $last = $pick[count($pick) - 1];
-    //         $next = date('Ymd', strtotime($last) + 86400);
-    //         $pick[] = $next;
-    //     }
-    //     $kaisai_date_list = [];
-    //     $true_count = 0;
-    //     foreach ($pick as $code) {
-    //         $date_obj = DateTime::createFromFormat('Ymd', $code);
-    //         $w = $date_obj->format('w');
-    //         $is_active = ($code === $base_day);
-    //         if ($is_active) {
-    //             $true_count = 1;
-    //         }
-    //         $kaisai_date_list[] = [
-    //             'display_date' => $date_obj->format('n/j') . '(' . $week[$w] . ')',
-    //             'date_code' => $code,
-    //             'date_suffix' => $ranking_date_suffix($code),
-    //             'is_active' => $is_active,
-    //         ];
-    //     }
-    //     if ($true_count === 0) {
-    //         foreach ($kaisai_date_list as $i => $tab) {
-    //             $kaisai_date_list[$i]['is_active'] = ($tab['date_code'] === $base_day);
-    //         }
-    //         if (!in_array($base_day, array_column($kaisai_date_list, 'date_code'), true)) {
-    //             $kaisai_date_list[count($kaisai_date_list) - 1]['is_active'] = true;
-    //         }
-    //     }
-    //     $Smarty->assign('kaisai_date_list', $kaisai_date_list);
-    // }
-    // ↑ここまで20261205表示確認用の処理
-
     // 開催日ごとに race_info からレース名・発走時刻・確定フラグを引く
     $race_meta_by_day = [];
     foreach ($kaisai_date_list as $tab) {
@@ -315,7 +268,6 @@ function ranking_member_rule(string $member_type): array {
         }
     }
 
-    $member_rule = ranking_member_rule($member_type);
     // 日付タブ1件＝Smarty の rk-day-panel 1枚分（一覧・サマリー・注記・CTA）
     $ranking_days = [];
     foreach ($kaisai_date_list as $tab) {
@@ -349,22 +301,17 @@ function ranking_member_rule(string $member_type): array {
             $display_rows[] = $raw;
         }
 
-        // 会員種別による順位ロック（確定アーカイブ日は全開放）
+        // ログイン前のみ・過去日以外で4位以下をマスク（確定アーカイブは全公開／無料・サブスクは常に全公開）
+        $guest_mask = ranking_apply_guest_mask($member_type, $is_archive);
         $visible_unlocked = 0;
         foreach ($display_rows as $i => &$row) {
             $rank = $i + 1;
             $row['rank'] = $rank;
             $row['locked'] = false;
             $row['lock_msg'] = '';
-            if (!$is_archive) {
-                $over = $rank > $member_rule['limit'];
-                $area_locked = $member_rule['lock_area'] && $row['area'] === $member_rule['lock_area'];
-                if ($over || $area_locked) {
-                    $row['locked'] = true;
-                    $row['lock_msg'] = $member_rule['msg'];
-                } else {
-                    $visible_unlocked++;
-                }
+            if ($guest_mask && $rank > RANKING_GUEST_MASK_LIMIT) {
+                $row['locked'] = true;
+                $row['lock_msg'] = RANKING_GUEST_LOCK_MSG;
             } else {
                 $visible_unlocked++;
             }
@@ -387,22 +334,22 @@ function ranking_member_rule(string $member_type): array {
         $fin_n = count($finished);
         $rate = $fin_n ? (int)round(($c1 + $c2 + $c3) / $fin_n * 100) : 0;
 
-        if ($is_archive) {
-            $note = '※ 確定アーカイブ：全レース終了後に最終確率・結果・期待値の最終値で凍結（以後不変）。過去日はどなたでも全て閲覧できます。掲載＝'
-                . $rule_label . '（バックエンド設定）。';
-        } else {
-            $note = '※ デイリー掲載（掲載＝' . $rule_label . '・管理画面で設定）。毎日前日18:00に公開し、確率は表示した時点の値です（発走約30分前に最終補正され、掲載馬・順位が変わることがあります）。発走後も馬は残り、着順が流れ込みます。表示中 '
-                . $visible_unlocked . '頭／対象 ' . count($display_rows) . '頭。';
-        }
+        // if ($is_archive) {
+        //     $note = '※ 確定アーカイブ：全レース終了後に最終確率・結果・期待値の最終値で凍結（以後不変）。過去日はどなたでも全て閲覧できます。掲載＝'
+        //         . $rule_label;
+        // } else {
+        //     $note = '※ デイリー掲載（掲載＝' . $rule_label . '・管理画面で設定）。毎日前日18:00に公開し、確率は表示した時点の値です（発走約30分前に最終補正され、掲載馬・順位が変わることがあります）。発走後も馬は残り、着順が流れ込みます。表示中 '
+        //         . $visible_unlocked . '頭／対象 ' . count($display_rows) . '頭。';
+        // }
 
         $cta = null;
-        if (!$is_archive && $member_type === 'guest') {
+        if ($guest_mask) {
             $cta = [
                 'cls' => 'guest',
                 'lead' => '4位以下のランキングは<b>無料登録</b>で<br>すべて見られます',
                 'sub' => 'メールアドレスだけ・30秒で完了',
                 'btn' => '今すぐ無料登録 ▶',
-                'href' => $home_url . 'auth/entry',
+                'href' => '/auth/entry',
             ];
         } elseif ($is_archive && $member_type === 'guest') {
             $cta = [
@@ -410,7 +357,7 @@ function ranking_member_rule(string $member_type): array {
                 'lead' => '<b>今日の</b>確率上位馬は<br>無料登録でチェックできます',
                 'sub' => '昨日の成績は答え合わせ済み。今日の上位馬は毎朝更新',
                 'btn' => '今すぐ無料登録 ▶',
-                'href' => $home_url . 'auth/entry',
+                'href' => '/auth/entry',
             ];
         }
 
@@ -420,6 +367,8 @@ function ranking_member_rule(string $member_type): array {
             'is_active' => $tab['is_active'],
             'is_archive' => $is_archive,
             'is_today' => $is_today,
+            'guest_mask' => $guest_mask,
+            'guest_lock_msg' => RANKING_GUEST_LOCK_MSG,
             'rows' => $display_rows,
             'stats' => [
                 'total' => count($display_rows),
@@ -429,7 +378,7 @@ function ranking_member_rule(string $member_type): array {
                 'c3' => $c3,
                 'rate' => $rate,
             ],
-            'note' => $note,
+            // 'note' => $note,
             'cta' => $cta,
         ];
     }
@@ -468,7 +417,7 @@ function ranking_member_rule(string $member_type): array {
     $Smarty->assign([
         'gnav_active' => 'ranking',
         'member_type' => $member_type,
-        'is_login' => false,
+        'is_login' => ($member_type !== 'guest'),
         'user_point' => 7777,
         'today_hit_count' => 14,
         'mypage_active' => false,

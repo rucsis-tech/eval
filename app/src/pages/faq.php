@@ -1,5 +1,5 @@
 <?php
-//よくある質問・料金プラン
+//よくある質問
 
 (function () {
 
@@ -39,7 +39,7 @@
         'show_footer' => true,
     ]);
 
-    $title = "よくある質問・料金プラン";
+    $title = "よくある質問";
     $title_url = $home_url . "pages/faq";
     $Smarty->assign('title', $title);
     $Smarty->assign('title_url', $title_url);
