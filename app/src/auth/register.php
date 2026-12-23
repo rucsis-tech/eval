@@ -93,7 +93,7 @@ use classes\auth\MyAuthClass;
                 $code = $work['code'] ?? '';
                 // 連携なのか
                 $StateHash = MyAuthClass::getTmp($state);
-                if ($StateHash && $StateHash->type = AuthClass::STATE_LINK) $redirect_url = '/mypage/mypage';
+                if ($StateHash && $StateHash->type == AuthClass::STATE_LINK) $redirect_url = '/mypage/mypage';
 
             } else {
                 // 既存ログイン MyAuthClass::TYPE_VERIFY_CODE
