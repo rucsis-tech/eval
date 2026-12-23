@@ -16,7 +16,7 @@
     $email = strip_tags($_REQUEST['email'] ?? '');
     $type = strip_tags($_REQUEST['type'] ?? '');
     $body = strip_tags($_REQUEST['body'] ?? '');
-
+    $name = ''; // ない
 
     $data = [
         'email' => $email,
