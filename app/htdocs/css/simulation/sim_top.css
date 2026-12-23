@@ -46,6 +46,29 @@
     display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:11px;color:var(--text-sub);
     flex-wrap:wrap;
   }
+  /* 閲覧権：未解放レースはシミュレーション不可（モック 2026-12-03 準拠） */
+  body.sim-locked .lk-dim,
+  body.sim-locked #kindChips,
+  body.sim-locked #methodChips,
+  body.sim-locked #ninkiRow,
+  body.sim-locked #modeRow,
+  body.sim-locked #selNote,
+  body.sim-locked #countBar,
+  body.sim-locked .btn-win5{opacity:.3;pointer-events:none;}
+  body.sim-locked #selWrap{opacity:.3;pointer-events:none;filter:blur(3px);}
+  body.sim-locked #resultSec{display:none !important;}
+  .acc-card{margin:4px 12px 12px;border:1px solid #3a4150;border-radius:14px;background:var(--bg-sunken);padding:14px;text-align:center;}
+  .acc-card .ai{width:40px;height:40px;border-radius:12px;margin:0 auto;display:grid;place-items:center;background:#222733;border:1px solid #3a4150;}
+  .acc-card .ai svg{width:20px;height:20px;stroke:#c3c9d4;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+  .acc-card b{display:block;font-size:13.5px;font-weight:900;color:#fff;margin-top:8px;}
+  .acc-card p{font-size:10.5px;color:var(--text-sub);line-height:1.7;margin-top:4px;}
+  .acc-card .go{
+    display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;border-radius:14px;padding:12px;
+    font-size:13px;font-weight:900;background:linear-gradient(135deg,#d6ff3a,#a8e000);color:#101406;cursor:pointer;
+    text-decoration:none;
+  }
+  .acc-card .go small{display:block;font-size:9.5px;font-weight:700;opacity:.75;}
+
   .race-info b{color:#fff;font-size:13px;}
   .race-info .g1{background:var(--subsc);color:#fff;font-size:9px;font-weight:900;padding:1px 7px;border-radius:2px;}
   .race-info .win5{background:#c8f31d;color:#000;font-size:9px;font-weight:900;padding:1px 7px;border-radius:2px;}

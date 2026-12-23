@@ -14,7 +14,7 @@
 
 {block name="extra_css"}{/block}
 </head>
-<body>
+<body{if $body_page_class|default:'' != ''} class="{$body_page_class|escape:'html'}"{/if}>
     <div class="sp">
 
         {* 共通ヘッダー *}

@@ -10,6 +10,7 @@ const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
 const MARK_CYCLE = ['', '◉', '◎', '◯', '▲', '☆', '△', '×', '消'];
 const MARK_SET = new Set(MARK_CYCLE);
 const simBoot = window.SIM_PAGE || {};
+const simLocked = !!simBoot.locked;
 const currentRaceCode = String(
   simBoot.currentRaceCode || new URLSearchParams(window.location.search).get('rc') || ''
 ).trim();
@@ -133,8 +134,14 @@ function colsFor(kind, method){
 
 // ---- 買い方に応じた選択列（馬行は Smarty 済み） ----
 function renderTable(){
-  const cols = colsFor(kind, method);
   selHead.querySelectorAll('.sel-head-pick').forEach(el => el.remove());
+  selBody.querySelectorAll('.sel-pick').forEach(td => td.remove());
+  if (simLocked) {
+    updateNote();
+    updateCount();
+    return;
+  }
+  const cols = colsFor(kind, method);
   cols.forEach(c => {
     const th = document.createElement('th');
     th.className = 'sel-head-pick';
@@ -334,6 +341,7 @@ function rowHTML(r, rank){
     <td class="ev${evCell.hi ? ' hi' : ''}">${evCell.text}</td></tr>`;
 }
 calcBtn.addEventListener('click', () => {
+  if (simLocked) return;
   const cs = combos();
   if(!cs.length) return;
   const rows = cs.map(c => ({c, hit: hitProb(c)})).sort((a,b) => b.hit - a.hit);
@@ -347,6 +355,7 @@ calcBtn.addEventListener('click', () => {
 
 // ---- 人気順ビュー：現在オッズの人気順に組み合わせ＋的中確率＋期待値を表示 ----
 function renderNinki(){
+  if (simLocked) return;
   const rows = allCombos()
     .map(c => {
       const hit = hitProb(c);

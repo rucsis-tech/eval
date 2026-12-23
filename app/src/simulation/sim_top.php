@@ -64,6 +64,57 @@ function sim_top_prob_pct_display($val) {
 }
 
 /** @param array<int, array<string, mixed>> $race_uma_list */
+function sim_top_resolve_has_license($Smarty, string $race_code, int $need_points, int $result_open): bool {
+    if ($result_open === 1) {
+        return true;
+    }
+    if ($race_code === '' || strlen($race_code) !== 16) {
+        return false;
+    }
+    $uid = $Smarty->Member->uid ?? '';
+    if (empty($uid)) {
+        return false;
+    }
+    if (($Smarty->Member->member_type ?? '') === 'subsc') {
+        return true;
+    }
+    if ($need_points === 0) {
+        return true;
+    }
+    try {
+        $license_rows = BaseData::defaultRaceQuery(
+            substr($race_code, 0, 8),
+            substr($race_code, 8, 2),
+            $uid
+        )->all();
+        $race_num = (int)substr($race_code, 14, 2);
+        if (!empty($license_rows[$race_num - 1]->licensed_at)) {
+            return true;
+        }
+    } catch (Throwable $e) {
+        return false;
+    }
+    return false;
+}
+
+function sim_top_need_points_for_race(string $race_code): int {
+    $need_points = 10000;
+    if ($race_code === '' || strlen($race_code) !== 16) {
+        return $need_points;
+    }
+    try {
+        $base_race = BaseData::defaultRaceQuery(substr($race_code, 0, 8), substr($race_code, 8, 2))->all();
+        foreach ($base_race as $row) {
+            if (($row->race_code ?? '') === $race_code) {
+                return (int)($row->need_points ?? $need_points);
+            }
+        }
+    } catch (Throwable $e) {
+    }
+    return $need_points;
+}
+
+/** @param array<int, array<string, mixed>> $race_uma_list */
 function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code): void {
     if ($race_code === '' || $race_uma_list === []) {
         return;
@@ -492,6 +543,23 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         'hasso' => $hasso,
     ];
 
+    // 結果確定（閲覧権・merge 前に判定）
+    $result_open = 0;
+    $race_result = [];
+    if (!empty($current_race->result)) {
+        if (is_string($current_race->result)) {
+            $decoded = json_decode($current_race->result, true);
+            $race_result = is_array($decoded) ? $decoded : [];
+        } elseif (is_array($current_race->result)) {
+            $race_result = $current_race->result;
+        }
+    }
+    $commit = (int)($race_result['commit'] ?? $ri['commit'] ?? 0);
+    if ($commit >= 5 && $commit <= 7) {
+        $result_open = 1;
+    }
+    $need_points = sim_top_need_points_for_race((string)$current_raceCode);
+    $has_license = sim_top_resolve_has_license($Smarty, (string)$current_raceCode, $need_points, $result_open);
 
     //出走馬情報取得
 
@@ -500,7 +568,9 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     if (!is_array($race_uma_list)) {
         $race_uma_list = [];
     }
-    sim_top_merge_basedata_probs($race_uma_list, (string)$current_raceCode);
+    if ($has_license) {
+        sim_top_merge_basedata_probs($race_uma_list, (string)$current_raceCode);
+    }
   //var_dump($race_uma_list);
 
     // 結果ビュー用（中身は生の info 配列・着順で並べ替えのみ）
@@ -515,22 +585,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
 
 
 
-    // 結果・払戻（commit 5〜7＝レース確定。haraimodoshi は race_info.result 内）
-    $result_open = 0;
+    // 払戻（commit 5〜7＝レース確定。haraimodoshi は race_info.result 内）
     $payout_rows = [];
-    $race_result = [];
-    if (!empty($current_race->result)) {
-        if (is_string($current_race->result)) {
-            $decoded = json_decode($current_race->result, true);
-            $race_result = is_array($decoded) ? $decoded : [];
-        } elseif (is_array($current_race->result)) {
-            $race_result = $current_race->result;
-        }
-    }
-    $commit = (int)($race_result['commit'] ?? $ri['commit'] ?? 0);
-    if ($commit >= 5 && $commit <= 7) {
-        $result_open = 1;
-    }
     if ($result_open === 1) {
         $haraimodoshi = $race_result['haraimodoshi'] ?? [];
         if (!is_array($haraimodoshi)) {
@@ -608,6 +664,40 @@ _999:
     if (!isset($tab_mode)) {
         $Smarty->assign('tab_mode', TAB_MODE_SHUTUBA);
     }
+    if (!isset($has_license)) {
+        $has_license = false;
+    }
+    if (!isset($need_points)) {
+        $need_points = sim_top_need_points_for_race((string)($current_raceCode ?? ''));
+    }
+
+    $member_type = (string)($Smarty->Member->member_type ?? 'guest');
+    $is_login = ($member_type !== 'guest');
+    $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !empty($race_uma_list);
+    $sim_lock_label = '';
+    if ($sim_show_lock) {
+        $jn = trim($race_joho['jyo_name'] ?? '');
+        $rb = (int)($race_joho['race_bango'] ?? 0);
+        $sim_lock_label = ($jn !== '' ? $jn : '') . ($rb > 0 ? $rb . 'R' : '') . ' はまだ解放されていません';
+    }
+    $sim_acc_go_href = '/auth/entry';
+    $sim_acc_go_sub = '無料登録で好走確率・期待値を見る';
+    if ($sim_show_lock && $member_type !== 'guest') {
+        $sim_acc_go_href = '/?rc=' . rawurlencode((string)$current_raceCode);
+        $sim_acc_go_sub = $need_points > 0
+            ? ('無料チケット／' . (int)$need_points . 'pt／サブスク')
+            : '';
+    }
+
+    $Smarty->assign('has_license', $has_license);
+    $Smarty->assign('need_points', $need_points);
+    $Smarty->assign('sim_show_lock', $sim_show_lock);
+    $Smarty->assign('sim_lock_label', $sim_lock_label);
+    $Smarty->assign('sim_acc_go_href', $sim_acc_go_href);
+    $Smarty->assign('sim_acc_go_sub', $sim_acc_go_sub);
+    if ($sim_show_lock) {
+        $Smarty->assign('body_page_class', 'sim-locked');
+    }
 
 
     //--------------------------------------------------
@@ -684,9 +774,9 @@ _999:
 
     $Smarty->assign([
         'gnav_active' => 'sim',
-        'member_type' => 'guest',
-        'is_login' => false,
-        'user_point' => 7777,
+        'member_type' => $member_type,
+        'is_login' => $is_login,
+        'user_point' => (int)($Smarty->Member->point ?? 0),
         'today_hit_count' => 14,
         'mypage_active' => false,
     ]);
