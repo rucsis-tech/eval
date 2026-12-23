@@ -74,7 +74,7 @@
     $Mail->sendMail('Inquiry', $data);
 
     // 運営に通知メール送信
-    $data['email'] = config('SUPPORT_MAIL_ADDRESS');
+    $data['email'] = "support@eval-mode.com";
     $res = $Mail->sendMail('InquiryInfo', $data);
 
 
