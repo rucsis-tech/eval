@@ -11,15 +11,11 @@ use Smarty\Smarty;
 class SmartyClass extends Smarty {
 
     public array $const = [];
+    public array $JSON = [];
     public string $method = '';
-    public array $messages = [];
     public Member|null $Member = null;
     public SubscriptionEx|null $Subscription = null;
     public bool $isLogin = false;
-    private string $cookie_name = 'app_msg';
-
-
-    private static string $TRQ2PARAM = '';
     private static array $watches = [];
 
     /**
@@ -30,18 +26,10 @@ class SmartyClass extends Smarty {
         parent::__construct();
 
         // アクセス制限チェック
-        Limiter::markIPFile();
+        Limiter::balancer();
         App::restrictServerAccess();
 
         $this->method = $_SERVER["REQUEST_METHOD"] ?? '';
-        // Message Cookie
-        $this->messages = [];
-        try {
-            $messages = json_decode($_COOKIE[$this->cookie_name], true);
-            if (!empty($messages)) $this->messages = $messages;
-        } catch (Exception $e) {
-            $this->setMessage([]);
-        }
 
         // WEBセッション処理とユーザー認証
         if ($session_enable) {
@@ -51,10 +39,7 @@ class SmartyClass extends Smarty {
             try {
                 $User = User::logined();
             } catch(AppException $e) {
-                SessionClass::destroy();
-                $message = $e->getMessage();
-                echo "{$message}\n";
-                exit;
+                $this->location('/error', $e->getMessage());
             }
             if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
 
@@ -77,7 +62,7 @@ class SmartyClass extends Smarty {
                 }
                 // last_login 更新
                 if (\classes\SessionClass::$STATE) {
-                    User::sql("UPDATE member_condition SET ua_id=? , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID(), $uid]);
+                    User::sql("UPDATE member_condition SET ua_id=? , last_login_at = NOW() WHERE uid= ?", [AppLog::getUAID(), $User->uid]);
                 }
                 // サブスク確認
                 $this->Subscription = SubscriptionEx::currentQuery($this->Member->uid, SubscriptionEx::KIND_CENTER)->first();
@@ -114,38 +99,16 @@ class SmartyClass extends Smarty {
 
     }
 
-    /**
-     * Cookieにメッセージ保存
-     * @param $array
-     * @return void
-     */
-
-    public function addMessage($array): void {
-        $this->setMessage(array_merge($this->messages, $array));
-    }
-
-    public function setMessage($array): void {
-        $this->messages = $array;
-        setcookie($this->cookie_name, json_encode($this->messages), time() + 86400);
-    }
-
-    public function resetMessage(): array {
-        $messages = $this->messages;
-        setcookie($this->cookie_name, '', time() + 86400);
-        $this->messages = [];
-        return $messages;
-    }
 
     /**
      * 遷移
      * @param $url
-     * @param $message
      * @return void
      */
 
     #[NoReturn]
-    public function location($url, $message = []) {
-        if ($message) $this->addMessage($message);
+    public function location($url, $message = null) {
+        if ($message) setcookie("app_message", $message, time() + 86000, '/');
         header("Location: " . $url);
         exit();
     }
@@ -155,6 +118,7 @@ class SmartyClass extends Smarty {
      * @param $method
      * @param $function
      * @return ?bool
+     * @throws Exception
      */
     public function method($method, $function): ?bool {
         try {
@@ -199,20 +163,6 @@ class SmartyClass extends Smarty {
         }
 
         return $function($this);
-    }
-
-    /**
-     * テンプレート出力
-     * @param $tmplate
-     * @return void
-     * @throws SmartyException
-     */
-
-    public function admin($tmplate) {
-
-        $this->assign('template', $tmplate);
-        $this->display('admin/app.tpl');
-
     }
 
     public function display($template = null, $cache_id = null, $compile_id = null) {

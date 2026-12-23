@@ -82,8 +82,6 @@ use classes\auth\MyAuthMailClass;
 
         } catch (AppException $e) {
 
-            prex($e->getMessage());
-
             $Smarty->assign('message', $e->getMessage());
             $Smarty->display('auth/entry.tpl');
 

@@ -1,6 +1,7 @@
 <?php
 //会員登録（コード認証）
 
+use classes\auth\AuthClass;
 use classes\auth\AuthMailClass;
 use classes\auth\MyAuthClass;
 
@@ -90,6 +91,9 @@ use classes\auth\MyAuthClass;
                 Model::commit();
                 $state = $work['state'] ?? '';
                 $code = $work['code'] ?? '';
+                // 連携なのか
+                $StateHash = MyAuthClass::getTmp($state);
+                if ($StateHash && $StateHash->type = AuthClass::STATE_LINK) $redirect_url = '/mypage/mypage';
 
             } else {
                 // 既存ログイン MyAuthClass::TYPE_VERIFY_CODE

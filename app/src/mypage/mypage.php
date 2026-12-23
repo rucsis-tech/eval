@@ -14,17 +14,17 @@
     }
 
     //SNS連携状態
-    $auths = User::logined()->getAuths();
+    $user_auths = User::logined()->getAuths();
     $auth = User::logined()->provider;
     $is_Mail = 0;
     $is_LINE = 0;
     $is_Google = 0;
     $is_X = 0;
-    foreach ($auths as $auth) {
-        if ($auth->provider == \classes\auth\AuthMailClass::$provider) $is_Mail = 1;
-        if ($auth->provider == \classes\auth\AuthLineClass::$provider) $is_LINE = 1;
-        if ($auth->provider == \classes\auth\AuthGoogleClass::$provider) $is_Google = 1;
-        if ($auth->provider == \classes\auth\AuthXClass::$provider) $is_X = 1;
+    foreach ($user_auths as $user_auth) {
+        if ($user_auth->provider == \classes\auth\AuthMailClass::$provider) $is_Mail = 1;
+        if ($user_auth->provider == \classes\auth\AuthLineClass::$provider) $is_LINE = 1;
+        if ($user_auth->provider == \classes\auth\AuthGoogleClass::$provider) $is_Google = 1;
+        if ($user_auth->provider == \classes\auth\AuthXClass::$provider) $is_X = 1;
     }
 
     $Smarty->assign('auth', $auth);

@@ -6,10 +6,6 @@ vmstat 1 2 | sed '1, 3d' | awk '{print $13 + $14}' > /tmp/ec2.cpu
 # Load Average
 uptime | awk '{print $10}' | sed -e "s/,\$//" > /tmp/ec2.lav
 
-# api-CPU使用率
-cp /mnt/efs/vmstat/api.cpu /tmp/api.cpu
-
-
 # 日付付き出力ログ
 mm=`date '+%M'`
 if [ $mm = "00" ]; then

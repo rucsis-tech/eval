@@ -171,7 +171,7 @@ class MyAuthClass extends DBClass {
         $Auth = self::create($email, $work);
         if ($password) $Auth->setPassword($password);
 
-        $work['state'] = AuthMailClass::getLoginState(AuthClass::STATE_ENTRY);
+        $work['state'] = $work['state'] ?? AuthMailClass::getLoginState(AuthClass::STATE_ENTRY);
         $work['code'] = self::saveTmp(self::TYPE_LOGIN_CODE, $email, []);
         $work['gid'] = $Auth->gid;
 
@@ -456,7 +456,7 @@ class MyAuthClass extends DBClass {
         return $profile;
     }
 
-    static public function getTmp($hash): self {
+    static public function getTmp($hash): self|null {
         return self::table('auth_tmp')
             ->where('hash', $hash)
             ->where('created_at', '>', self::date(time() - 86400 * 3))
