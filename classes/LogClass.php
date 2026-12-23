@@ -125,20 +125,31 @@ class LogClass {
 
     public static function info($message, $kind = '') {
         $kind = self::getName($kind);
-        $trace = debug_backtrace();
+        $trace = self::getTrace(DEBUG_BACKTRACE_IGNORE_ARGS);
         self::insertLog('info', $kind, [$message, $trace]);
     }
 
     public static function warning($message, $kind = '') {
         $kind = self::getName($kind);
-        $trace = debug_backtrace();
+        $trace = self::getTrace();
         self::insertLog('warning', $kind, [$message, $trace]);
     }
 
     public static function debug($message, $kind = '') {
         $kind = self::getName($kind);
-        $trace = debug_backtrace();
+        $trace = self::getTrace();
         self::insertLog('debug', $kind, [$message, $trace]);
+    }
+
+    public static function getTrace() {
+        $traces = debug_backtrace();
+        $trace = json_encode($traces);
+        if (empty($trace)) {
+            $traces = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
+        }
+        unset($traces[0]);
+        unset($traces[0]);
+        return $traces;
     }
 
     /**
