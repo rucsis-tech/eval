@@ -110,7 +110,7 @@ use classes\auth\MyAuthClass;
 
         } catch (AppException $e) {
 
-            $Smarty->assign('email', $email);
+            $Smarty->assign('register_email', $email);
             $Smarty->assign('error', $e->getMessage());
             $Smarty->display("auth/register.tpl");
 
