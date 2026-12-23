@@ -40,7 +40,7 @@ class AuthXClass extends AuthClass {
 
         $authUrl = 'https://twitter.com/i/oauth2/authorize?' . http_build_query($params);
 
-        if (isset($_GET['redirect_url'])) setcookie('redirect_step', $redirect_url, time() + 86400);
+        setcookie('redirect_step', $redirect_url, time() + 86400, '/');
 
         return $authUrl;
     }
