@@ -57,8 +57,8 @@
             </div>
 
             {if $show_win5_link|default:false}
-                <a class="btn-win5" id="win5Top" href="{$sim_win5_href|escape:'html'}">
-                    <span class="w5b">WIN5</span>的中確率算出 ▶<small>本日15:00 販売締切</small>
+                <a class="btn-win5" id="win5Top" href="{$sim_win5_href|escape:'html'}"{if $win5_show_top|default:false}{else} hidden{/if}>
+                    <span class="w5b">WIN5</span>的中確率算出 ▶<small>{if $win5_deadline_hasso|default:'' != ''}開催当日{$win5_deadline_hasso|escape} {else}開催当日--:-- {/if}販売締切</small>
                 </a>
             {/if}
 
@@ -100,11 +100,14 @@
                     <tbody id="selBody">
                         {foreach from=$race_uma_list item=uma name=simUma}
                             {if $uma['umaban']|default:0 > 0}
-                                <tr data-umaban="{$uma['umaban']|escape}">
+                                {assign var=sim_win_disp value=$uma['tansho_b_disp']|default:''}
+                                {assign var=sim_fuku_disp value=$uma['fukusho_b_disp']|default:''}
+                                <tr data-umaban="{$uma['umaban']|escape}"{if $sim_win_disp != ''} data-win-pct="{$sim_win_disp|escape}"{/if}>
                                     <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['wakuban']|escape}</span></td>
                                     <td style="font-weight:800">{$uma['umaban']|escape}</td>
                                     <td><span class="mk none">−</span></td>
-                                    <td class="name">{$uma['bamei']|default:''|escape}<span class="prob" data-win="ー" data-fuku="ー">ー</span></td>
+                                    <td class="name">{$uma['bamei']|default:''|escape}
+                                        <span class="prob prob-win{if $uma['prob_hi_win']|default:false} hi{/if}">{if $sim_win_disp == ''}ー{else}{$sim_win_disp|escape}%{/if}</span><span class="prob prob-fuku{if $uma['prob_hi_fuku']|default:false} hi{/if}" hidden>{if $sim_fuku_disp == ''}ー{else}{$sim_fuku_disp|escape}%{/if}</span></td>
                                 </tr>
                             {/if}
                         {/foreach}
@@ -134,19 +137,11 @@
                 <p class="res-note">※ 的中確率はEvalの勝利確率から算出した参考値（<b>計算時点の確率</b>に基づきます。好走確率は発走約30分前に最終補正され確定するため、確定後の再計算をおすすめします）。期待値は現在オッズ（5分毎更新）に基づくLIVE値（赤＝100%超）。実装時は30〜50件超でページ分割も可。</p>
             </div>
 
-            {if $show_win5_link|default:false}
-            <div class="demo-switch">
-                <span class="d-lbl">モック確認用：WIN5販売時間</span>
-                <button type="button" class="on" data-w="1">販売中（上部表示）</button>
-                <button type="button" data-w="0">時間外（下部表示）</button>
-            </div>
-            {/if}
-
             <div class="btm-btns">
                 {* <a class="ghost" href="#">買い目を保存して投票を続ける</a>
                 <a class="primary" href="#">金額入力へ ▶</a> *}
                 {if $show_win5_link|default:false}
-                <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}" hidden>WIN5 的中確率算出</a>
+                <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}"{if $win5_show_bottom|default:false}{else} hidden{/if}>WIN5 的中確率算出</a>
                 {/if}
                 <a class="plain" href="/">TOPへ戻る</a>
             </div>
@@ -161,5 +156,5 @@
       currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}'
     };
     </script>
-    <script src="/js/simulation/sim_top.js?v=20261217"></script>
+    <script src="/js/simulation/sim_top.js?v=20261223c"></script>
 {/block}

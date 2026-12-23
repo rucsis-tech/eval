@@ -42,6 +42,89 @@ function validateRaceCode( $rc )
     return ERROR_NONE;
 }
 
+/* BaseData の好走確率系は10倍スケール → 表示・判定は % 相当（÷10）／TOP と同じ */
+function sim_top_prob_pct_from_storage($val) {
+    if ($val === null || $val === '') {
+        return $val;
+    }
+    if (!is_numeric($val)) {
+        return $val;
+    }
+    return (float)$val / 10;
+}
+
+function sim_top_prob_pct_display($val) {
+    if ($val === null || $val === '') {
+        return '';
+    }
+    if (!is_numeric($val)) {
+        return (string)$val;
+    }
+    return number_format((float)$val, 1, '.', '');
+}
+
+/** @param array<int, array<string, mixed>> $race_uma_list */
+function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code): void {
+    if ($race_code === '' || $race_uma_list === []) {
+        return;
+    }
+    try {
+        $base_rows = BaseData::defaultUmaQuery($race_code)->all();
+        foreach ($base_rows as $row) {
+            $row->datalize();
+        }
+    } catch (Throwable $e) {
+        $base_rows = [];
+    }
+
+    $base_rate_by_umaban = [];
+    foreach ($base_rows as $items) {
+        $ub = (int)$items->umaban;
+        $base_rate_by_umaban[$ub] = [
+            'tansho' => sim_top_prob_pct_from_storage($items->tansho),
+            'tansho_b' => sim_top_prob_pct_from_storage($items->tansho_b),
+            'fukusho_b' => sim_top_prob_pct_from_storage($items->fukusho_b ?? null),
+            'tan_kitai_b' => $items->tan_kitai_b,
+            'fuku_kitai_b' => $items->fuku_kitai_b,
+            'nichaku' => sim_top_prob_pct_from_storage($items->nichaku),
+            'sanchaku' => sim_top_prob_pct_from_storage($items->sanchaku),
+        ];
+    }
+
+    $horse_count = count($race_uma_list);
+    foreach ($race_uma_list as $i => $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub >= 1 && isset($base_rate_by_umaban[$ub])) {
+            $base = $base_rate_by_umaban[$ub];
+            $race_uma_list[$i]['tansho_b'] = $base['tansho_b'];
+            if ($base['fukusho_b'] !== null && $base['fukusho_b'] !== '') {
+                $race_uma_list[$i]['fukusho_b'] = $base['fukusho_b'];
+            } elseif ($horse_count > 7) {
+                $race_uma_list[$i]['fukusho_b'] = $base['sanchaku'];
+            } else {
+                $race_uma_list[$i]['fukusho_b'] = $base['nichaku'];
+            }
+        }
+        if ($ub < 1) {
+            continue;
+        }
+
+        $tansho_val = $race_uma_list[$i]['tansho_b'] ?? null;
+        $fukusho_val = $race_uma_list[$i]['fukusho_b'] ?? null;
+        $race_uma_list[$i]['prob_hi_win'] = (
+            $tansho_val !== null && $tansho_val !== '' && (float)$tansho_val >= 8
+        );
+        $race_uma_list[$i]['prob_hi_fuku'] = (
+            $fukusho_val !== null && $fukusho_val !== '' && (float)$fukusho_val >= 30
+        );
+        $race_uma_list[$i]['tansho_b_disp'] = sim_top_prob_pct_display($tansho_val);
+        $race_uma_list[$i]['fukusho_b_disp'] = sim_top_prob_pct_display($fukusho_val);
+    }
+}
+
 
 (function () {
 
@@ -417,6 +500,7 @@ function validateRaceCode( $rc )
     if (!is_array($race_uma_list)) {
         $race_uma_list = [];
     }
+    sim_top_merge_basedata_probs($race_uma_list, (string)$current_raceCode);
   //var_dump($race_uma_list);
 
     // 結果ビュー用（中身は生の info 配列・着順で並べ替えのみ）
@@ -529,15 +613,19 @@ _999:
     //--------------------------------------------------
     // sim_win5へのリンクボタンの有無に使用 (sim_win5/php から改変)
     //--------------------------------------------------
+    require_once __DIR__ . '/win5_common.php';
 
     // 開催日: sim_win5 は ?code=、sim_top は ?rc= の先頭8桁（YYYYMMDD）。rc 無しは sim_win5 と同様デフォルト日
     if (!empty($_GET['rc']) && strlen((string) $_GET['rc']) >= 8) {
         $kaisai_day = substr((string) $_GET['rc'], 0, 8);
-        $kaisai_list_base = Race::getKaisaiList($kaisai_day);
+        $kaisai_list_base = (!empty($kaisai_list) && isset($current_date)
+            && simulation_kaisai_day_yyyymmdd($current_date) === simulation_kaisai_day_yyyymmdd($kaisai_day))
+            ? $kaisai_list
+            : simulation_win5_kaisai_list_for_day($kaisai_day);
     } else {
         $kaisai_days_base = Race::getKaisaiDays();
         $kaisai_day = $kaisai_days_base[0] ?? '';
-        $kaisai_list_base = $kaisai_day !== '' ? Race::getKaisaiList($kaisai_day) : [];
+        $kaisai_list_base = $kaisai_day !== '' ? simulation_win5_kaisai_list_for_day($kaisai_day) : [];
     }
 
     $win5_list = [];
@@ -548,9 +636,26 @@ _999:
             }
         }
     }
+    usort($win5_list, 'simulation_win5_compare_race_objects');
+    $win5_deadline_hasso = '';
+    if (!empty($win5_list)) {
+        $first_ri = is_array($win5_list[0]->info ?? null) ? $win5_list[0]->info : [];
+        $win5_deadline_hasso = simulation_win5_sale_deadline_display($first_ri['hasso_jikoku'] ?? '');
+    }
+    $win5_day_yyyymmdd = simulation_kaisai_day_yyyymmdd($kaisai_day);
+    $win5_has_prob_data = simulation_win5_day_has_prob_data($win5_list);
+    $win5_past_sale_deadline = simulation_win5_sale_deadline_passed($win5_day_yyyymmdd, $win5_deadline_hasso);
+    $win5_is_past_kaisai_day = ($win5_day_yyyymmdd !== '' && $win5_day_yyyymmdd < date('Ymd'));
+    $win5_show_top = (count($win5_list) > 0) && $win5_has_prob_data && !$win5_past_sale_deadline;
+    $win5_show_bottom = (count($win5_list) > 0) && $win5_past_sale_deadline
+        && ($win5_has_prob_data || $win5_is_past_kaisai_day);
+
     $Smarty->assign('win5_list', $win5_list);
     $Smarty->assign('show_win5_link', count($win5_list) > 0);
-
+    $Smarty->assign('win5_deadline_hasso', $win5_deadline_hasso);
+    $Smarty->assign('win5_has_prob_data', $win5_has_prob_data);
+    $Smarty->assign('win5_show_top', $win5_show_top);
+    $Smarty->assign('win5_show_bottom', $win5_show_bottom);
 
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
