@@ -10,6 +10,7 @@ const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
 const MARK_CYCLE = ['', '◉', '◎', '◯', '▲', '☆', '△', '×', '消'];
 const MARK_SET = new Set(MARK_CYCLE);
 const simBoot = window.SIM_PAGE || {};
+const simLocked = !!simBoot.locked;
 const currentRaceCode = String(
   simBoot.currentRaceCode || new URLSearchParams(window.location.search).get('rc') || ''
 ).trim();
@@ -55,10 +56,11 @@ let byNum = {};
 const selHead = document.getElementById('selHead');
 const selBody = document.getElementById('selBody');
 
-function parseProbRaw(raw){
-  if(raw == null || raw === '' || raw === 'ー' || raw === '−' || raw === '-.-') return null;
-  const s = String(raw).replace(/%$/, '');
-  const n = parseFloat(s);
+/** Harville 用：tr の data-win-pct（PHP／Smarty で出力）のみ参照 */
+function winPctFromTr(tr){
+  const raw = tr?.dataset?.winPct;
+  if (raw == null || raw === '') return null;
+  const n = parseFloat(String(raw));
   return Number.isFinite(n) ? n : null;
 }
 
@@ -67,7 +69,6 @@ function refreshHorseIndex(){
   byNum = {};
   selBody.querySelectorAll('tr[data-umaban]').forEach(tr => {
     const num = parseInt(tr.dataset.umaban, 10);
-    const prob = tr.querySelector('.prob');
     const mk = tr.querySelector('.mk');
     let mark = '';
     if(mk && !mk.classList.contains('none')){
@@ -78,8 +79,7 @@ function refreshHorseIndex(){
       num,
       waku: parseInt(tr.querySelector('.waku')?.textContent, 10) || 0,
       name: tr.querySelector('.name')?.childNodes[0]?.textContent?.trim() || '',
-      win: prob?.dataset.win ?? 'ー',
-      fuku: prob?.dataset.fuku ?? 'ー',
+      winPct: winPctFromTr(tr),
       mark,
     };
     HORSES.push(h);
@@ -88,16 +88,16 @@ function refreshHorseIndex(){
 }
 
 function probWinNum(h){
-  return parseProbRaw(h.win);
+  return h?.winPct ?? null;
 }
 
-function updateProbLabels(){
-  selBody.querySelectorAll('tr[data-umaban] .prob').forEach(prob => {
-    const raw = probMode === 'win' ? prob.dataset.win : prob.dataset.fuku;
-    const n = parseProbRaw(raw);
-    prob.textContent = n != null ? n.toFixed(1) + '%' : 'ー';
-    const hi = n != null && (probMode === 'win' ? n >= 8 : n >= 30);
-    prob.classList.toggle('hi', hi);
+/** 勝利／複勝の表示は Smarty 済み。JS は表示切替のみ */
+function updateProbModeView(){
+  selBody.querySelectorAll('tr[data-umaban]').forEach(tr => {
+    const winEl = tr.querySelector('.prob-win');
+    const fukuEl = tr.querySelector('.prob-fuku');
+    if (winEl) winEl.hidden = (probMode !== 'win');
+    if (fukuEl) fukuEl.hidden = (probMode !== 'fuku');
   });
   refreshHorseIndex();
 }
@@ -134,8 +134,14 @@ function colsFor(kind, method){
 
 // ---- 買い方に応じた選択列（馬行は Smarty 済み） ----
 function renderTable(){
-  const cols = colsFor(kind, method);
   selHead.querySelectorAll('.sel-head-pick').forEach(el => el.remove());
+  selBody.querySelectorAll('.sel-pick').forEach(td => td.remove());
+  if (simLocked) {
+    updateNote();
+    updateCount();
+    return;
+  }
+  const cols = colsFor(kind, method);
   cols.forEach(c => {
     const th = document.createElement('th');
     th.className = 'sel-head-pick';
@@ -157,7 +163,7 @@ function renderTable(){
     });
   });
   selBody.querySelectorAll('.pick').forEach(el => el.addEventListener('change', onPick));
-  updateProbLabels();
+  updateProbModeView();
   updateNote();
   updateCount();
 }
@@ -230,12 +236,12 @@ function perms(arr, n){
 }
 
 // ---- 的中確率（Harville式・勝利確率ベースの参考値） ----
-// 勝利確率がDB未連携などで無い馬は winRate=0 で計算するが、結果表の表示は 0.00%／NaN% にせず「ー」にする（comboHasWinProb / formatHitCell / formatEvCell）。
+// 勝利確率（data-win-pct）が無い馬は winRate=0 で計算するが、結果表の表示は 0.00%／NaN% にせず「ー」にする（comboHasWinProb / formatHitCell / formatEvCell）。
 function winRate(h){
   const n = probWinNum(h);
   return n != null ? n / 100 : 0;
 }
-/** 組み合わせに含む馬すべてに勝利確率があるか（data-win が数値でない場合は未連携） */
+/** 組み合わせに含む馬すべてに勝利確率があるか（data-win-pct が無い場合は未連携） */
 function comboHasWinProb(c){
   return c.every(n => byNum[n] && probWinNum(byNum[n]) != null);
 }
@@ -335,6 +341,7 @@ function rowHTML(r, rank){
     <td class="ev${evCell.hi ? ' hi' : ''}">${evCell.text}</td></tr>`;
 }
 calcBtn.addEventListener('click', () => {
+  if (simLocked) return;
   const cs = combos();
   if(!cs.length) return;
   const rows = cs.map(c => ({c, hit: hitProb(c)})).sort((a,b) => b.hit - a.hit);
@@ -348,6 +355,7 @@ calcBtn.addEventListener('click', () => {
 
 // ---- 人気順ビュー：現在オッズの人気順に組み合わせ＋的中確率＋期待値を表示 ----
 function renderNinki(){
+  if (simLocked) return;
   const rows = allCombos()
     .map(c => {
       const hit = hitProb(c);
@@ -390,7 +398,7 @@ const modeFuku = document.getElementById('modeFuku');
   probMode = (b === modeWin) ? 'win' : 'fuku';
   modeWin.classList.toggle('on', probMode === 'win');
   modeFuku.classList.toggle('on', probMode === 'fuku');
-  updateProbLabels();
+  updateProbModeView();
   updateNote();
 }));
 
@@ -405,26 +413,6 @@ function renderAll(){
   modeRow.hidden = ninki;
   if(ninki){ updateNote(); renderNinki(); }
   else { renderTable(); resultSec.hidden = true; }
-}
-
-// ---- WIN5ボタンの位置制御 ----
-// 実装時：中央競馬開催の前日20:00〜当日15:00（販売時間）は上部（日程と券種の間）、
-//         それ以外は下部ボタン群に表示。サーバ時刻で判定。
-// モック：下のモック確認用トグルで切替（デフォルト＝販売中）
-const win5Top = document.getElementById('win5Top');
-const win5Btm = document.getElementById('win5Btm');
-function applyWin5(onSale){
-  if (!win5Top || !win5Btm) return;
-  win5Top.hidden = !onSale;
-  win5Btm.hidden = onSale;
-}
-const demoWin5 = document.querySelector('.demo-switch');
-if (demoWin5) {
-  demoWin5.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    demoWin5.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    applyWin5(b.dataset.w === '1');
-  }));
-  applyWin5(true);
 }
 
 restoreRaceMarksFromStorage();

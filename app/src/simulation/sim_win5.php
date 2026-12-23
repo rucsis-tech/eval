@@ -1,6 +1,8 @@
 <?php
 //WIN5的中確率算出
 
+require_once __DIR__ . '/win5_common.php';
+
 (function () {
 
     $Smarty = new SmartyClass();
@@ -77,10 +79,9 @@
             }
             $going = $baba_labels[$baba_code] ?? $baba_labels[0];
 
-            $hasso = trim((string) ($ri['hasso_jikoku'] ?? ''));
-            if ($hasso !== '' && strlen($hasso) === 4 && ctype_digit($hasso)) {
-                $hasso = substr($hasso, 0, 2) . ':' . substr($hasso, 2, 2);
-            }
+            $hasso_raw = (string) ($ri['hasso_jikoku'] ?? '');
+            $hasso = simulation_hasso_display($hasso_raw);
+            $hasso_sort_key = simulation_hasso_sort_key($hasso_raw);
 
             $race_joho = [
                 'jyo_name' => $jyo_name,
@@ -103,6 +104,7 @@
             $win5_races[] = [
                 'race_code' => $race_code,
                 'race_bango' => $race_bango,
+                'hasso_sort_key' => $hasso_sort_key,
                 'race_joho' => $race_joho,
                 'uma_list' => $uma_list,
                 'stepper_race' => $stepper_race,
@@ -110,14 +112,8 @@
         }
     }
 
-    usort($win5_list, static function ($a, $b) {
-        $ba = (int) (is_array($a->info ?? null) ? ($a->info['race_bango'] ?? 0) : 0);
-        $bb = (int) (is_array($b->info ?? null) ? ($b->info['race_bango'] ?? 0) : 0);
-        return $ba <=> $bb;
-    });
-    usort($win5_races, static function ($a, $b) {
-        return $a['race_bango'] <=> $b['race_bango'];
-    });
+    usort($win5_list, 'simulation_win5_compare_race_objects');
+    usort($win5_races, 'simulation_win5_compare_races_row');
 
     //var_dump($win5_list);
     $Smarty->assign('win5_list', $win5_list);
@@ -133,8 +129,9 @@
     );
 
     $win5_deadline_hasso = '';
-    if (!empty($win5_races[0]['race_joho']['hasso'])) {
-        $win5_deadline_hasso = $win5_races[0]['race_joho']['hasso'];
+    if (!empty($win5_list)) {
+        $first_ri = is_array($win5_list[0]->info ?? null) ? $win5_list[0]->info : [];
+        $win5_deadline_hasso = simulation_win5_sale_deadline_display($first_ri['hasso_jikoku'] ?? '');
     }
     $Smarty->assign('win5_deadline_hasso', $win5_deadline_hasso);
 

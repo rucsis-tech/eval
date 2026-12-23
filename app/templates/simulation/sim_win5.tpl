@@ -18,7 +18,7 @@
 
         <div class="g-left">
             {if $win5_deadline_hasso|default:'' != ''}
-                <div class="deadline"><span style="white-space:nowrap">締切 {$win5_deadline_hasso|escape}</span><small>（1レース目の発走前まで）・対象5レースの1着馬をすべて的中で払戻</small></div>
+                <div class="deadline"><span style="white-space:nowrap">締切 {$win5_deadline_hasso|escape}</span><small>（1レース目の発走5分前まで）・対象5レースの1着馬をすべて的中で払戻</small></div>
             {else}
                 <div class="deadline"><span style="white-space:nowrap">締切 14:50</span><small>（1レース目の発走前まで）・対象5レースの1着馬をすべて的中で払戻</small></div>
             {/if}

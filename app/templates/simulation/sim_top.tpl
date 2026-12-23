@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/simulation/sim_top.css">
+    <link rel="stylesheet" href="/css/simulation/sim_top.css?v=20261223a">
 {/block}
 
 {block name="content"}
@@ -54,15 +54,24 @@
                         <span class="time">発走 {$race_joho['hasso']|escape}</span>
                     {/if}
                 </div>
+                {if $sim_show_lock|default:false}
+                    {* ロックダイアログ *}
+                    <div class="acc-card" id="accCard">
+                        <span class="ai" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                        <b>{$sim_lock_label|escape}</b>
+                        <p>的中確率シミュレーションは、確率を見られるレース（無料公開・解放済み・サブスク）だけで使えます。</p>
+                        <a class="go" id="accGo" href="{$sim_acc_go_href|escape:'html'}"><span>このレースの好走確率・期待値を見る{if $sim_acc_go_sub|default:'' != ''}<small>{$sim_acc_go_sub|escape}</small>{/if}</span><span>›</span></a>
+                    </div>
+                {/if}
             </div>
 
             {if $show_win5_link|default:false}
-                <a class="btn-win5" id="win5Top" href="{$sim_win5_href|escape:'html'}">
-                    <span class="w5b">WIN5</span>的中確率算出 ▶<small>本日15:00 販売締切</small>
+                <a class="btn-win5" id="win5Top" href="{$sim_win5_href|escape:'html'}"{if $win5_show_top|default:false}{else} hidden{/if}>
+                    <span class="w5b">WIN5</span>的中確率算出 ▶<small>{if $win5_deadline_hasso|default:'' != ''}開催当日{$win5_deadline_hasso|escape} {else}開催当日--:-- {/if}販売締切</small>
                 </a>
             {/if}
 
-            <div class="sub-title"><h2>券種</h2><span class="en">BET TYPE</span></div>
+            <div class="sub-title{if $sim_show_lock|default:false} lk-dim{/if}"><h2>券種</h2><span class="en">BET TYPE</span></div>
             <div class="chip-row" id="kindChips">
                 <button type="button" class="chip" data-kind="umaren">馬連</button>
                 <button type="button" class="chip" data-kind="umatan">馬単</button>
@@ -71,7 +80,7 @@
                 <button type="button" class="chip" data-kind="santan">3連単</button>
             </div>
 
-            <div class="sub-title"><h2>買い方</h2><span class="en">METHOD</span><span class="note" id="methodNote"></span></div>
+            <div class="sub-title{if $sim_show_lock|default:false} lk-dim{/if}"><h2>買い方</h2><span class="en">METHOD</span><span class="note" id="methodNote"></span></div>
             <div class="chip-row" id="methodChips"></div>
             <div class="ninki-row" id="ninkiRow" hidden>
                 <span class="lb">表示：人気上位</span>
@@ -100,11 +109,17 @@
                     <tbody id="selBody">
                         {foreach from=$race_uma_list item=uma name=simUma}
                             {if $uma['umaban']|default:0 > 0}
-                                <tr data-umaban="{$uma['umaban']|escape}">
+                                <tr data-umaban="{$uma['umaban']|escape}"{if $has_license|default:false && $uma['tansho_b_disp']|default:'' != ''} data-win-pct="{$uma['tansho_b_disp']|escape}"{/if}>
                                     <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['wakuban']|escape}</span></td>
                                     <td style="font-weight:800">{$uma['umaban']|escape}</td>
                                     <td><span class="mk none">−</span></td>
-                                    <td class="name">{$uma['bamei']|default:''|escape}<span class="prob" data-win="ー" data-fuku="ー">ー</span></td>
+                                    <td class="name">{$uma['bamei']|default:''|escape}
+                                        {if $has_license|default:false}
+                                            {assign var=sim_win_disp value=$uma['tansho_b_disp']|default:''}
+                                            {assign var=sim_fuku_disp value=$uma['fukusho_b_disp']|default:''}
+                                            <span class="prob prob-win{if $uma['prob_hi_win']|default:false} hi{/if}">{if $sim_win_disp == ''}ー{else}{$sim_win_disp|escape}%{/if}</span><span class="prob prob-fuku{if $uma['prob_hi_fuku']|default:false} hi{/if}" hidden>{if $sim_fuku_disp == ''}ー{else}{$sim_fuku_disp|escape}%{/if}</span>
+                                        {/if}
+                                    </td>
                                 </tr>
                             {/if}
                         {/foreach}
@@ -134,19 +149,11 @@
                 <p class="res-note">※ 的中確率はEvalの勝利確率から算出した参考値（<b>計算時点の確率</b>に基づきます。好走確率は発走約30分前に最終補正され確定するため、確定後の再計算をおすすめします）。期待値は現在オッズ（5分毎更新）に基づくLIVE値（赤＝100%超）。実装時は30〜50件超でページ分割も可。</p>
             </div>
 
-            {if $show_win5_link|default:false}
-            <div class="demo-switch">
-                <span class="d-lbl">モック確認用：WIN5販売時間</span>
-                <button type="button" class="on" data-w="1">販売中（上部表示）</button>
-                <button type="button" data-w="0">時間外（下部表示）</button>
-            </div>
-            {/if}
-
             <div class="btm-btns">
                 {* <a class="ghost" href="#">買い目を保存して投票を続ける</a>
                 <a class="primary" href="#">金額入力へ ▶</a> *}
                 {if $show_win5_link|default:false}
-                <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}" hidden>WIN5 的中確率算出</a>
+                <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}"{if $win5_show_bottom|default:false}{else} hidden{/if}>WIN5 的中確率算出</a>
                 {/if}
                 <a class="plain" href="/">TOPへ戻る</a>
             </div>
@@ -158,8 +165,9 @@
 {block name="scripts"}
     <script>
     window.SIM_PAGE = {
-      currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}'
+      currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}',
+      locked: {if $sim_show_lock|default:false}true{else}false{/if}
     };
     </script>
-    <script src="/js/simulation/sim_top.js?v=20261217"></script>
+    <script src="/js/simulation/sim_top.js?v=20261223a"></script>
 {/block}
