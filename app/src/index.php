@@ -4,6 +4,8 @@
 //--------------------------------------------------
 // 引数のチェック
 //--------------------------------------------------
+use classes\SessionClass;
+
 define ("ERROR_NONE", 0 );
 define ("ERROR_PARAM_FORMAT", 1 );
 define ("ERROR_NO_KAISAI_DATA", 10 );
@@ -66,8 +68,9 @@ function top_prob_pct_display($val) {
 
 (function () {
 
-
     $Smarty = new SmartyClass();
+
+    if (SessionClass::$STATE_TYPE) $Smarty->redirectAuth();
 
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);

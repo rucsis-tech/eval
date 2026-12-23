@@ -31,7 +31,7 @@ class AuthXClass extends AuthClass {
         $params = [
             'response_type' => 'code',
             'client_id' => config('X_CLIENT_ID'),
-            'redirect_uri' => BASE_URL . config('X_CALLBACK_REDIRECT'),
+            'redirect_uri' => $redirect_url,
             'scope' => 'tweet.read users.read offline.access',
             'state' => $state,
             'code_challenge' => $codeChallenge,
@@ -39,8 +39,6 @@ class AuthXClass extends AuthClass {
         ];
 
         $authUrl = 'https://twitter.com/i/oauth2/authorize?' . http_build_query($params);
-
-        setcookie('redirect_step', $redirect_url, time() + 86400, '/');
 
         return $authUrl;
     }

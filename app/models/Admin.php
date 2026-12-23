@@ -225,18 +225,18 @@ class Admin extends Model {
         return self::getByUID($User->uid);
     }
 
-    static function getAdmin($User) {
+    static function getAdmin(User $User) {
         if (empty($User->uid) || $User->developer == User::DEVELOPER_NONE) {
             return null;
         }
         $Admin = self::getByUID($User->uid);
         if (empty($Admin)) {
             // 新規 admin_condition
-            $profile = $User->profile();
+            //$profile = $User->profile();
             $email = $profile['email'] ?? '@';
             self::insert([
                 'uid' => $User->uid,
-                'admin_name' => $email,
+                'admin_name' => $User->auth_email,
                 'role' => '',
                 'tel' => '',
             ], 'admin_condition');

@@ -1,15 +1,23 @@
 <?php
 
+use classes\auth\AuthClass;
+use classes\SessionClass;
+
 (function () {
 
     $Smarty = new SmartyClass();
 
-    $redirect_url = BASE_URL;
-    if (isset($_COOKIE['redirect_url'])) {
-        $redirect_url = $_COOKIE['redirect_url'];
-        setcookie('redirect_url', $redirect_url, time() - 86400);
+    if (empty($Smarty->Member->uid)) {
+        SessionClass::destroy();
+        $this->location('/error', '会員情報が取得できません');
+    }
+    if (empty(SessionClass::$STATE_TYPE)) {
+        SessionClass::destroy();
+        $this->location('/error', '不正なアクセスです(state)');
     }
 
-    $Smarty->location($redirect_url);
+    $Smarty->redirectAuth();
+
+
 
 })();

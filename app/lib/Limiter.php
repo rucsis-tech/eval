@@ -14,6 +14,7 @@ class Limiter {
     public static $API_CPU_USAGE = 0;
     //private static $API_USAGE_FILE = '/tmp/api.cpu';
     private static $WEB_USAGE_FILE = '/tmp/ec2.cpu';
+    private static $echo = '';
 
     /**
      *
@@ -38,7 +39,7 @@ class Limiter {
         // GoogleIPリスト取得・作成
         if (!file_exists(self::$GOOGLE_IP_FILE) || filemtime(self::$GOOGLE_IP_FILE) < time() - 86400) {
             $gip24 = self::getGoogleIP24();
-            file_put_contents(self::$TMP_BLOCK_DIR . '/google_ip24.txt', $gip24);
+            file_put_contents(self::$GOOGLE_IP_FILE, $gip24);
         }
     }
 
@@ -51,20 +52,28 @@ class Limiter {
         // URL精査
         $REQUEST_URI = $_SERVER['REQUEST_URI'] ?? '';
         $QUERY_STRING = $_SERVER['QUERY_STRING'] ?? '';
+        // パスによる例外処置
         // meta-web indexer のアクセスがあまりに多すぎるので trq2は not found とする trq2失敗の一時処置
         if (str_contains($REQUEST_URI, '?trq2=') && empty($_COOKIE['uid'])) self::notFound();
-        // パスによる例外処置
-        if (strlen($QUERY_STRING) > 50) {
-            if (str_contains($QUERY_STRING, 'SELECT%')) self::teapot(); // こんなのSQLインジェクションしかない
-        }
+        // 即ブロック
+        if (strlen($QUERY_STRING) > 50 && str_contains($QUERY_STRING, 'SELECT%')) self::teapot(); // SQLインジェクションしかない
+
         if ($QUERY_STRING) $REQUEST_URI = substr($REQUEST_URI, 0, strlen($REQUEST_URI) - strlen($QUERY_STRING) - 1);
         //if (empty($REQUEST_URI) || $REQUEST_URI == '/') return true; // ROOT
         //if (str_contains($REQUEST_URI, '/auth/v3')) return true;     // auth
         //if (str_contains($REQUEST_URI, '/api/')) return true;        // api
+
+        // .env　探すとか攻撃しかない
+        if (str_contains($REQUEST_URI, '/.env')) {
+            self::makeBlockFile(self::getIP());
+            self::teapot();
+        }
+
     }
 
 
     static public function balancer() {
+        // IPアドレスでチェック
         self::markAccessBlock(Limiter::getIP());
 
         // CPU使用率の確認
@@ -72,18 +81,26 @@ class Limiter {
         if (file_exists(self::$WEB_USAGE_FILE)) self::$WEB_CPU_USAGE = intval(trim(file_get_contents(self::$WEB_USAGE_FILE)));
 
         if (self::$WEB_CPU_USAGE > 50) {
-            $print = md5(implode('-', self::getServerPrint()));
+            $print = self::getAccessPrint();
             self::markAccessBlock($print);
         }
 
     }
 
+    /**
+     * 固有アクセス紋を取得
+     * @return string
+     */
+    static public function getAccessPrint(): string {
+        $aia = self::getAccessInfoArray();
+        return md5(implode('-', $aia));
+    }
 
     /**
      * $_SERVER情報を整理する
      * @return array
      */
-    static public function getServerPrint(): array {
+    static public function getAccessInfoArray(): array {
         $server = $_SERVER;
         // ほぼ共通の項目　精査不要なため削除
         $clears = [
@@ -135,20 +152,20 @@ class Limiter {
 
         try {
             // アクセス停止指名ファイル確認
-            $stop_file = self::$TMP_MARK_DIR . "/block.{$identifier}";
-            if (file_exists($stop_file)) {
-                if (filemtime($stop_file) + 300 > time()) self::tooManyRequests();
+            $block_file = self::$TMP_BLOCK_DIR . "/{$identifier}";
+            if (file_exists($block_file)) {
+                if (filemtime($block_file) > time() - 300) self::tooManyRequests();
             };
 
             // アクセス記録
             $m_dir = self::$TMP_MARK_DIR . '/' . date('YmdHi');
             if (!file_exists($m_dir)) mkdir($m_dir, 0777, true);
-            $ip_file = "{$m_dir}/{$identifier}";
+            $mark_file = "{$m_dir}/{$identifier}";
 
-            if (!file_exists($ip_file)) {
-                touch($ip_file);
+            if (!file_exists($mark_file)) {
+                touch($mark_file);
             } else {
-                $fp = fopen($ip_file, 'a');
+                $fp = fopen($mark_file, 'a');
                 fwrite($fp, "1");
                 fclose($fp);
             }
@@ -163,7 +180,7 @@ class Limiter {
 
 
     /**
-     * ディレクトリの整理とアクセス停止用ファイルの管理
+     * MARKディレクトリの整理とブロックファイルの生成
      * @return void
      */
 
@@ -177,15 +194,11 @@ class Limiter {
         foreach (glob(self::$TMP_MARK_DIR . "/*", GLOB_ONLYDIR) as $dir) {
             if ($m_dir != $dir) {
                 // IPファイル精査
-                foreach (glob("{$dir}/*") as $ipfile) {
-                    if (filesize($ipfile) > 30) {
-                        // 1分間に30リクエスト超  // 停止ファイル作成
-                        $ip = basename($ipfile);
-                        touch(self::$TMP_MARK_DIR . "/block.{$ip}");
-                        echo date('YmdHi') . " stop: {$ip}\n";
-                    }
+                foreach (glob("{$dir}/*") as $mark_file) {
+                    // 1分間に30リクエスト超  // 停止ファイル作成
+                    if (filesize($mark_file) > 30) self::makeBlockFile(basename($mark_file));
                     // 削除
-                    unlink($ipfile);
+                    unlink($mark_file);
                 }
                 // ディレクトリ削除
                 rmdir($dir);
@@ -194,6 +207,17 @@ class Limiter {
 
 
     }
+
+    /**
+     * ブロックファイル作成
+     * @param $ipfile
+     * @return void
+     */
+    static public function makeBlockFile($identifier): void {
+        touch(self::$TMP_BLOCK_DIR . "/{$identifier}");
+        self::isCli(date('YmdHi') . " block: {$identifier}");
+    }
+
 
     /**
      * 古いブロックファイルの削除
@@ -206,7 +230,6 @@ class Limiter {
                 unlink($block_file);
             }
         }
-
     }
 
 
@@ -217,10 +240,9 @@ class Limiter {
      */
 
     static function isGoogleIP($ip): bool {
-        $google_ip24 = self::$TMP_BLOCK_DIR . '/google_ip24.txt';
-        if (!file_exists($google_ip24)) self::init();
+        if (!file_exists(self::$GOOGLE_IP_FILE)) self::init();
 
-        $gip24 = file_get_contents($google_ip24);
+        $gip24 = file_get_contents(self::$GOOGLE_IP_FILE);
         $ipv4 = explode('.', $ip);
         $ip24 = $ipv4[0] . '.' . $ipv4[1] . '.' . $ipv4[2];
         if (str_contains($gip24, $ip24)) return true;
@@ -252,6 +274,19 @@ class Limiter {
         return $_SERVER["HTTP_X_FORWARDED_FOR"] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
     }
 
+    public
+    static function isCli($echo = null): bool {
+        $isCLI = (php_sapi_name() == 'cli');
+        if ($echo) {
+            $echo .= "\n";
+            if ($isCLI) {
+                echo $echo;
+            } else {
+                self::$echo .= $echo;
+            }
+        }
+        return $isCLI;
+    }
 
     // -------------------------------------------------------------------------------------------------
     // -------------------------------------------------------------------------------------------------

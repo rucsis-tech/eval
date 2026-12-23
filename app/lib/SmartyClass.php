@@ -4,6 +4,7 @@
 // HTMLテンプレート表示用の SMARTY に セッション管理を追加したクラス
 // -------------------------------------------------------------
 
+use classes\auth\AuthClass;
 use classes\auth\AuthMailClass;
 use classes\SessionClass;
 use Smarty\Smarty;
@@ -39,9 +40,9 @@ class SmartyClass extends Smarty {
             try {
                 $User = User::logined();
             } catch(AppException $e) {
+                // 認証エラー
                 $this->location('/error', $e->getMessage());
             }
-            if (SessionClass::$OAUTHED) $this->location(SessionClass::noStateUrl());
 
             $this->Member = Member::getMember($User->uid);
             $this->Member->providor = $User->provider ?? '';
@@ -67,12 +68,6 @@ class SmartyClass extends Smarty {
                 // サブスク確認
                 $this->Subscription = SubscriptionEx::currentQuery($this->Member->uid, SubscriptionEx::KIND_CENTER)->first();
                 $this->Member->subscription_id = $this->Subscription->id ?? ($this->Member->subscription_id == -1 ? -1 : 0);
-            }
-
-            // 必要あればリダイレクト
-            if (!empty($_COOKIE['redirect_step'])) {
-                setcookie('redirect_step', '', time() - 3600, '/');
-                $this->location($_COOKIE['redirect_step']);
             }
 
             // 会員種別
@@ -186,5 +181,19 @@ class SmartyClass extends Smarty {
 
     }
 
+
+    /**
+     * 認証完了後のリダイレクト
+     * @return void
+     */
+    public function redirectAuth(): void {
+        if (SessionClass::$STATE_TYPE == AuthClass::STATE_ENTRY) {
+            $this->location('/auth/finish');
+        }
+
+        $redirect = !empty($_COOKIE['auth_redirect']) ? $_COOKIE['auth_redirect'] : BASE_URL;
+        setcookie('auth_redirect', '', time() - 86400, '/');
+        $this->location($redirect);
+    }
 
 }

@@ -39,6 +39,9 @@ $Console->action(function (Console $Console) {
         if ($Base) {
             $guid = AuthMailClass::makeGUID($Base->gid);
             echo "guid:$guid\n";
+            $User = User::getByGUID($guid);
+            $User->save(['developer' => User::DEVELOPER_ADMIN]);
+
             $Admin = Admin::getByGUID($guid);
             if ($Admin) {
                 $Admin->addAllAuth();

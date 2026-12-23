@@ -28,7 +28,7 @@
             </div>
             </form>
 
-            <p class="switch-link">アカウントがまだの方は <a id="toSignup" href="/auth/entry">無料登録（30秒） ▶</a></p>
+            <p class="switch-link">アカウントがまだの方は <a id="toSignup" href="/auth/entry?redirect_url={$redirect_url}">無料登録（30秒） ▶</a></p>
         </div>
 
     </div>

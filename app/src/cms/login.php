@@ -7,8 +7,6 @@ use classes\auth\MyAuthClass;
 
 (function () {
     $Smarty = new SmartyClass(false);
-    $Smarty->resetMessage();
-    $Smarty->addMessage(['auth' => 'ログイン']);
 
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
@@ -27,7 +25,6 @@ use classes\auth\MyAuthClass;
 
     if (!empty($Smarty->Member->uid)) {
         $Smarty->location('/index');
-        exit();
     }
 
 
@@ -48,7 +45,8 @@ use classes\auth\MyAuthClass;
             $code = $e->getCode();
             $em = \classes\CryptClass::encrypt("{$code}:{$email}:{$password}");
             AppLog::notice($em, AppLog::$ERROR_LOGIN);
-            $Smarty->location("/cms/", ['auth.err' => $e->getMessage()]);
+            prex($em);
+            $Smarty->location("/cms/", $e->getMessage());
         }
 
     });

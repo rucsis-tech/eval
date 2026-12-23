@@ -7,6 +7,7 @@
 {/if}
 
 <main class="container-fluid" style="position:relative;">
+    {$app_message}
     {if (!empty($template_file))}
         {include file="$template_file" template_type="body"}
     {/if}

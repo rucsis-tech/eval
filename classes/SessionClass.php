@@ -84,7 +84,7 @@ class SessionClass extends DBClass {
      */
 
     static public function noStateUrl(): string {
-        // 遷移認証の場合、code/state等引数外して再読み込み
+        // 遷移認証の場合、code/state等引数外す
         $paths = parse_url($_SERVER['REQUEST_URI']);
         $query = $paths['query'];
         if ($query) {
