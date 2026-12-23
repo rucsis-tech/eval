@@ -70,6 +70,8 @@ class MailRucsisClass extends MailClass {
             $response = curl_exec($ch);
             $info = curl_getinfo($ch);
             curl_close($ch);
+            AppLog::info([$mail_server_url, $postData, $info, $response]);
+
             $json = json_decode($response);
 
         } catch (Exception $e) {
