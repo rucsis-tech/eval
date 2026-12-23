@@ -170,7 +170,7 @@ class User extends Model {
 
         // ----------------------------------------------------------------------------------
         // プロファイルチェック
-        // $User->updateProfile();
+        $User->updateProfile();
 
         self::$Current = $User;
         LogClass::$UNIQ = $User->uid;
@@ -264,7 +264,10 @@ class User extends Model {
 
     // -----------------------------------------------------------------------------------------------------------------
 
-    private function updateProfile() {
+    /**
+     * @throws Exception
+     */
+    private function updateProfile(): void {
 
         $profile = SessionClass::$WORK;
         // todo 期限切れ・認証不可など

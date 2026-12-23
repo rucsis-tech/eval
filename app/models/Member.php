@@ -142,9 +142,10 @@ class Member extends Model {
     /**
      * 会員情報の更新
      * @param $updates
-     * @return void]
+     * @return void
+     * @throws Exception
      */
-    public function update($updates) {
+    public function update($updates): void {
         foreach ($updates as $key => $value) {
             if ($key == 'nickname') {
                 $value = strip_tags($value);
