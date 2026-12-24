@@ -894,8 +894,6 @@ _999:
         $need_points = sim_top_need_points_for_race((string)($current_raceCode ?? ''));
     }
 
-    $member_type = (string)($Smarty->Member->member_type ?? 'guest');
-    $is_login = ($member_type !== 'guest');
     $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !empty($race_uma_list);
     $sim_lock_label = '';
     if ($sim_show_lock) {
@@ -905,7 +903,7 @@ _999:
     }
     $sim_acc_go_href = '/auth/entry';
     $sim_acc_go_sub = '無料登録で好走確率・期待値を見る';
-    if ($sim_show_lock && $member_type !== 'guest') {
+    if ($sim_show_lock && ($Smarty->Member->member_type ?? 'guest') !== 'guest') {
         $sim_acc_go_href = '/?rc=' . rawurlencode((string)$current_raceCode);
         $sim_acc_go_sub = $need_points > 0
             ? ('無料チケット／' . (int)$need_points . 'pt／サブスク')
@@ -997,8 +995,6 @@ _999:
 
     $Smarty->assign([
         'gnav_active' => 'sim',
-        'member_type' => $member_type,
-        'is_login' => $is_login,
         'user_point' => (int)($Smarty->Member->point ?? 0),
         'today_hit_count' => 14,
         'mypage_active' => false,

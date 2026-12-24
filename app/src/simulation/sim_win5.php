@@ -163,9 +163,6 @@ require_once __DIR__ . '/win5_common.php';
 
     $Smarty->assign([
         'gnav_active' => 'sim',
-        'member_type' => 'guest',
-        'is_login' => false,
-        'user_point' => 7777,
         'today_hit_count' => 14,
         'mypage_active' => false,
     ]);
