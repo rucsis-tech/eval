@@ -33,6 +33,28 @@
     $Smarty->assign('is_Google', $is_Google);
     $Smarty->assign('is_X', $is_X);
 
+
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
@@ -59,11 +81,11 @@
     $Smarty->assign('fourth_url', $fourth_url);
 
     $Smarty->assign([
-        'is_login' => true,                         // false: ヘッダー「ログイン」／true: 「マイページ」
+        //'is_login' => true,                         // false: ヘッダー「ログイン」／true: 「マイページ」
         'mypage_active' => true,                    // true: ヘッダー .icon-mypage に is-active
-        'member_type' => 'free',                    // guest | free | subsc（モックの会員状態トグルは JS 側）
-        'user_point' => 7777,
-        'today_hit_count' => 14,
+        //'member_type' => 'free',                    // guest | free | subsc（モックの会員状態トグルは JS 側）
+        //'user_point' => 7777,
+        'today_hit_count' => $hit_count,
     ]);
 
     $Smarty->assign([
