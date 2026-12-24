@@ -59,6 +59,10 @@
     display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:11px;color:var(--text-sub);
     flex-wrap:wrap;
   }
+  .sim-preparing{
+    margin:4px 12px 24px;padding:36px 16px;text-align:center;font-size:13px;font-weight:800;
+    color:var(--text-sub);background:var(--bg-card);border-radius:12px;border:1px solid var(--line);
+  }
   /* 閲覧権：未解放レースはシミュレーション不可（モック 2026-12-03 準拠） */
   body.sim-locked .lk-dim,
   body.sim-locked #kindChips,

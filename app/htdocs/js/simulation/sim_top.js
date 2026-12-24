@@ -10,6 +10,9 @@ const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
 const MARK_CYCLE = ['', '◉', '◎', '◯', '▲', '☆', '△', '×', '消'];
 const MARK_SET = new Set(MARK_CYCLE);
 const simBoot = window.SIM_PAGE || {};
+if (simBoot.preparing) {
+  return;
+}
 const simLocked = !!simBoot.locked;
 const currentRaceCode = String(
   simBoot.currentRaceCode || new URLSearchParams(window.location.search).get('rc') || ''

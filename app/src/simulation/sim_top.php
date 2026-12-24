@@ -192,6 +192,58 @@ function sim_top_build_kaisai_date_tab_entry(string $target_day, array $now_week
     ];
 }
 
+/** @param array<int, array<string, mixed>> $race_uma_shutsuba */
+function sim_top_race_has_prob_data(array $race_uma_shutsuba, string $race_code): bool {
+    if ($race_uma_shutsuba === [] || $race_code === '') {
+        return false;
+    }
+    try {
+        $base_rows = BaseData::defaultUmaQuery($race_code)->all();
+        foreach ($base_rows as $row) {
+            $row->datalize();
+            $tb = $row->tansho_b ?? null;
+            $tk = $row->tan_kitai_b ?? null;
+            if (($tb !== null && $tb !== '') || ($tk !== null && $tk !== '')) {
+                return true;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+    return false;
+}
+
+/** index.php の top_race_phase と同じ優先（none / entry / card / prob / result） */
+function sim_top_resolve_race_phase(int $result_open, array $race_uma_list, string $race_code): string {
+    $race_uma_special = [];
+    $race_uma_shutsuba = [];
+    foreach ($race_uma_list as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? -1);
+        if ($ub === 0) {
+            $race_uma_special[] = $uma_row;
+            continue;
+        }
+        if ($ub > 0) {
+            $race_uma_shutsuba[] = $uma_row;
+        }
+    }
+    if ($result_open === 1) {
+        return 'result';
+    }
+    if (sim_top_race_has_prob_data($race_uma_shutsuba, $race_code)) {
+        return 'prob';
+    }
+    if ($race_uma_shutsuba !== []) {
+        return 'card';
+    }
+    if ($race_uma_special !== []) {
+        return 'entry';
+    }
+    return 'none';
+}
+
 /** @param array<int, array<string, mixed>> $race_uma_list */
 function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code): void {
     if ($race_code === '' || $race_uma_list === []) {
@@ -637,7 +689,16 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     }
     //var_dump($race_uma_list);
 
+    $sim_race_phase = sim_top_resolve_race_phase($result_open, $race_uma_list, (string)$current_raceCode);
+    // card 以前（未公開・特別登録のみ）＝シミュレーター本体は出さない
+    $sim_show_preparing = in_array($sim_race_phase, ['none', 'entry'], true);
 
+    $calc_prob_umaren = [];
+    $calc_prob_umatan = [];
+    $calc_prob_sanrenpuku = [];
+    $calc_prob_sanrentan = [];
+
+    if (!$sim_show_preparing) {
     //--------------------------------------------------
     //的中確率と期待値の計算
     //--------------------------------------------------
@@ -672,11 +733,6 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     $odds_data = json_decode($odds_data, true);
     //var_dump($odds_data);
     //exit;
-
-    $calc_prob_umaren = [];
-    $calc_prob_umatan = [];
-    $calc_prob_sanrenpuku = [];
-    $calc_prob_sanrentan = [];
 
     //オッズ情報があれば
     if (!empty($odds_data['odds'])) {
@@ -783,6 +839,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
 
     }
 
+    } // !$sim_show_preparing
+
     //var_dump($calc_prob_umaren);
     //var_dump($calc_prob_umatan);
     //var_dump($calc_prob_sanrenpuku);
@@ -804,9 +862,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
 
     $Smarty->assign('race_uma_list', $race_uma_list);
     $Smarty->assign('race_uma_list_by_chakujun', $race_uma_list_by_chakujun);
-
-
-
+    $Smarty->assign('sim_race_phase', $sim_race_phase);
+    $Smarty->assign('sim_show_preparing', $sim_show_preparing);
 
     // 払戻（commit 5〜7＝レース確定。haraimodoshi は race_info.result 内）
     $payout_rows = [];
@@ -893,8 +950,18 @@ _999:
     if (!isset($need_points)) {
         $need_points = sim_top_need_points_for_race((string)($current_raceCode ?? ''));
     }
+    if (!isset($sim_race_phase)) {
+        $sim_race_phase = 'none';
+        $Smarty->assign('sim_race_phase', $sim_race_phase);
+    }
+    if (!isset($sim_show_preparing)) {
+        $sim_show_preparing = false;
+        $Smarty->assign('sim_show_preparing', $sim_show_preparing);
+    }
 
-    $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !empty($race_uma_list);
+    $sim_show_preparing_flag = (bool)$sim_show_preparing;
+    $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !$sim_show_preparing_flag
+        && !in_array((string)$sim_race_phase, ['none', 'entry'], true);
     $sim_lock_label = '';
     if ($sim_show_lock) {
         $jn = trim($race_joho['jyo_name'] ?? '');
