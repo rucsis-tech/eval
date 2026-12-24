@@ -102,6 +102,105 @@ function simulation_win5_kaisai_list_for_day($kaisai_day): array {
     return Race::getKaisaiList($ymd);
 }
 
+/** BaseData 好走確率系の10倍スケール → 表示用％（÷10） */
+function simulation_prob_pct_from_storage($val) {
+    if ($val === null || $val === '') {
+        return $val;
+    }
+    if (!is_numeric($val)) {
+        return $val;
+    }
+
+    return (float)$val / 10;
+}
+
+function simulation_prob_pct_display($val) {
+    if ($val === null || $val === '') {
+        return '';
+    }
+    if (!is_numeric($val)) {
+        return (string)$val;
+    }
+
+    return number_format((float)$val, 1, '.', '');
+}
+
+/**
+ * WIN5 用：前日公開値（A側 tansho / tan_kitai）を出走馬行へマージ
+ *
+ * @param array<int, array<string, mixed>> $uma_list
+ */
+function simulation_win5_merge_basedata_a(array &$uma_list, string $race_code): void {
+    if ($race_code === '' || $uma_list === []) {
+        return;
+    }
+    try {
+        $base_rows = BaseData::defaultUmaQuery($race_code)->all();
+        foreach ($base_rows as $row) {
+            $row->datalize();
+        }
+    } catch (Throwable $e) {
+        $base_rows = [];
+    }
+
+    $by_ub = [];
+    foreach ($base_rows as $items) {
+        $ub = (int)$items->umaban;
+        $by_ub[$ub] = [
+            'tansho' => $items->tansho,
+            'tan_kitai' => $items->tan_kitai,
+        ];
+    }
+
+    foreach ($uma_list as $i => $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub < 1 || !isset($by_ub[$ub])) {
+            continue;
+        }
+        $tansho_storage = $by_ub[$ub]['tansho'];
+        $tan_kitai_a = $by_ub[$ub]['tan_kitai'];
+        $tansho_pct = simulation_prob_pct_from_storage($tansho_storage);
+
+        $uma_list[$i]['win_a_storage'] = $tansho_storage;
+        $uma_list[$i]['win_a_disp'] = simulation_prob_pct_display($tansho_pct);
+        $uma_list[$i]['win_a_pct'] = is_numeric($tansho_pct) ? (float)$tansho_pct : null;
+        $uma_list[$i]['tan_kitai_a'] = $tan_kitai_a;
+        $uma_list[$i]['tan_kitai_a_disp'] = ($tan_kitai_a !== null && $tan_kitai_a !== '' && is_numeric($tan_kitai_a))
+            ? (string)(int)round((float)$tan_kitai_a)
+            : '';
+        $uma_list[$i]['prob_hi_win'] = (
+            $tansho_storage !== null && $tansho_storage !== '' && (float)$tansho_storage >= 8
+        );
+        $uma_list[$i]['ev_hi_win'] = (
+            $tan_kitai_a !== null && $tan_kitai_a !== '' && (float)$tan_kitai_a > 100
+        );
+    }
+}
+
+/** @param array<int, array<string, mixed>> $uma_list */
+function simulation_win5_build_hit_probs_by_umaban(array $uma_list): array {
+    $out = [];
+    foreach ($uma_list as $uma_list_row) {
+        if (!is_array($uma_list_row)) {
+            continue;
+        }
+        $ub = (int)($uma_list_row['umaban'] ?? 0);
+        if ($ub < 1) {
+            continue;
+        }
+        $pct = $uma_list_row['win_a_pct'] ?? null;
+        if ($pct === null || !is_numeric($pct)) {
+            continue;
+        }
+        $out[(string)$ub] = (float)$pct;
+    }
+
+    return $out;
+}
+
 /** BaseData 1行に好走確率系が入っているか（TOP 同様・datalize 後を見る） */
 function simulation_basedata_row_has_prob($row): bool {
     try {

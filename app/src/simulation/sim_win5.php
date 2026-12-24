@@ -96,6 +96,9 @@ require_once __DIR__ . '/win5_common.php';
             if (!is_array($uma_list)) {
                 $uma_list = [];
             }
+            if ($race_code !== '') {
+                simulation_win5_merge_basedata_a($uma_list, $race_code);
+            }
 
             $stepper_race = $jyo_name !== ''
                 ? $jyo_name . $race_bango . 'R'
@@ -115,8 +118,22 @@ require_once __DIR__ . '/win5_common.php';
     usort($win5_list, 'simulation_win5_compare_race_objects');
     usort($win5_races, 'simulation_win5_compare_races_row');
 
+    $win5_can_view_horse_probs = (($Smarty->Member->member_type ?? Member::MEMBER_TYPE_GUEST) === Member::MEMBER_TYPE_SUBSC);
+    $win5_hit_probs_by_race = [];
+    foreach ($win5_races as $wr) {
+        $win5_hit_probs_by_race[] = simulation_win5_build_hit_probs_by_umaban($wr['uma_list'] ?? []);
+    }
+
     //var_dump($win5_list);
     $Smarty->assign('win5_list', $win5_list);
+    $Smarty->assign('win5_can_view_horse_probs', $win5_can_view_horse_probs);
+    $Smarty->assign(
+        'win5_hit_probs_json',
+        json_encode(
+            $win5_hit_probs_by_race,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
+        )
+    );
     $Smarty->assign('win5_races', $win5_races);
     $Smarty->assign('win5_race_count', count($win5_races));
 
