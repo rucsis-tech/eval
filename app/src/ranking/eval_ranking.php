@@ -395,6 +395,29 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
     $Smarty->assign('base_day_rate_list', $base_day_rate_list);
     //var_dump($base_day_rate_list);
 
+
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
+
 	//パンくず情報
 	$first_name = "";
 	$first_url = "";
@@ -415,11 +438,11 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
     $Smarty->assign('fourth_url', $fourth_url);
 
     $Smarty->assign([
-        'gnav_active' => 'ranking',
-        'member_type' => $member_type,
-        'is_login' => ($member_type !== 'guest'),
-        'user_point' => 7777,
-        'today_hit_count' => 14,
+        //'gnav_active' => 'ranking',
+        //'member_type' => $member_type,
+        //'is_login' => ($member_type !== 'guest'),
+        //'user_point' => 7777,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 
