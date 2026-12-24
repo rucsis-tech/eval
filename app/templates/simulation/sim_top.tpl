@@ -181,8 +181,9 @@
     <script>
     window.SIM_PAGE = {
       currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}',
-      locked: {if $sim_show_lock|default:false}true{else}false{/if}
+      locked: {if $sim_show_lock|default:false}true{else}false{/if},
+      calcProb: {$sim_calc_prob_json|default:'{"umaren":{},"umatan":{},"sanrenpuku":{},"sanrentan":{}}'|raw}
     };
     </script>
-    <script src="/js/simulation/sim_top.js?v=20261223a"></script>
+    <script src="/js/simulation/sim_top.js?v=20261224b"></script>
 {/block}
