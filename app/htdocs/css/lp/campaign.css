@@ -130,5 +130,5 @@
 .pc-campaign{padding-bottom:110px;}
     .pc-campaign .hero{border-radius:16px;overflow:hidden;}
     .pc-campaign .steps{grid-template-columns:repeat(3,1fr);padding:12px 0 0;}
-    .pc-campaign .sec-title{border-radius:10px 10px 0 0;}
+    .pc-campaign .sec-title{border-top-color:transparent;background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-size:100% 3px;background-origin:border-box;}
   }

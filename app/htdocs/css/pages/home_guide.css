@@ -89,8 +89,8 @@
 
   /* ===== ページ別（PC） ===== */
   @media (min-width:1024px){
-.pc-guidehome .steps{grid-template-columns:1fr 1fr;}
-    .pc-guidehome .sec-title{border-radius:10px 10px 0 0;}
+    .pc-guidehome .steps{grid-template-columns:1fr 1fr;}
+    .pc-guidehome .sec-title{border-top-color:transparent;background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-size:100% 3px;background-origin:border-box;}
   }
 
 /* 共通CSSにある指定のうち、このページの元スタイルに無かったものを打ち消す */
