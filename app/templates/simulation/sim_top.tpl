@@ -2,10 +2,14 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/simulation/sim_top.css?v=20261223a">
+    <link rel="stylesheet" href="/css/simulation/sim_top.css?v=20261224">
 {/block}
 
 {block name="content"}
+    {assign var=sim_date_tab_status_labels value=[
+        'none'=>'未公開','entry'=>'特別登録','card'=>'出馬表',
+        'prov'=>'確率公開','prob'=>'確率公開','live'=>'開催中','done'=>'結果'
+    ]}
     {* WIN5：URL の ?rc= の先頭8桁（YYYYMMDD）のみ code= で渡す。rc 無しはクエリなし *}
     {assign var=sim_win5_href value='/simulation/sim_win5'}
     {assign var=query_rc value=$smarty.get.rc|default:''}
@@ -26,7 +30,18 @@
             <div class="selector">
                 <div class="tabs date d4">
                 {foreach from=$kaisai_date_list item=tab}
-                    <a href="{$tab['href']|escape:'html'}" class="{if $tab['is_current']}on{/if}">{$tab['display_date']|escape}</a>
+                    {assign var=tab_st_key value=$tab['status_key']|default:'none'}
+                    {if $tab_st_key == 'prov'}
+                        {assign var=tab_st_css value='prob'}
+                    {else}
+                        {assign var=tab_st_css value=$tab_st_key}
+                    {/if}
+                    {assign var=tab_st_label value=$sim_date_tab_status_labels[$tab_st_key]|default:''}
+                    <a href="{$tab['href']|escape:'html'}"
+                       class="{if $tab['is_current']}on {/if}{if $tab['is_next_week']|default:false}next {/if}{if $tab_st_key == 'none'}off{/if}">
+                        {$tab['display_date']|escape}
+                        <span class="st s-{$tab_st_css|escape}">{$tab_st_label|escape}</span>
+                    </a>
                 {/foreach}
                 </div>
                 <div class="tabs venue">

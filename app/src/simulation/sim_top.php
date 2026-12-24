@@ -124,6 +124,74 @@ function sim_top_need_points_for_race(string $race_code) {
     return $need_points;
 }
 
+/** index.php の日付タブ1枠分（表示日・週フラグ・status_key） */
+function sim_top_build_kaisai_date_tab_entry(string $target_day, array $now_week_list, string $now_date_time): array {
+    static $week = ['日', '月', '火', '水', '木', '金', '土'];
+    if ($target_day === '') {
+        return [
+            'display_date' => '',
+            'date_code' => '',
+            'is_now_week' => false,
+            'is_next_week' => false,
+            'is_prev_week' => false,
+            'status_key' => 'none',
+        ];
+    }
+    $date_obj = new DateTime($target_day);
+    $display_date = $date_obj->format('n/j') . '(' . $week[(int)$date_obj->format('w')] . ')';
+    $date_code = $date_obj->format('Ymd');
+    $is_now_week = false;
+    $is_next_week = false;
+    $is_prev_week = false;
+    foreach ($now_week_list as $d) {
+        if ($d === $target_day) {
+            $is_now_week = true;
+        }
+    }
+    foreach ($now_week_list as $d) {
+        if ($d < $target_day && !$is_now_week) {
+            $is_next_week = true;
+        }
+    }
+    foreach ($now_week_list as $d) {
+        if ($d > $target_day && !$is_now_week) {
+            $is_prev_week = true;
+        }
+    }
+    $status_key = 'none';
+    $day_list = Race::getKaisaiList($target_day);
+    $first_key = is_array($day_list) ? array_key_first($day_list) : null;
+    if ($first_key !== null && $first_key !== '') {
+        $races = $day_list[$first_key]->races ?? [];
+        $first_rc = $races[0]->race_code ?? null;
+        if (!empty($first_rc)) {
+            $uma = Race::getUmaList($first_rc);
+            if (!empty($uma)) {
+                if (($uma[0]['umaban'] ?? -1) == 0) {
+                    $status_key = 'entry';
+                } elseif (strtotime('-6 hour', strtotime($date_code)) > strtotime($now_date_time)) {
+                    $status_key = 'card';
+                } elseif (strtotime('+9 hour', strtotime($date_code)) < strtotime($now_date_time)) {
+                    $status_key = 'prov';
+                } else {
+                    $status_key = 'live';
+                }
+            }
+        }
+    }
+    if ($is_prev_week && $target_day < date('Y-m-d')) {
+        $status_key = 'done';
+    }
+    return [
+        'display_date' => $display_date,
+        'date_code' => $date_code,
+        'is_now_week' => $is_now_week,
+        'is_next_week' => $is_next_week,
+        'is_prev_week' => $is_prev_week,
+        'status_key' => $status_key,
+    ];
+}
+
 /** @param array<int, array<string, mixed>> $race_uma_list */
 function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code): void {
     if ($race_code === '' || $race_uma_list === []) {
@@ -250,6 +318,13 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         }
     }
 
+    if (!isset($kaisai_days)) {
+        $kaisai_days = [];
+    }
+    if (!isset($day)) {
+        $day = '';
+    }
+
     // 開催リスト取得
     $kaisai_list = Race::getKaisaiList($day);
     $Smarty->assign('kaisai_list', $kaisai_list );
@@ -289,46 +364,17 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     }
     $target_days = [$first_day, $second_day, $third_day, $fourth_day];
 
-    //var_dump($target_days);
-    $week = ['日', '月', '火', '水', '木', '金', '土'];
-    $date01 = new DateTime($target_days[0]);
-    $w01 = $date01->format('w');
-    $display_date01 = $date01->format('n/j') . '(' . $week[$w01] . ')';
-    $date_code01 = $date01->format('Ymd');
-
-    $date02 = new DateTime($target_days[1]);
-    $w02 = $date02->format('w');
-    $display_date02 = $date02->format('n/j') . '(' . $week[$w02] . ')';
-    $date_code02 = $date02->format('Ymd');
-
-    $date03 = new DateTime($target_days[2]);
-    $w03 = $date03->format('w');
-    $display_date03 = $date03->format('n/j') . '(' . $week[$w03] . ')';
-    $date_code03 = $date03->format('Ymd');
-
-    $date04 = new DateTime($target_days[3]);
-    $w04 = $date04->format('w');
-    $display_date04 = $date04->format('n/j') . '(' . $week[$w04] . ')';
-    $date_code04 = $date04->format('Ymd');
-
-    $kaisai_date_list = array(
-        array (
-            "display_date" => $display_date01,
-            "date_code" => $date_code01
-        ),
-        array (
-            "display_date" => $display_date02,
-            "date_code" => $date_code02
-        ),
-        array (
-            "display_date" => $display_date03,
-            "date_code" => $date_code03
-        ),
-        array (
-            "display_date" => $display_date04,
-            "date_code" => $date_code04
-        )
-    );
+  // TOP と同じステータス判定（日付タブ）
+    $now_date_time = date('Ymd H:i:s');
+    $now_week_list = Race::getKaisaiDays();
+    $kaisai_date_list = [];
+    foreach ($target_days as $target_day) {
+        $kaisai_date_list[] = sim_top_build_kaisai_date_tab_entry(
+            (string)$target_day,
+            $now_week_list,
+            $now_date_time
+        );
+    }
 
 
     $kaisai_code = "";
