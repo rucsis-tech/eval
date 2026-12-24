@@ -1245,6 +1245,7 @@ _999:
     
     //トピックスリストの取得
     $TopicsInfos_base = Info::where('type', 'topic')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
@@ -1258,6 +1259,7 @@ _999:
 
     //お知らせの取得
     $Infos_base = Info::where('type', 'info')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
