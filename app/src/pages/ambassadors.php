@@ -8,6 +8,10 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    header("Location: /");
+    exit();
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];

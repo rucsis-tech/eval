@@ -8,6 +8,9 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    header("Location: /");
+    exit();
+
 
     $now = date("Y-m-d H:i:s");
 

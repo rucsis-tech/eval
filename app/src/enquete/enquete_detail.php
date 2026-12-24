@@ -8,6 +8,10 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    header("Location: /");
+    exit();
+
+
     //会員情報取得
     //確認用に一旦封鎖
     /*
