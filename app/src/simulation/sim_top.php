@@ -64,7 +64,7 @@ function sim_top_prob_pct_display($val) {
 }
 
 /** @param array<int, array<string, mixed>> $race_uma_list */
-function sim_top_resolve_has_license($Smarty, string $race_code, int $need_points, int $result_open): bool {
+function sim_top_resolve_has_license($Smarty, string $race_code, $need_points, int $result_open): bool {
     if ($result_open === 1) {
         return true;
     }
@@ -78,7 +78,7 @@ function sim_top_resolve_has_license($Smarty, string $race_code, int $need_point
     if (($Smarty->Member->member_type ?? '') === 'subsc') {
         return true;
     }
-    if ($need_points === 0) {
+    if ($need_points == 0) {
         return true;
     }
     try {
@@ -97,19 +97,29 @@ function sim_top_resolve_has_license($Smarty, string $race_code, int $need_point
     return false;
 }
 
-function sim_top_need_points_for_race(string $race_code): int {
+/** index.php と同じ：開催日の BaseRace を datalizeRace し、該当 race_code の need_points を返す */
+function sim_top_need_points_for_race(string $race_code) {
     $need_points = 10000;
     if ($race_code === '' || strlen($race_code) !== 16) {
         return $need_points;
     }
+    $BaseRace = [];
+    $BaseRaceItem = null;
     try {
-        $base_race = BaseData::defaultRaceQuery(substr($race_code, 0, 8), substr($race_code, 8, 2))->all();
-        foreach ($base_race as $row) {
-            if (($row->race_code ?? '') === $race_code) {
-                return (int)($row->need_points ?? $need_points);
-            }
+        $BaseRace = BaseData::defaultRaceQuery(substr($race_code, 0, 8))->all();
+        foreach ($BaseRace as $row) {
+            $row->datalizeRace();
         }
     } catch (Throwable $e) {
+    }
+    foreach ($BaseRace as $row) {
+        if (($row->race_code ?? '') === $race_code) {
+            $BaseRaceItem = $row;
+            break;
+        }
+    }
+    if (!empty($BaseRaceItem)) {
+        $need_points = $BaseRaceItem->need_points;
     }
     return $need_points;
 }

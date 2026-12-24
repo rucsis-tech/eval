@@ -873,7 +873,7 @@
     .sec-title{border-top-width:0;box-shadow:inset 0 3px 0 var(--red);}
     /* 確率ブロック：左＝レース選択列（追従）／右＝出馬表 */
     .pc-main{overflow:visible !important;}
-    .pc-main .sec-title{border-radius:12px 12px 0 0;}
+    .pc-main .sec-title{border-top-color:transparent;background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-size:100% 3px;background-origin:border-box;}
     .prob{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:start;border-radius:0 0 12px 12px;}
     .prob-nav{padding-bottom:12px;align-self:start;position:sticky;top:130px;} /* ヘッダー62＋ナビ帯56＋余白 */
     .prob-body{min-width:0;border-left:1px solid var(--line);min-height:100%;}

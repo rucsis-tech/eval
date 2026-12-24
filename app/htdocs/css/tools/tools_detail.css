@@ -242,5 +242,5 @@
   @media (min-width:1024px){
 .pc-item .g-side .cta-wrap{background:var(--bg-card);border:1px solid var(--line);border-radius:12px;}
     .pc-item .g-after .rel-list{grid-template-columns:repeat(3,1fr);padding:10px 0 0;}
-    .pc-item .g-after .sec-title{border-radius:12px 12px 0 0;}
+    .pc-item .g-after .sec-title{border-top-color:transparent;background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-size:100% 3px;background-origin:border-box;}
   }
