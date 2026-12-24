@@ -17,6 +17,7 @@
     //該当するトピックスの取得
     $TopicsInfos = Info::where('type', 'topic')
         ->where('id', $id)
+        ->where('publish', 1)
         ->all();
 
     foreach ($TopicsInfos as $TopicsInfo) {

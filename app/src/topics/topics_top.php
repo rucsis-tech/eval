@@ -11,6 +11,7 @@
     //速報リストの取得
     $now_date = date('Y-m-d');
     $NewsInfos_base = Info::where('type', 'news')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
@@ -53,6 +54,7 @@
     
     //トピックスリストの取得
     $TopicsInfos_base = Info::where('type', 'topic')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
@@ -68,6 +70,7 @@
 
     //お知らせの取得
     $Infos_base = Info::where('type', 'info')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
