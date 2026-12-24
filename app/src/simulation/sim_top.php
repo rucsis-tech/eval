@@ -698,7 +698,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     $calc_prob_sanrenpuku = [];
     $calc_prob_sanrentan = [];
 
-    if (!$sim_show_preparing) {
+    // 閲覧権なし（sim_show_lock）では組み合わせ prob/kitai をクライアントへ渡さない
+    if (!$sim_show_preparing && $has_license) {
     //--------------------------------------------------
     //的中確率と期待値の計算
     //--------------------------------------------------
