@@ -1,0 +1,54 @@
+/* S5 よくある質問（FAQ型）— モック EvalMode_静的ページ共通テンプレ 2026-12-21 */
+
+.faq-lead{font-size:11px;color:var(--text-sub);line-height:1.8;padding:4px 14px 0;}
+.faq-cats{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 0;}
+.faq-cats a{
+  font-size:10px;font-weight:800;color:var(--text-sub);text-decoration:none;
+  border:1px solid var(--line);background:var(--bg-card);border-radius:14px;padding:5px 10px;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.faq-cats a:active{border-color:var(--red);color:#fff;}
+.faq-sec{padding:0 14px;scroll-margin-top:56px;}
+.faq-sec > h2{
+  font-size:13px;font-weight:800;color:#fff;
+  border-left:3px solid var(--red);padding-left:9px;margin:20px 0 8px;
+}
+.qa{border:1px solid var(--line);border-radius:10px;background:var(--bg-card);margin-bottom:8px;overflow:hidden;}
+.qa summary{
+  list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:8px;
+  padding:11px 12px;font-size:12px;font-weight:800;color:var(--text);line-height:1.6;
+  -webkit-tap-highlight-color:transparent;
+}
+.qa summary::-webkit-details-marker{display:none;}
+.qa summary .mk{flex:0 0 auto;font-size:11px;font-weight:900;color:var(--red);line-height:1.75;}
+.qa summary .qt{flex:1 1 auto;}
+.qa summary .chev{flex:0 0 auto;color:var(--text-sub);font-size:14px;line-height:1.4;transition:transform .2s;}
+.qa[open] summary .chev{transform:rotate(90deg);}
+.qa .ans{padding:0 12px 12px 30px;font-size:11px;color:var(--text-sub);line-height:1.9;}
+.qa .ans b{color:var(--text);}
+.qa .ans a{color:var(--blue-link);text-decoration:none;cursor:pointer;}
+.qa .ans ul{margin:2px 0 0 14px;}
+.price-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;}
+.price-tbl th,.price-tbl td{border:1px solid var(--line);padding:8px 9px;text-align:left;vertical-align:top;line-height:1.6;}
+.price-tbl thead th{background:var(--bg-sunken);color:var(--text-sub);font-size:10px;font-weight:800;}
+.price-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800;color:#fff;}
+.price-tbl td.pt{color:var(--pt);}
+.price-tbl td small{color:var(--text-sub);font-weight:400;}
+.feat-tbl{width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:6px;table-layout:fixed;}
+.feat-tbl th,.feat-tbl td{border:1px solid var(--line);padding:7px 5px;line-height:1.5;text-align:center;vertical-align:middle;}
+.feat-tbl thead th{background:var(--bg-sunken);color:var(--text-sub);font-size:9.5px;font-weight:800;}
+.feat-tbl tbody th{text-align:left;font-weight:700;color:var(--text);width:38%;padding-left:8px;}
+.feat-tbl td{color:var(--text-sub);font-size:9.5px;}
+.feat-tbl td.ok{color:var(--red);font-size:13px;font-weight:900;}
+.feat-tbl td.no{color:#4d5666;font-size:12px;}
+.sec-note{font-size:9.5px;color:var(--text-sub);line-height:1.8;margin-bottom:4px;}
+.sec-note b{color:var(--text);}
+.faq-contact{
+  margin:18px 14px 0;padding:14px;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg-card);text-align:center;
+}
+.faq-contact p{font-size:11px;color:var(--text-sub);line-height:1.7;margin-bottom:10px;}
+.faq-contact a{
+  display:block;border-radius:10px;padding:12px;text-decoration:none;cursor:pointer;
+  background:linear-gradient(150deg,#0e9a70,#046b4c);color:#fff;font-size:13px;font-weight:900;
+}
