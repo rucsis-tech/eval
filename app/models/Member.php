@@ -106,6 +106,7 @@ class Member extends Model {
 
             self::create($uid);
             $Member = self::cast(self::currentQuery($uid)->first());
+            App::servicePoint($Member);
         }
 
         return $Member;

@@ -423,6 +423,25 @@ class App {
         return $result;
     }
 
+    /**
+     * 新規登録時ポイント付与
+     * @param $Member
+     * @return void
+     * @throws Exception
+     */
+    static public function servicePoint($Member) {
+        $event_name = '新規登録時にもれなく';
+        $event_point = 1000;
+        $origin_id = Point::giftOrigin(0, "{$event_point}-{$event_name}", $event_name);
+        $Exists = Point::getLog($Member->uid, $origin_id, '2026-12-01');
+        if (empty($Exists)) {
+            Point::begin();
+            Point::give($Member->uid, $origin_id, $event_point, 30);
+            Point::commit();
+            $Member->gift_point += $event_point; // 表示用に加算しておく。DB上の実体は加算済み
+        }
+    }
+
 
 }
 
