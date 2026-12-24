@@ -78,7 +78,7 @@ function results_race_result_commit($race_info_row): int {
 }
 
 /**
- * Eval好走確率（複勝B系）の降順で馬番→順位（1始まり）
+ * Eval好走確率（勝利B＝tansho_b）の降順で馬番→順位（1始まり）
  *
  * @param list<array<string,mixed>> $uma_list Race::getUmaList の戻り
  * @return array<int,int> umaban => rank
@@ -87,7 +87,6 @@ function results_build_prob_rank_by_umaban(string $race_code, array $uma_list): 
     $shutsuba = array_values(array_filter($uma_list, static function ($u) {
         return is_array($u) && (int)($u['umaban'] ?? 0) > 0;
     }));
-    $horse_count = count($shutsuba);
 
     try {
         $BaseRates = BaseData::defaultUmaQuery($race_code)->all();
@@ -101,28 +100,29 @@ function results_build_prob_rank_by_umaban(string $race_code, array $uma_list): 
     $sort_val_by_ub = [];
     foreach ($BaseRates as $items) {
         $ub = (int)$items->umaban;
-        $fukusho_b = results_prob_pct_from_storage($items->fukusho_b ?? null);
-        $sanchaku = results_prob_pct_from_storage($items->sanchaku ?? null);
-        $nichaku = results_prob_pct_from_storage($items->nichaku ?? null);
-        if ($fukusho_b !== null) {
-            $sort_val_by_ub[$ub] = $fukusho_b;
-        } elseif ($horse_count > 7) {
-            $sort_val_by_ub[$ub] = $sanchaku ?? -1.0;
-        } else {
-            $sort_val_by_ub[$ub] = $nichaku ?? -1.0;
+        $tansho_b = results_prob_pct_from_storage($items->tansho_b ?? null);
+        if ($tansho_b !== null) {
+            $sort_val_by_ub[$ub] = $tansho_b;
         }
     }
 
     $sort_rows = [];
     foreach ($shutsuba as $uma_row) {
         $ub = (int)($uma_row['umaban'] ?? 0);
+        if (!isset($sort_val_by_ub[$ub])) {
+            continue;
+        }
         $sort_rows[] = [
             'ub' => $ub,
-            'sort' => $sort_val_by_ub[$ub] ?? -1.0,
+            'sort' => $sort_val_by_ub[$ub],
         ];
     }
     usort($sort_rows, static function ($a, $b) {
-        return $b['sort'] <=> $a['sort'];
+        $cmp = $b['sort'] <=> $a['sort'];
+        if ($cmp !== 0) {
+            return $cmp;
+        }
+        return $a['ub'] <=> $b['ub'];
     });
 
     $rank_by_ub = [];

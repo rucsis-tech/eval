@@ -65,6 +65,49 @@ function top_prob_pct_display($val) {
     return number_format((float)$val, 1, '.', '');
 }
 
+/**
+ * Eval好走確率（勝利B＝tansho_b）の降順で馬番→順位（1始まり）
+ *
+ * @param list<array<string,mixed>> $uma_list
+ * @return array<int,int> umaban => rank
+ */
+function top_build_prob_rank_by_umaban(array $uma_list): array {
+    $sort_rows = [];
+    foreach ($uma_list as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub < 1) {
+            continue;
+        }
+        $tansho_b = $uma_row['tansho_b'] ?? null;
+        if ($tansho_b === null || $tansho_b === '' || !is_numeric($tansho_b)) {
+            continue;
+        }
+        $sort_rows[] = [
+            'ub' => $ub,
+            'sort' => (float)$tansho_b,
+        ];
+    }
+    usort($sort_rows, static function ($a, $b) {
+        $cmp = $b['sort'] <=> $a['sort'];
+        if ($cmp !== 0) {
+            return $cmp;
+        }
+        return $a['ub'] <=> $b['ub'];
+    });
+
+    $rank_by_ub = [];
+    $rank = 0;
+    foreach ($sort_rows as $row) {
+        $rank++;
+        $rank_by_ub[$row['ub']] = $rank;
+    }
+
+    return $rank_by_ub;
+}
+
 
 (function () {
 
@@ -1005,6 +1048,18 @@ function top_prob_pct_display($val) {
                 $race_uma_list_by_chakujun[$i][$key] = $prob_by_umaban[$ub][$key];
             }
         }
+    }
+
+    $prob_rank_by_ub = top_build_prob_rank_by_umaban($race_uma_list_prob);
+    foreach ($race_uma_list_by_chakujun as $i => $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub < 1 || !isset($prob_rank_by_ub[$ub])) {
+            continue;
+        }
+        $race_uma_list_by_chakujun[$i]['probRank'] = $prob_rank_by_ub[$ub];
     }
 
     // 1頭でも tansho_b または tan_kitai_b が入っていれば好走確率公開フェーズへ
