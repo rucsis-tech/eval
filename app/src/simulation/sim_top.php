@@ -183,6 +183,12 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
 
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
+    if ($ENV === 'DEVELOP' || $ENV === 'LOCAL') {
+        $BASE_URL = "https://dev.eval-mode.com/";
+    } else {
+        $BASE_URL = BASE_URL;
+    }
+
 
     $error_code = 0;
 
@@ -495,6 +501,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     if ($current_race === null || empty($current_race->info) || (int)($current_race->info['commit'] ?? 0) === 9) {
         $error_code = ERROR_NO_BACHU_DATA;
         //競争中止や該当するレース番号がなかった場合の対応
+        header("Location: /");
+        exit;
         goto _999;
     }
 
@@ -571,7 +579,149 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     if ($has_license) {
         sim_top_merge_basedata_probs($race_uma_list, (string)$current_raceCode);
     }
-  //var_dump($race_uma_list);
+    //var_dump($race_uma_list);
+
+
+    //--------------------------------------------------
+    //的中確率と期待値の計算
+    //--------------------------------------------------
+    $base_rc = $current_raceCode;
+    try {
+        $BaseRates = BaseData::defaultUmaQuery($base_rc)->all();
+        foreach ($BaseRates as $BaseRate) {
+            $BaseRate->datalize();
+        }
+    } catch (Throwable $e) {
+        $BaseRates = [];
+    }
+
+    $base_rate_by_umaban = [];
+    foreach ($BaseRates as $items) {
+        $ub = (int)$items->umaban;
+        $base_rate_by_umaban[$ub] = [
+            'tansho' => $items->tansho,
+            'tansho_b' => $items->tansho_b,
+            'tan_kitai_b' => $items->tan_kitai_b,
+            'fuku_kitai_b' => $items->fuku_kitai_b,
+            'nichaku' => $items->nichaku,
+            'sanchaku' => $items->sanchaku,
+        ];
+    }
+    //var_dump($base_rate_by_umaban);
+    //exit;
+
+    //オッズ情報取得
+    $odds_url = $BASE_URL. "keiba/api/json/odds/odds.php?racecode=" . $current_raceCode;
+    $odds_data = file_get_contents($odds_url);
+    $odds_data = json_decode($odds_data, true);
+    //var_dump($odds_data);
+    //exit;
+
+    $calc_prob_umaren = [];
+    $calc_prob_umatan = [];
+    $calc_prob_sanrenpuku = [];
+    $calc_prob_sanrentan = [];
+
+    //オッズ情報があれば
+    if (!empty($odds_data['odds'])) {
+       //必要な券種のみに絞る
+        $odds_data_umaren = [];
+        $odds_data_umatan = [];
+        $odds_data_sanrenpuku = [];
+        $odds_data_sanrentan = [];
+        foreach ($odds_data['odds'] as $key => $value) {
+            if ($key === 'umaren') {
+                $odds_data_umaren = $value;
+            } elseif ($key === 'umatan') {
+                $odds_data_umatan = $value;
+            } elseif ($key === 'sanrenpuku') {
+                $odds_data_sanrenpuku = $value;
+            } elseif ($key === 'sanrentan') {
+                $odds_data_sanrentan = $value;
+            }
+        }
+        //var_dump($odds_data_umaren);
+        //var_dump($odds_data_umatan);
+        //var_dump($odds_data_sanrenpuku);
+        //var_dump($odds_data_sanrentan);
+        //exit;
+
+        //オッズ情報の組み合わせを生かして配列として扱う
+        //その際にベースレートの情報から組み合わせごとの確率を計算する
+
+        //馬連バージョン
+        //1頭目の2着内率×2頭目の2着内率で算出。0.1%未満は四捨五入。使用するデータはオッズ取得前後でAB切替
+        //keyを馬番に分解し、確率を算出
+        foreach ($odds_data_umaren as $key => $value) {
+            $odds_data_umaren_keys = explode('-', $key);
+            $odds_data_umaren_key_1 = $odds_data_umaren_keys[0];
+            $odds_data_umaren_key_2 = $odds_data_umaren_keys[1];
+            $calc_prob_umaren [$key] = array( 
+                'prob' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['nichaku'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['nichaku'] / 1000, 1),
+                'ninkijun' => $value['ninkijun'],
+            );
+        }
+
+        //馬単バージョン
+        //1頭目の単勝確率×2頭目の(2着内率-単勝確率)で算出。0.1%未満は四捨五入。使用するデータはオッズ取得前後でAB切替
+        //keyを馬番に分解し、確率を算出
+        //参照するときは組み合わせ（key）の「-」を「→」に変換して参照する
+        foreach ($odds_data_umatan as $key => $value) {
+            $odds_data_umatan_keys = explode('-', $key);
+            $odds_data_umatan_key_1 = $odds_data_umatan_keys[0];
+            $odds_data_umatan_key_2 = $odds_data_umatan_keys[1];
+            $calc_prob_umatan [$key] = array(
+                'prob' => round($base_rate_by_umaban[$odds_data_umatan_key_1]['tansho_b'] * ($base_rate_by_umaban[$odds_data_umatan_key_2]['nichaku'] - $base_rate_by_umaban[$odds_data_umatan_key_1]['tansho_b']) / 1000, 1),
+                'ninkijun' => $value['ninkijun'],
+            );
+        }
+
+        //3連複バージョン
+        //1頭目の3着内率×2頭目の3着内率×3頭目の3着内率で算出。0.1%未満は四捨五入。使用するデータあはオッズ取得前後でAB切替
+        //keyを馬番に分解し、確率を算出
+        foreach ($odds_data_sanrenpuku as $key => $value) {
+            $odds_data_sanrenpuku_keys = explode('-', $key);
+            $odds_data_sanrenpuku_key_1 = $odds_data_sanrenpuku_keys[0];
+            $odds_data_sanrenpuku_key_2 = $odds_data_sanrenpuku_keys[1];
+            $odds_data_sanrenpuku_key_3 = $odds_data_sanrenpuku_keys[2];
+            $calc_prob_sanrenpuku [$key] = array(
+                'prob' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['sanchaku'] / 100000, 1),
+                'ninkijun' => $value['ninkijun'],
+            );
+        }
+
+        //3連単バージョン
+        //1頭目の単勝確率×2頭目の(2着内率-単勝確率)×3頭目の(3着内率-2着内率)で算出。0.1%未満は四捨五入。
+        //keyを馬番に分解し、確率を算出
+        foreach ($odds_data_sanrentan as $key => $value) {
+            $odds_data_sanrentan_keys  = explode('-', $key);
+            $odds_data_sanrentan_key_1 = $odds_data_sanrentan_keys[0];
+            $odds_data_sanrentan_key_2 = $odds_data_sanrentan_keys[1];
+            $odds_data_sanrentan_key_3 = $odds_data_sanrentan_keys[2];
+            $calc_prob_sanrentan [$key] = array(
+                'prob' => round(
+                    $base_rate_by_umaban[$odds_data_sanrentan_key_1]['tansho_b']
+                     * ($base_rate_by_umaban[$odds_data_sanrentan_key_2]['nichaku'] - $base_rate_by_umaban[$odds_data_sanrentan_key_2]['tansho_b'])
+                     * ($base_rate_by_umaban[$odds_data_sanrentan_key_3]['sanchaku'] - $base_rate_by_umaban[$odds_data_sanrentan_key_3]['nichaku'])
+                     / 100000, 1),
+                 'ninkijun' => $value['ninkijun'],
+            );
+        }
+
+    }
+
+    //var_dump($calc_prob_umaren);
+    //var_dump($calc_prob_umatan);
+    //var_dump($calc_prob_sanrenpuku);
+    //var_dump($calc_prob_sanrentan);
+    //exit;
+
+    $Smarty->assign('calc_prob_umaren', $calc_prob_umaren);
+    $Smarty->assign('calc_prob_umatan', $calc_prob_umatan);
+    $Smarty->assign('calc_prob_sanrenpuku', $calc_prob_sanrenpuku);
+    $Smarty->assign('calc_prob_sanrentan', $calc_prob_sanrentan);
+
+    
 
     // 結果ビュー用（中身は生の info 配列・着順で並べ替えのみ）
     $race_uma_list_by_chakujun = $race_uma_list;

@@ -8,6 +8,50 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+
+    $id = 0;
+    if( isset($_GET['id']) ){
+        $id = $_GET['id'];
+    }
+
+    //該当するトピックスの取得
+    $TopicsInfos = Info::where('type', 'topic')
+        ->where('id', $id)
+        ->all();
+
+    foreach ($TopicsInfos as $TopicsInfo) {
+        $TopicsInfo->datalize();
+    }
+
+    $TopicsInfos = [];
+    $Smarty->assign('TopicsInfos', $TopicsInfos);
+    //var_dump($TopicsInfos);
+
+
+
+
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
@@ -33,18 +77,12 @@
     $Smarty->assign('third_url', $third_url);
     $Smarty->assign('fourth_url', $fourth_url);
 
-    // 記事ID　仮でデフォルト1にしておく
-    $id = isset($_GET['id']) ? trim((string) $_GET['id']) : '';
-    if ($id === '') {
-        $id = '1';
-    }
-
     $Smarty->assign([
         'article_id' => $id,
-        'is_login' => true,
-        'member_type' => 'free',
-        'user_point' => 7777,
-        'today_hit_count' => 14,
+        //'is_login' => true,
+        //'member_type' => 'free',
+        //'user_point' => 7777,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 

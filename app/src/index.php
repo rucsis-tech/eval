@@ -1196,6 +1196,7 @@ _999:
     foreach ($TopicsInfos_base as $TopicsInfo_base) {
         $TopicsInfo_base->datalize();
     }
+    $TopicsInfos_base = [];
     $Smarty->assign('TopicsInfos', $TopicsInfos_base);
     //var_dump($TopicsInfos_base);
 
