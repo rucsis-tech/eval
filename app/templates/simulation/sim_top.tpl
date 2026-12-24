@@ -2,10 +2,14 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/simulation/sim_top.css?v=20261223a">
+    <link rel="stylesheet" href="/css/simulation/sim_top.css?v=20261224c">
 {/block}
 
 {block name="content"}
+    {assign var=sim_date_tab_status_labels value=[
+        'none'=>'未公開','entry'=>'特別登録','card'=>'出馬表',
+        'prov'=>'確率公開','prob'=>'確率公開','live'=>'開催中','done'=>'結果'
+    ]}
     {* WIN5：URL の ?rc= の先頭8桁（YYYYMMDD）のみ code= で渡す。rc 無しはクエリなし *}
     {assign var=sim_win5_href value='/simulation/sim_win5'}
     {assign var=query_rc value=$smarty.get.rc|default:''}
@@ -26,7 +30,18 @@
             <div class="selector">
                 <div class="tabs date d4">
                 {foreach from=$kaisai_date_list item=tab}
-                    <a href="{$tab['href']|escape:'html'}" class="{if $tab['is_current']}on{/if}">{$tab['display_date']|escape}</a>
+                    {assign var=tab_st_key value=$tab['status_key']|default:'none'}
+                    {if $tab_st_key == 'prov'}
+                        {assign var=tab_st_css value='prob'}
+                    {else}
+                        {assign var=tab_st_css value=$tab_st_key}
+                    {/if}
+                    {assign var=tab_st_label value=$sim_date_tab_status_labels[$tab_st_key]|default:''}
+                    <a href="{$tab['href']|escape:'html'}"
+                       class="{if $tab['is_current']}on {/if}{if $tab['is_next_week']|default:false}next {/if}{if $tab_st_key == 'none'}off{/if}">
+                        {$tab['display_date']|escape}
+                        <span class="st s-{$tab_st_css|escape}">{$tab_st_label|escape}</span>
+                    </a>
                 {/foreach}
                 </div>
                 <div class="tabs venue">
@@ -65,6 +80,9 @@
                 {/if}
             </div>
 
+            {if $sim_show_preparing|default:false}
+                <p class="sim-preparing">データは準備中です</p>
+            {else}
             {if $show_win5_link|default:false}
                 <a class="btn-win5" id="win5Top" href="{$sim_win5_href|escape:'html'}"{if $win5_show_top|default:false}{else} hidden{/if}>
                     <span class="w5b">WIN5</span>的中確率算出 ▶<small>{if $win5_deadline_hasso|default:'' != ''}開催当日{$win5_deadline_hasso|escape} {else}開催当日--:-- {/if}販売締切</small>
@@ -127,8 +145,10 @@
                 </table>
             </div>
             <p class="sel-note" id="selNote"></p>
+            {/if}{* !$sim_show_preparing *}
         </div>
 
+        {if !$sim_show_preparing|default:false}
         <div class="g-side">
             <div class="count-bar" id="countBar">
                 <span class="lb">選択中の買い目</span>
@@ -136,8 +156,10 @@
                 <button type="button" class="btn-calc disabled" id="calcBtn">的中確率を確認 ▶</button>
             </div>
         </div>
+        {/if}
 
         <div class="g-full g-after">
+            {if !$sim_show_preparing|default:false}
             <div id="resultSec" hidden>
                 <div class="sub-title"><h2>的中確率・期待値</h2><span class="en">RESULT</span><span class="note" id="resCount"></span></div>
                 <table class="res-t">
@@ -148,11 +170,12 @@
                 </table>
                 <p class="res-note">※ 的中確率はEvalの勝利確率から算出した参考値（<b>計算時点の確率</b>に基づきます。好走確率は発走約30分前に最終補正され確定するため、確定後の再計算をおすすめします）。期待値は現在オッズ（5分毎更新）に基づくLIVE値（赤＝100%超）。実装時は30〜50件超でページ分割も可。</p>
             </div>
+            {/if}
 
             <div class="btm-btns">
                 {* <a class="ghost" href="#">買い目を保存して投票を続ける</a>
                 <a class="primary" href="#">金額入力へ ▶</a> *}
-                {if $show_win5_link|default:false}
+                {if $show_win5_link|default:false && !$sim_show_preparing|default:false}
                 <a class="plain" id="win5Btm" href="{$sim_win5_href|escape:'html'}"{if $win5_show_bottom|default:false}{else} hidden{/if}>WIN5 的中確率算出</a>
                 {/if}
                 <a class="plain" href="/">TOPへ戻る</a>
@@ -166,8 +189,10 @@
     <script>
     window.SIM_PAGE = {
       currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}',
-      locked: {if $sim_show_lock|default:false}true{else}false{/if}
+      locked: {if $sim_show_lock|default:false}true{else}false{/if},
+      preparing: {if $sim_show_preparing|default:false}true{else}false{/if},
+      calcProb: {$sim_calc_prob_json|default:'{"umaren":{},"umatan":{},"sanrenpuku":{},"sanrentan":{}}'|raw}
     };
     </script>
-    <script src="/js/simulation/sim_top.js?v=20261223a"></script>
+    <script src="/js/simulation/sim_top.js?v=20261224c"></script>
 {/block}

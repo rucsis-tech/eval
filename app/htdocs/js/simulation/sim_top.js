@@ -10,6 +10,9 @@ const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
 const MARK_CYCLE = ['', '◉', '◎', '◯', '▲', '☆', '△', '×', '消'];
 const MARK_SET = new Set(MARK_CYCLE);
 const simBoot = window.SIM_PAGE || {};
+if (simBoot.preparing) {
+  return;
+}
 const simLocked = !!simBoot.locked;
 const currentRaceCode = String(
   simBoot.currentRaceCode || new URLSearchParams(window.location.search).get('rc') || ''
@@ -235,61 +238,82 @@ function perms(arr, n){
   walk([]); return out;
 }
 
-// ---- 的中確率（Harville式・勝利確率ベースの参考値） ----
-// 勝利確率（data-win-pct）が無い馬は winRate=0 で計算するが、結果表の表示は 0.00%／NaN% にせず「ー」にする（comboHasWinProb / formatHitCell / formatEvCell）。
-function winRate(h){
-  const n = probWinNum(h);
-  return n != null ? n / 100 : 0;
+// ---- 組み合わせ的中確率・期待値（PHP calc_prob_* をキー lookup） ----
+const CALC_PROB = (() => {
+  const raw = simBoot.calcProb;
+  if (!raw || typeof raw !== 'object') {
+    return { umaren: {}, umatan: {}, sanrenpuku: {}, sanrentan: {} };
+  }
+  return {
+    umaren: raw.umaren && typeof raw.umaren === 'object' ? raw.umaren : {},
+    umatan: raw.umatan && typeof raw.umatan === 'object' ? raw.umatan : {},
+    sanrenpuku: raw.sanrenpuku && typeof raw.sanrenpuku === 'object' ? raw.sanrenpuku : {},
+    sanrentan: raw.sanrentan && typeof raw.sanrentan === 'object' ? raw.sanrentan : {},
+  };
+})();
+
+function calcProbTableForKind(k){
+  if (k === 'wide' || k === 'umaren') return CALC_PROB.umaren;
+  if (k === 'umatan') return CALC_PROB.umatan;
+  if (k === 'sanfuku') return CALC_PROB.sanrenpuku;
+  if (k === 'santan') return CALC_PROB.sanrentan;
+  return {};
 }
-/** 組み合わせに含む馬すべてに勝利確率があるか（data-win-pct が無い場合は未連携） */
-function comboHasWinProb(c){
-  return c.every(n => byNum[n] && probWinNum(byNum[n]) != null);
+
+/** API／PHP と同じキー（馬連・ワイド・3連複は昇順、馬単・3連単は着順） */
+function comboLookupKey(k, c){
+  const ordered = KINDS[k].ordered;
+  const nums = c.map(n => parseInt(n, 10));
+  if (ordered) return nums.join('-');
+  return [...nums].sort((a, b) => a - b).join('-');
 }
-const pTan = (a,b,c) => {
-  const pa = winRate(byNum[a]);
-  const pb = winRate(byNum[b]);
-  if(c === undefined) return pa * pb / (1 - pa);
-  const pc = winRate(byNum[c]);
-  return pa * pb / (1 - pa) * pc / (1 - pa - pb);
-};
-function hitProb(c){
-  if(kind === 'umatan') return pTan(c[0], c[1]);
-  if(kind === 'umaren') return pTan(c[0], c[1]) + pTan(c[1], c[0]);
-  if(kind === 'santan') return pTan(c[0], c[1], c[2]);
-  if(kind === 'sanfuku') return perms(c, 3).reduce((s,o) => s + pTan(o[0], o[1], o[2]), 0);
-  // ワイド＝2頭とも3着以内：全3連複集合の和
-  let s = 0;
-  for(const h of HORSES){ if(h.num !== c[0] && h.num !== c[1]) s += perms([c[0], c[1], h.num], 3).reduce((t,o) => t + pTan(o[0], o[1], o[2]), 0); }
-  return s;
+
+function clampDisplayNum(n){
+  const x = Number(n);
+  if (!Number.isFinite(x)) return null;
+  return Math.max(0, x);
 }
-// ---- 擬似オッズ・期待値（モック：実装時は現在オッズを取得） ----
-// オッズ＝控除率22.5%を的中確率に反映＋組み合わせ固有の揺らぎ（決定的）
-function oddsOf(c, hit){
-  const seed = c.reduce((s,n,i) => s + n * [7,13,17][i], 0) * 31 + kind.length;
-  const j = 0.8 + (seed % 61) / 100;      // 0.80〜1.40
-  return 0.775 / hit * j;
+
+function lookupComboRow(c){
+  const table = calcProbTableForKind(kind);
+  const key = comboLookupKey(kind, c);
+  const row = table[key];
+  if (!row || typeof row !== 'object') return null;
+  return row;
 }
-function evPct(c, hit){
-  if(!Number.isFinite(hit) || hit <= 0) return null; // hit=0 だと 0.775/hit で NaN になるため
-  return Math.round(hit * oddsOf(c, hit) * 100);
+
+function rowFromCombo(c){
+  const row = lookupComboRow(c);
+  if (!row) {
+    return { c, prob: null, kitai: null, ninkijun: null };
+  }
+  return {
+    c,
+    prob: row.prob,
+    kitai: row.kitai,
+    ninkijun: row.ninkijun != null ? Number(row.ninkijun) : null,
+  };
 }
-function formatHitCell(c, hit){
-  if(!comboHasWinProb(c) || !Number.isFinite(hit)) return { text: 'ー', hi: false };
-  const hp = hit * 100;
-  const hpTxt = hp >= 10 ? hp.toFixed(1) : hp.toFixed(2);
-  return { text: hpTxt + '%', hi: hp >= 5 };
+
+function comboFromLookupKey(k, key){
+  const ordered = KINDS[k].ordered;
+  const parts = String(key).split('-').map(s => parseInt(s, 10)).filter(n => Number.isFinite(n));
+  if (parts.length !== KINDS[k].n) return null;
+  if (!ordered) parts.sort((a, b) => a - b);
+  return parts;
 }
-function formatEvCell(c, hit){
-  if(!comboHasWinProb(c) || !Number.isFinite(hit) || hit <= 0) return { text: 'ー', hi: false };
-  const ev = evPct(c, hit);
-  if(ev == null || !Number.isFinite(ev)) return { text: 'ー', hi: false };
-  return { text: ev + '%', hi: ev >= 100 };
+
+function formatProbCell(prob){
+  const p = clampDisplayNum(prob);
+  if (p === null) return { text: 'ー', hi: false };
+  return { text: p.toFixed(1) + '%', hi: p >= 5 };
 }
-// 券種の全組み合わせ（人気順リスト用）
-function allCombos(){
-  const nums = HORSES.map(h => h.num);
-  const k = KINDS[kind];
-  return k.ordered ? perms(nums, k.n) : sets(nums, k.n);
+
+function formatKitaiCell(kitai){
+  const v = clampDisplayNum(kitai);
+  if (v === null) return { text: 'ー', hi: false };
+  const text = Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1);
+  return { text: text + '%', hi: v >= 100 };
 }
 
 // ---- 表示更新 ----
@@ -330,9 +354,9 @@ function renderResHead(withRank){
 }
 function rowHTML(r, rank){
   const sep = KINDS[kind].ordered ? ' → ' : ' − ';
-  const mk = r.c.map(n => byNum[n].mark || '無').join(KINDS[kind].ordered ? '→' : '−');
-  const hitCell = formatHitCell(r.c, r.hit);
-  const evCell = formatEvCell(r.c, r.hit);
+  const mk = r.c.map(n => (byNum[n] && byNum[n].mark) || '無').join(KINDS[kind].ordered ? '→' : '−');
+  const hitCell = formatProbCell(r.prob);
+  const evCell = formatKitaiCell(r.kitai);
   return `<tr>
     ${rank ? `<td class="rank">${rank}</td>` : ''}
     <td class="marks">${mk}</td>
@@ -344,7 +368,11 @@ calcBtn.addEventListener('click', () => {
   if (simLocked) return;
   const cs = combos();
   if(!cs.length) return;
-  const rows = cs.map(c => ({c, hit: hitProb(c)})).sort((a,b) => b.hit - a.hit);
+  const rows = cs.map(c => rowFromCombo(c)).sort((a, b) => {
+    const pb = clampDisplayNum(a.prob);
+    const pa = clampDisplayNum(b.prob);
+    return (pa ?? -1) - (pb ?? -1);
+  });
   const CAP = 60;
   renderResHead(false);
   resBody.innerHTML = rows.slice(0, CAP).map(r => rowHTML(r)).join('');
@@ -356,17 +384,20 @@ calcBtn.addEventListener('click', () => {
 // ---- 人気順ビュー：現在オッズの人気順に組み合わせ＋的中確率＋期待値を表示 ----
 function renderNinki(){
   if (simLocked) return;
-  const rows = allCombos()
-    .map(c => {
-      const hit = hitProb(c);
-      const ready = comboHasWinProb(c) && Number.isFinite(hit) && hit > 0;
-      return {c, hit, odds: ready ? oddsOf(c, hit) : Infinity};
+  const table = calcProbTableForKind(kind);
+  const rows = Object.keys(table)
+    .map(key => {
+      const c = comboFromLookupKey(kind, key);
+      if (!c) return null;
+      const r = rowFromCombo(c);
+      return { ...r, ninkijun: r.ninkijun != null && Number.isFinite(r.ninkijun) ? r.ninkijun : 999999 };
     })
-    .sort((a,b) => a.odds - b.odds)   // オッズ昇順＝人気順（確率未連携は odds=Infinity で末尾）
+    .filter(Boolean)
+    .sort((a, b) => a.ninkijun - b.ninkijun)
     .slice(0, ninkiN);
   renderResHead(true);
   resBody.innerHTML = rows.map((r, i) => rowHTML(r, i + 1)).join('');
-  resCount.textContent = `${KINDS[kind].label} 人気上位${ninkiN}点・15:32時点オッズ`;
+  resCount.textContent = `${KINDS[kind].label} 人気上位${ninkiN}点（オッズ人気順）`;
   resultSec.hidden = false;
 }
 

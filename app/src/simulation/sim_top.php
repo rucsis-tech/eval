@@ -124,6 +124,126 @@ function sim_top_need_points_for_race(string $race_code) {
     return $need_points;
 }
 
+/** index.php の日付タブ1枠分（表示日・週フラグ・status_key） */
+function sim_top_build_kaisai_date_tab_entry(string $target_day, array $now_week_list, string $now_date_time): array {
+    static $week = ['日', '月', '火', '水', '木', '金', '土'];
+    if ($target_day === '') {
+        return [
+            'display_date' => '',
+            'date_code' => '',
+            'is_now_week' => false,
+            'is_next_week' => false,
+            'is_prev_week' => false,
+            'status_key' => 'none',
+        ];
+    }
+    $date_obj = new DateTime($target_day);
+    $display_date = $date_obj->format('n/j') . '(' . $week[(int)$date_obj->format('w')] . ')';
+    $date_code = $date_obj->format('Ymd');
+    $is_now_week = false;
+    $is_next_week = false;
+    $is_prev_week = false;
+    foreach ($now_week_list as $d) {
+        if ($d === $target_day) {
+            $is_now_week = true;
+        }
+    }
+    foreach ($now_week_list as $d) {
+        if ($d < $target_day && !$is_now_week) {
+            $is_next_week = true;
+        }
+    }
+    foreach ($now_week_list as $d) {
+        if ($d > $target_day && !$is_now_week) {
+            $is_prev_week = true;
+        }
+    }
+    $status_key = 'none';
+    $day_list = Race::getKaisaiList($target_day);
+    $first_key = is_array($day_list) ? array_key_first($day_list) : null;
+    if ($first_key !== null && $first_key !== '') {
+        $races = $day_list[$first_key]->races ?? [];
+        $first_rc = $races[0]->race_code ?? null;
+        if (!empty($first_rc)) {
+            $uma = Race::getUmaList($first_rc);
+            if (!empty($uma)) {
+                if (($uma[0]['umaban'] ?? -1) == 0) {
+                    $status_key = 'entry';
+                } elseif (strtotime('-6 hour', strtotime($date_code)) > strtotime($now_date_time)) {
+                    $status_key = 'card';
+                } elseif (strtotime('+9 hour', strtotime($date_code)) < strtotime($now_date_time)) {
+                    $status_key = 'prov';
+                } else {
+                    $status_key = 'live';
+                }
+            }
+        }
+    }
+    if ($is_prev_week && $target_day < date('Y-m-d')) {
+        $status_key = 'done';
+    }
+    return [
+        'display_date' => $display_date,
+        'date_code' => $date_code,
+        'is_now_week' => $is_now_week,
+        'is_next_week' => $is_next_week,
+        'is_prev_week' => $is_prev_week,
+        'status_key' => $status_key,
+    ];
+}
+
+/** @param array<int, array<string, mixed>> $race_uma_shutsuba */
+function sim_top_race_has_prob_data(array $race_uma_shutsuba, string $race_code): bool {
+    if ($race_uma_shutsuba === [] || $race_code === '') {
+        return false;
+    }
+    try {
+        $base_rows = BaseData::defaultUmaQuery($race_code)->all();
+        foreach ($base_rows as $row) {
+            $row->datalize();
+            $tb = $row->tansho_b ?? null;
+            $tk = $row->tan_kitai_b ?? null;
+            if (($tb !== null && $tb !== '') || ($tk !== null && $tk !== '')) {
+                return true;
+            }
+        }
+    } catch (Throwable $e) {
+    }
+    return false;
+}
+
+/** index.php の top_race_phase と同じ優先（none / entry / card / prob / result） */
+function sim_top_resolve_race_phase(int $result_open, array $race_uma_list, string $race_code): string {
+    $race_uma_special = [];
+    $race_uma_shutsuba = [];
+    foreach ($race_uma_list as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? -1);
+        if ($ub === 0) {
+            $race_uma_special[] = $uma_row;
+            continue;
+        }
+        if ($ub > 0) {
+            $race_uma_shutsuba[] = $uma_row;
+        }
+    }
+    if ($result_open === 1) {
+        return 'result';
+    }
+    if (sim_top_race_has_prob_data($race_uma_shutsuba, $race_code)) {
+        return 'prob';
+    }
+    if ($race_uma_shutsuba !== []) {
+        return 'card';
+    }
+    if ($race_uma_special !== []) {
+        return 'entry';
+    }
+    return 'none';
+}
+
 /** @param array<int, array<string, mixed>> $race_uma_list */
 function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code): void {
     if ($race_code === '' || $race_uma_list === []) {
@@ -250,6 +370,13 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         }
     }
 
+    if (!isset($kaisai_days)) {
+        $kaisai_days = [];
+    }
+    if (!isset($day)) {
+        $day = '';
+    }
+
     // 開催リスト取得
     $kaisai_list = Race::getKaisaiList($day);
     $Smarty->assign('kaisai_list', $kaisai_list );
@@ -289,46 +416,17 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     }
     $target_days = [$first_day, $second_day, $third_day, $fourth_day];
 
-    //var_dump($target_days);
-    $week = ['日', '月', '火', '水', '木', '金', '土'];
-    $date01 = new DateTime($target_days[0]);
-    $w01 = $date01->format('w');
-    $display_date01 = $date01->format('n/j') . '(' . $week[$w01] . ')';
-    $date_code01 = $date01->format('Ymd');
-
-    $date02 = new DateTime($target_days[1]);
-    $w02 = $date02->format('w');
-    $display_date02 = $date02->format('n/j') . '(' . $week[$w02] . ')';
-    $date_code02 = $date02->format('Ymd');
-
-    $date03 = new DateTime($target_days[2]);
-    $w03 = $date03->format('w');
-    $display_date03 = $date03->format('n/j') . '(' . $week[$w03] . ')';
-    $date_code03 = $date03->format('Ymd');
-
-    $date04 = new DateTime($target_days[3]);
-    $w04 = $date04->format('w');
-    $display_date04 = $date04->format('n/j') . '(' . $week[$w04] . ')';
-    $date_code04 = $date04->format('Ymd');
-
-    $kaisai_date_list = array(
-        array (
-            "display_date" => $display_date01,
-            "date_code" => $date_code01
-        ),
-        array (
-            "display_date" => $display_date02,
-            "date_code" => $date_code02
-        ),
-        array (
-            "display_date" => $display_date03,
-            "date_code" => $date_code03
-        ),
-        array (
-            "display_date" => $display_date04,
-            "date_code" => $date_code04
-        )
-    );
+  // TOP と同じステータス判定（日付タブ）
+    $now_date_time = date('Ymd H:i:s');
+    $now_week_list = Race::getKaisaiDays();
+    $kaisai_date_list = [];
+    foreach ($target_days as $target_day) {
+        $kaisai_date_list[] = sim_top_build_kaisai_date_tab_entry(
+            (string)$target_day,
+            $now_week_list,
+            $now_date_time
+        );
+    }
 
 
     $kaisai_code = "";
@@ -591,7 +689,16 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     }
     //var_dump($race_uma_list);
 
+    $sim_race_phase = sim_top_resolve_race_phase($result_open, $race_uma_list, (string)$current_raceCode);
+    // card 以前（未公開・特別登録のみ）＝シミュレーター本体は出さない
+    $sim_show_preparing = in_array($sim_race_phase, ['none', 'entry'], true);
 
+    $calc_prob_umaren = [];
+    $calc_prob_umatan = [];
+    $calc_prob_sanrenpuku = [];
+    $calc_prob_sanrentan = [];
+
+    if (!$sim_show_preparing) {
     //--------------------------------------------------
     //的中確率と期待値の計算
     //--------------------------------------------------
@@ -627,11 +734,6 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     //var_dump($odds_data);
     //exit;
 
-    $calc_prob_umaren = [];
-    $calc_prob_umatan = [];
-    $calc_prob_sanrenpuku = [];
-    $calc_prob_sanrentan = [];
-
     //オッズ情報があれば
     if (!empty($odds_data['odds'])) {
        //必要な券種のみに絞る
@@ -659,17 +761,18 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         //オッズ情報の組み合わせを生かして配列として扱う
         //その際にベースレートの情報から組み合わせごとの確率を計算する
 
-        //馬連バージョン
+        //馬連バージョン　（ワイドも同じ配列）
         //1頭目の2着内率×2頭目の2着内率で算出。0.1%未満は四捨五入。使用するデータはオッズ取得前後でAB切替
         //1頭目の複勝期待値×2頭目の複勝期待値×1.2で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
         //keyを馬番に分解し、確率を算出
+        //分母: prob は nichaku(10倍格納)の積÷10000、kitai は fuku_kitai_b(％)の積×1.2÷100
         foreach ($odds_data_umaren as $key => $value) {
             $odds_data_umaren_keys = explode('-', $key);
             $odds_data_umaren_key_1 = $odds_data_umaren_keys[0];
             $odds_data_umaren_key_2 = $odds_data_umaren_keys[1];
             $calc_prob_umaren [$key] = array( 
-                'prob' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['nichaku'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['nichaku'] / 1000, 1),
-                'kitai' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['fuku_kitai_b'] * 1.2 / 1000, 1),
+                'prob' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['nichaku'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['nichaku'] / 10000, 1),
+                'kitai' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['fuku_kitai_b'] * 1.2 / 100, 1),
                 'ninkijun' => $value['ninkijun'],
             );
         }
@@ -679,13 +782,14 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         //1頭目の単勝期待値×2頭目の複勝期待値×1.2で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
         //keyを馬番に分解し、確率を算出
         //参照するときは組み合わせ（key）の「-」を「→」に変換して参照する
+        //分母: prob は確率系(10倍格納)の積÷10000、kitai は tan_kitai_b・fuku_kitai_b(％)の積×1.2÷100
         foreach ($odds_data_umatan as $key => $value) {
             $odds_data_umatan_keys = explode('-', $key);
             $odds_data_umatan_key_1 = $odds_data_umatan_keys[0];
             $odds_data_umatan_key_2 = $odds_data_umatan_keys[1];
             $calc_prob_umatan [$key] = array(
-                'prob' => round($base_rate_by_umaban[$odds_data_umatan_key_1]['tansho_b'] * ($base_rate_by_umaban[$odds_data_umatan_key_2]['nichaku'] - $base_rate_by_umaban[$odds_data_umatan_key_1]['tansho_b']) / 1000, 1),
-                'kitai' => round($base_rate_by_umaban[$odds_data_umatan_key_1]['tansho_b'] * $base_rate_by_umaban[$odds_data_umatan_key_2]['fuku_kitai_b'] * 1.2 / 1000, 1),
+                'prob' => round($base_rate_by_umaban[$odds_data_umatan_key_1]['tansho_b'] * ($base_rate_by_umaban[$odds_data_umatan_key_2]['nichaku'] - $base_rate_by_umaban[$odds_data_umatan_key_2]['tansho_b']) / 10000, 1),
+                'kitai' => round($base_rate_by_umaban[$odds_data_umatan_key_1]['tan_kitai_b'] * $base_rate_by_umaban[$odds_data_umatan_key_2]['fuku_kitai_b'] * 1.2 / 100, 1),
                 'ninkijun' => $value['ninkijun'],
             );
         }
@@ -694,14 +798,15 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         //1頭目の3着内率×2頭目の3着内率×3頭目の3着内率で算出。0.1%未満は四捨五入。使用するデータあはオッズ取得前後でAB切替
         //1頭目の複勝期待値×2頭目の複勝期待値×3頭目の複勝期待値×1.5で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
         //keyを馬番に分解し、確率を算出
+        //分母: prob は sanchaku(10倍格納)の積÷1000000、kitai は fuku_kitai_b(％)の積×1.5÷10000
         foreach ($odds_data_sanrenpuku as $key => $value) {
             $odds_data_sanrenpuku_keys = explode('-', $key);
             $odds_data_sanrenpuku_key_1 = $odds_data_sanrenpuku_keys[0];
             $odds_data_sanrenpuku_key_2 = $odds_data_sanrenpuku_keys[1];
             $odds_data_sanrenpuku_key_3 = $odds_data_sanrenpuku_keys[2];
             $calc_prob_sanrenpuku [$key] = array(
-                'prob' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['sanchaku'] / 100000, 1),
-                'kitai' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['fuku_kitai_b'] * 1.5 / 100000, 1),
+                'prob' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['sanchaku'] / 1000000, 1),
+                'kitai' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['fuku_kitai_b'] * 1.5 / 10000, 1),
                 'ninkijun' => $value['ninkijun'],
             );
         }
@@ -710,6 +815,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
         //1頭目の単勝確率×2頭目の(2着内率-単勝確率)×3頭目の(3着内率-2着内率)で算出。0.1%未満は四捨五入。
         //1頭目の単勝期待値×2頭目の複勝期待値×3頭目の複勝期待値×1.5で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
         //keyを馬番に分解し、確率を算出
+        //参照するときは組み合わせ（key）の「-」を「→」に変換して参照する
+        //分母: prob は確率系(10倍格納)の積÷1000000、kitai は期待値(％)の積×1.5÷10000
         foreach ($odds_data_sanrentan as $key => $value) {
             $odds_data_sanrentan_keys = explode('-', $key);
             $odds_data_sanrentan_key_1 = $odds_data_sanrentan_keys[0];
@@ -720,17 +827,19 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
                     $base_rate_by_umaban[$odds_data_sanrentan_key_1]['tansho_b']
                      * ($base_rate_by_umaban[$odds_data_sanrentan_key_2]['nichaku'] - $base_rate_by_umaban[$odds_data_sanrentan_key_2]['tansho_b'])
                      * ($base_rate_by_umaban[$odds_data_sanrentan_key_3]['sanchaku'] - $base_rate_by_umaban[$odds_data_sanrentan_key_3]['nichaku'])
-                     / 100000, 1),
+                     / 1000000, 1),
                 'kitai' => round(
-                    $base_rate_by_umaban[$odds_data_sanrentan_key_1]['tansho_b']
+                    $base_rate_by_umaban[$odds_data_sanrentan_key_1]['tan_kitai_b']
                      * $base_rate_by_umaban[$odds_data_sanrentan_key_2]['fuku_kitai_b']
                      * $base_rate_by_umaban[$odds_data_sanrentan_key_3]['fuku_kitai_b']
-                     * 1.5 / 100000, 1),
+                     * 1.5 / 10000, 1),
                 'ninkijun' => $value['ninkijun'],
             );
         }
 
     }
+
+    } // !$sim_show_preparing
 
     //var_dump($calc_prob_umaren);
     //var_dump($calc_prob_umatan);
@@ -753,9 +862,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
 
     $Smarty->assign('race_uma_list', $race_uma_list);
     $Smarty->assign('race_uma_list_by_chakujun', $race_uma_list_by_chakujun);
-
-
-
+    $Smarty->assign('sim_race_phase', $sim_race_phase);
+    $Smarty->assign('sim_show_preparing', $sim_show_preparing);
 
     // 払戻（commit 5〜7＝レース確定。haraimodoshi は race_info.result 内）
     $payout_rows = [];
@@ -842,10 +950,18 @@ _999:
     if (!isset($need_points)) {
         $need_points = sim_top_need_points_for_race((string)($current_raceCode ?? ''));
     }
+    if (!isset($sim_race_phase)) {
+        $sim_race_phase = 'none';
+        $Smarty->assign('sim_race_phase', $sim_race_phase);
+    }
+    if (!isset($sim_show_preparing)) {
+        $sim_show_preparing = false;
+        $Smarty->assign('sim_show_preparing', $sim_show_preparing);
+    }
 
-    $member_type = (string)($Smarty->Member->member_type ?? 'guest');
-    $is_login = ($member_type !== 'guest');
-    $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !empty($race_uma_list);
+    $sim_show_preparing_flag = (bool)$sim_show_preparing;
+    $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !$sim_show_preparing_flag
+        && !in_array((string)$sim_race_phase, ['none', 'entry'], true);
     $sim_lock_label = '';
     if ($sim_show_lock) {
         $jn = trim($race_joho['jyo_name'] ?? '');
@@ -854,7 +970,7 @@ _999:
     }
     $sim_acc_go_href = '/auth/entry';
     $sim_acc_go_sub = '無料登録で好走確率・期待値を見る';
-    if ($sim_show_lock && $member_type !== 'guest') {
+    if ($sim_show_lock && ($Smarty->Member->member_type ?? 'guest') !== 'guest') {
         $sim_acc_go_href = '/?rc=' . rawurlencode((string)$current_raceCode);
         $sim_acc_go_sub = $need_points > 0
             ? ('無料チケット／' . (int)$need_points . 'pt／サブスク')
@@ -946,8 +1062,6 @@ _999:
 
     $Smarty->assign([
         'gnav_active' => 'sim',
-        'member_type' => $member_type,
-        'is_login' => $is_login,
         'user_point' => (int)($Smarty->Member->point ?? 0),
         'today_hit_count' => 14,
         'mypage_active' => false,
@@ -957,6 +1071,12 @@ _999:
     $title_url = $home_url . "simulation/sim_top";
     $Smarty->assign('title', $title);
     $Smarty->assign('title_url', $title_url);
+    $Smarty->assign('sim_calc_prob_json', json_encode([
+        'umaren' => $calc_prob_umaren ?? [],
+        'umatan' => $calc_prob_umatan ?? [],
+        'sanrenpuku' => $calc_prob_sanrenpuku ?? [],
+        'sanrentan' => $calc_prob_sanrentan ?? [],
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE));
     $Smarty->display("simulation/sim_top.tpl");
 
 })();

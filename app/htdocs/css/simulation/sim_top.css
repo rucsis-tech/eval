@@ -18,6 +18,19 @@
   }
   .tabs.date a.on{color:var(--red);border-bottom:2px solid var(--red);}
   .tabs.date.d4 a{flex:1 0 25%;padding:8px 0 7px;line-height:1.3;position:relative;}
+  .tabs.date.d4 a .st{display:block;font-size:8px;font-weight:800;letter-spacing:.02em;margin-top:2px;color:#5a6373;}
+  .tabs.date.d4 a .st.s-entry{color:#f0b46a;}
+  .tabs.date.d4 a .st.s-card{color:#c3c9d4;}
+  .tabs.date.d4 a .st.s-prob,
+  .tabs.date.d4 a .st.s-prov{color:#5fe8bd;}
+  .tabs.date.d4 a .st.s-live{color:#ff6b7d;}
+  .tabs.date.d4 a .st.s-live::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#ff6b7d;margin-right:3px;vertical-align:1px;animation:pulse 1.6s ease-in-out infinite;}
+  .tabs.date.d4 a .st.s-done{color:#8a94a6;}
+  .tabs.date.d4 a.next{background:rgba(255,255,255,.015);}
+  .tabs.date.d4 a.next::before{content:"翌週";position:absolute;top:2px;left:4px;font-size:7px;font-weight:900;color:#4d5666;letter-spacing:.04em;}
+  .tabs.date.d4 a.on .st{color:inherit;}
+  .tabs.date.d4 a.off{pointer-events:none;cursor:default;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.25;}}
   .tabs.venue{padding:6px 10px;gap:8px;}
   .tabs.venue a{
     flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--text);
@@ -45,6 +58,10 @@
   .race-info{
     display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:11px;color:var(--text-sub);
     flex-wrap:wrap;
+  }
+  .sim-preparing{
+    margin:4px 12px 24px;padding:36px 16px;text-align:center;font-size:13px;font-weight:800;
+    color:var(--text-sub);background:var(--bg-card);border-radius:12px;border:1px solid var(--line);
   }
   /* 閲覧権：未解放レースはシミュレーション不可（モック 2026-12-03 準拠） */
   body.sim-locked .lk-dim,
