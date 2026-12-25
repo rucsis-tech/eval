@@ -202,8 +202,9 @@ function simulation_win5_merge_basedata_a(array &$uma_list, string $race_code): 
         $uma_list[$i]['tan_kitai_a_disp'] = ($tan_kitai_a !== null && $tan_kitai_a !== '' && is_numeric($tan_kitai_a))
             ? (string)(int)round((float)$tan_kitai_a)
             : '';
+        // 好走確率の強調（TOP/sim_top と同様・表示 % で勝利≥8%）
         $uma_list[$i]['prob_hi_win'] = (
-            $tansho_storage !== null && $tansho_storage !== '' && (float)$tansho_storage >= 8
+            is_numeric($tansho_pct) && (float)$tansho_pct >= 8
         );
         $uma_list[$i]['ev_hi_win'] = (
             $tan_kitai_a !== null && $tan_kitai_a !== '' && (float)$tan_kitai_a > 100
