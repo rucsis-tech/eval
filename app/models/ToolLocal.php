@@ -23,11 +23,21 @@ class ToolLocal extends Model {
      * @throws Exception
      */
     public
-    static function buy($uid, $race_code) {
-        $Race = self::first('race_code', $race_code);
-        if (empty($Race)) throw new Exception("{$race_code}が存在しません");
-        $log_id = Point::spend($uid, $Race->need_points, Point::CATEGORY_BASEDATA_RACE, $Race->id, $race_code, $Race->created_at);
-        return $log_id;
+    static function buy($uid, $day, $kaisai = '') {
+
+        $Day = self::table('race_day')->first('day', $day);
+        if (empty($Day)) throw new Exception("{$day}が存在しません");
+        $local_list = $Day->work('local_list', []);
+        if (empty($kaisai) || $kaisai == 'ALL') {
+            $need_points = $local_list['ALL'] ?? 100;
+            $log_id = Point::spend($uid, $need_points, Point::CATEGORY_TOOL_LOCAL_DAY, $Day->id, $kaisai, $Day->created_at);
+            return $log_id;
+        } else {
+            $need_points = $local_list[$kaisai] ?? 100;
+            $log_id = Point::spend($uid, $need_points, Point::CATEGORY_TOOL_LOCAL_KAISAI, $Day->id, $kaisai, $Day->created_at);
+            return $log_id;
+        }
+
     }
 
 
@@ -56,12 +66,16 @@ class ToolLocal extends Model {
         if ($place) $query->where('race_info.place', $place);
 
         if ($uid) {
-            $ORIGIN_CATEGORY = Point::CATEGORY_BASEDATA_RACE;
+            $KAISAI_CATEGORY = Point::CATEGORY_TOOL_LOCAL_KAISAI;
+            $ALL_CATEGORY = Point::CATEGORY_TOOL_LOCAL_DAY;
             $since = self::date(strtotime($day) - 86400 * 10);
             $pointLogTable = App::logDB('point_log');
-            $query->select(["{$pointLogTable}.created_at AS licensed_at"])
-                ->leftjoin('point_origin', "point_origin.category='{$ORIGIN_CATEGORY}' AND point_origin.rid=race_info.id AND point_origin.identifier=race_info.race_code")
-                ->leftjoin($pointLogTable, "{$pointLogTable}.origin_id=point_origin.id AND {$pointLogTable}.uid='{$uid}' AND {$pointLogTable}.created_at>'{$since}'");
+            $query->select(["POINT_ALL.created_at AS licensed_all_at", "POINT_KAISAI.created_at AS licensed_kaisai_at"])
+                ->leftJoin('race_day', 'race_day.day = race_info.day')
+                ->leftjoin('point_origin AS ORIGIN_KAISAI', "ORIGIN_KAISAI.category='{$KAISAI_CATEGORY}' AND ORIGIN_KAISAI.rid=race_day.id AND ORIGIN_KAISAI.identifier=race_info.place")
+                ->leftjoin("{$pointLogTable} AS POINT_KAISAI", "POINT_KAISAI.origin_id=ORIGIN_KAISAI.id AND POINT_KAISAI.uid='{$uid}' AND POINT_KAISAI.created_at>'{$since}'")
+                ->leftjoin('point_origin AS ORIGIN_ALL', "ORIGIN_ALL.category='{$ALL_CATEGORY}' AND ORIGIN_ALL.rid=race_day.id")
+                ->leftjoin("{$pointLogTable} AS POINT_ALL", "POINT_ALL.origin_id=ORIGIN_ALL.id AND POINT_ALL.uid='{$uid}' AND POINT_ALL.created_at>'{$since}'");
         }
 
         return $query;
