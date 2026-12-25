@@ -319,6 +319,99 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     }
 }
 
+/**
+ * 出走馬の馬番一覧（馬番確定済み・取消/除外を除き、BaseData がある馬のみ）
+ * @param array<int, array<string, mixed>> $race_uma_list
+ * @param array<int, array<string, mixed>> $base_rate_by_umaban
+ * @return int[]
+ */
+function sim_top_running_umabans(array $race_uma_list, array $base_rate_by_umaban): array {
+    $umabans = [];
+    foreach ($race_uma_list as $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub < 1 || !isset($base_rate_by_umaban[$ub])) {
+            continue;
+        }
+        $cancel = (int)($uma_row['cancel'] ?? 0);
+        if (in_array($cancel, [1, 2, 3], true)) {
+            continue;
+        }
+        $umabans[$ub] = $ub;
+    }
+    $umabans = array_values($umabans);
+    sort($umabans, SORT_NUMERIC);
+    return $umabans;
+}
+
+/**
+ * オッズ未取得時に、馬番から全券種の組み合わせを作る。
+ * キーはオッズAPIと同じ（馬連・3連複は昇順、馬単・3連単は着順）。
+ *
+ * @param int[] $umabans
+ * @return array{umaren: array<string, array<string, mixed>>, umatan: array<string, array<string, mixed>>, sanrenpuku: array<string, array<string, mixed>>, sanrentan: array<string, array<string, mixed>>}
+ */
+function sim_top_build_all_combo_odds(array $umabans): array {
+    $umaren = [];
+    $umatan = [];
+    $sanrenpuku = [];
+    $sanrentan = [];
+    $n = count($umabans);
+
+    for ($i = 0; $i < $n; $i++) {
+        $a = $umabans[$i];
+        for ($j = 0; $j < $n; $j++) {
+            if ($i === $j) {
+                continue;
+            }
+            $b = $umabans[$j];
+            $umatan_key = $a . '-' . $b;
+            $umatan[$umatan_key] = [
+                'kumiban' => $umatan_key,
+                'odds' => null,
+                'ninkijun' => null,
+            ];
+            if ($a < $b) {
+                $umaren_key = $a . '-' . $b;
+                $umaren[$umaren_key] = [
+                    'kumiban' => $umaren_key,
+                    'odds' => null,
+                    'ninkijun' => null,
+                ];
+            }
+            for ($k = 0; $k < $n; $k++) {
+                if ($k === $i || $k === $j) {
+                    continue;
+                }
+                $c = $umabans[$k];
+                $sanrentan_key = $a . '-' . $b . '-' . $c;
+                $sanrentan[$sanrentan_key] = [
+                    'kumiban' => $sanrentan_key,
+                    'odds' => null,
+                    'ninkijun' => null,
+                ];
+                if ($a < $b && $b < $c) {
+                    $sanrenpuku_key = $a . '-' . $b . '-' . $c;
+                    $sanrenpuku[$sanrenpuku_key] = [
+                        'kumiban' => $sanrenpuku_key,
+                        'odds' => null,
+                        'ninkijun' => null,
+                    ];
+                }
+            }
+        }
+    }
+
+    return [
+        'umaren' => $umaren,
+        'umatan' => $umatan,
+        'sanrenpuku' => $sanrenpuku,
+        'sanrentan' => $sanrentan,
+    ];
+}
+
 
 (function () {
 
@@ -749,6 +842,14 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     if ($headers && strpos($headers[0], '200') !== false) {
         $odds_data = file_get_contents($odds_url);
         $odds_data = json_decode($odds_data, true);
+    }
+    // オッズ未公開時は API が 200 で {"error":"empty"} を返すことがある
+    if (!is_array($odds_data) || empty($odds_data['odds'])) {
+        //オッズがない時は全券種の組み合わせを作成
+        $umabans = sim_top_running_umabans($race_uma_list, $base_rate_by_umaban);
+        $odds_data = [
+            'odds' => sim_top_build_all_combo_odds($umabans),
+        ];
     }
     //var_dump($odds_data);
     //exit;
