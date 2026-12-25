@@ -8,6 +8,24 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    //tool_listを今後は取得予定（ひとまずダミー）
+    $tool_list = array (
+        "tool_id" => "eval_local",
+        "icon" => "horse_racing",
+        "tool_title" => "地方競馬 好走確率",
+        "tool_title_en" => "LOCAL RACING",
+        "toole_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
+        "kaisai_code" => "20261220",
+        "need_point" => 300,
+        "extra" => "point_only",
+    );
+
+    $Smarty->assign('tool_list', $tool_list);
+
+
+
+    
+
     //=========================================
     //速報リストの取得（全頁共通）
     //=========================================
