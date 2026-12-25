@@ -15,7 +15,7 @@
             audience: ['guest', 'free', 'paid'],
             visual: 'v-tie',
             lbl: 'タイアップ企画',
-            title: 'SPAT4×Eval MODE<br>連携キャンペーン開催中',
+            title: 'SPAT4×Eval Mode<br>連携キャンペーン開催中',
             desc: '期間中の投票で最大10,000ptプレゼント（〜7/31）',
             cta: 'キャンペーン詳細を見る ▶',
             href: '/lp/campaign?id=cp-spat4',
