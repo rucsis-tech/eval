@@ -12,7 +12,7 @@
             <h1>アンバサダー</h1>
             <span class="en">AMBASSADOR</span>
         </div>
-        <p class="amb-lead">Eval MODEの確率を使いこなすアンバサダーたち。それぞれの視点での活用法や的中報告をXで発信しています。</p>
+        <p class="amb-lead">Eval Modeの確率を使いこなすアンバサダーたち。それぞれの視点での活用法や的中報告をXで発信しています。</p>
 
         <section class="amb-page">
             <div class="amb-intro">

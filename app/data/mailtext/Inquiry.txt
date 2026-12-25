@@ -1,7 +1,7 @@
-件名：【Eval MODE】お問い合わせを受付しました
+件名：【Eval Mode】お問い合わせを受付しました
 
 本文：
-Eval MODE をご利用いただきありがとうございます。お問い合わせを下記の通り受け付けました。
+Eval Mode をご利用いただきありがとうございます。お問い合わせを下記の通り受け付けました。
 
 メールアドレス：{%%お問い合わせ：ユーザーメール%%}
 
@@ -14,6 +14,6 @@ Eval MODE をご利用いただきありがとうございます。お問い合�
 
 
 
-【Eval MODE】
+【Eval Mode】
 URL : https://eval-mode.com
 お問い合わせ : https://eval-mode.com/inquiry/form

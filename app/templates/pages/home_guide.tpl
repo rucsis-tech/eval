@@ -11,7 +11,7 @@
         <div class="page-head">
             <h1>ホーム画面に追加する方法</h1>
             <span class="en">ADD TO HOME SCREEN</span>
-            <p class="lead">Eval MODEはアプリのインストール不要。ホーム画面に追加すると、<b>アイコンからワンタップで全画面起動</b>でき、発走直前の確率チェックがすばやくなります。</p>
+            <p class="lead">Eval Modeはアプリのインストール不要。ホーム画面に追加すると、<b>アイコンからワンタップで全画面起動</b>でき、発走直前の確率チェックがすばやくなります。</p>
         </div>
 
         <div class="merits">
@@ -58,7 +58,7 @@
                     <span class="no">3</span>
                     <div class="s-body">
                         <p class="s-t">右上の<b>「追加」</b>をタップして完了</p>
-                        <p class="s-d">名前は「Eval MODE」のままでOK。ホーム画面にアイコンが追加されます。</p>
+                        <p class="s-d">名前は「Eval Mode」のままでOK。ホーム画面にアイコンが追加されます。</p>
                         <div class="illu confirm">
                             <span class="cf-l">キャンセル</span><span class="cf-c">ホーム画面に追加</span><span class="cf-r hl">追加</span>
                         </div>
@@ -67,8 +67,8 @@
                 <li class="step done">
                     <span class="no">✓</span>
                     <div class="s-body">
-                        <p class="s-t">ホーム画面の<b>Eval MODEアイコン</b>から起動</p>
-                        <div class="illu home"><span class="app"><b>E</b></span><span class="app-n">Eval MODE</span></div>
+                        <p class="s-t">ホーム画面の<b>Eval Modeアイコン</b>から起動</p>
+                        <div class="illu home"><span class="app"><b>E</b></span><span class="app-n">Eval Mode</span></div>
                     </div>
                 </li>
             </ol>
@@ -102,14 +102,14 @@
                     <span class="no">3</span>
                     <div class="s-body">
                         <p class="s-t">確認画面で<b>「追加」</b>（または「インストール」）をタップ</p>
-                        <div class="illu confirm"><span class="cf-l">キャンセル</span><span class="cf-c">Eval MODE</span><span class="cf-r hl">追加</span></div>
+                        <div class="illu confirm"><span class="cf-l">キャンセル</span><span class="cf-c">Eval Mode</span><span class="cf-r hl">追加</span></div>
                     </div>
                 </li>
                 <li class="step done">
                     <span class="no">✓</span>
                     <div class="s-body">
-                        <p class="s-t">ホーム画面／アプリ一覧の<b>Eval MODEアイコン</b>から起動</p>
-                        <div class="illu home"><span class="app"><b>E</b></span><span class="app-n">Eval MODE</span></div>
+                        <p class="s-t">ホーム画面／アプリ一覧の<b>Eval Modeアイコン</b>から起動</p>
+                        <div class="illu home"><span class="app"><b>E</b></span><span class="app-n">Eval Mode</span></div>
                     </div>
                 </li>
             </ol>
@@ -139,7 +139,7 @@
                     <span class="no">✓</span>
                     <div class="s-body">
                         <p class="s-t">デスクトップ／スタートメニュー（Mac：Launchpad）から起動</p>
-                        <p class="s-d">※ 現在のEval MODEはスマートフォン向け表示です（PC版は今後対応予定）。</p>
+                        <p class="s-d">※ 現在のEval Modeはスマートフォン向け表示です（PC版は今後対応予定）。</p>
                     </div>
                 </li>
             </ol>
@@ -150,7 +150,7 @@
             <details><summary>「ホーム画面に追加」が見つかりません</summary>
                 <p>iPhoneはSafari（iOS 16.4以降はChromeも可）、AndroidはChromeでページを開いてください。LINEやXのアプリ内ブラウザでは追加できません。右上・右下の「ブラウザで開く」から開き直してください。</p></details>
             <details><summary>追加後、もう一度ログインが必要ですか？</summary>
-                <p>iPhoneでは、ホーム画面のアイコンから開いたEval MODEはSafariとログイン状態が別管理のため、初回のみログインが必要です。メールアドレス認証コードまたはLINE等ですぐにログインできます。</p></details>
+                <p>iPhoneでは、ホーム画面のアイコンから開いたEval ModeはSafariとログイン状態が別管理のため、初回のみログインが必要です。メールアドレス認証コードまたはLINE等ですぐにログインできます。</p></details>
             <details><summary>容量や料金はかかりますか？</summary>
                 <p>アプリストアからのインストールではないため、追加による料金は一切かからず、端末の容量もほとんど使いません。更新も自動で反映されます。</p></details>
             <details><summary>削除したい場合は？</summary>

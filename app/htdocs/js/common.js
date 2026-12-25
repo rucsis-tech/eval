@@ -1,5 +1,5 @@
 /**
- * Eval MODE - common.js
+ * Eval Mode - common.js
  * モックHTML各ページに散在していた共通UI制御を統合（Smarty 共通パーツ向け）
  */
 (function () {

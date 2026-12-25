@@ -7,7 +7,7 @@
     <div class="foot-links">
         {include file="partials/footer_nav.tpl"}
     </div>
-    <p class="foot-copy">© 2026 Eval MODE</p>
+    <p class="foot-copy">© 2026 Eval Mode</p>
 </footer>
 {else}
 <footer class="footer-site">
@@ -17,6 +17,6 @@
     <nav>
         {include file="partials/footer_nav.tpl"}
     </nav>
-    <p class="copy">© 2026 Eval MODE</p>
+    <p class="copy">© 2026 Eval Mode</p>
 </footer>
 {/if}
