@@ -222,8 +222,26 @@ function simulation_basedata_row_has_prob($row): bool {
     return false;
 }
 
+/** 開催日（race_code 先頭8桁）の6時間前を過ぎているか（index.php / sim_top の has_prob_data と同基準） */
+function simulation_kaisai_prob_public_time_reached(string $race_code, string $now_date_time = ''): bool {
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+    $kaisai_day = (strlen($race_code) >= 8) ? substr($race_code, 0, 8) : '';
+    if ($kaisai_day === '') {
+        return false;
+    }
+
+    return strtotime('-6 hour', strtotime($kaisai_day)) <= strtotime($now_date_time);
+}
+
 /** 当日 WIN5 全レースのいずれかで好走確率（TOP の has_prob_data と同基準）が1頭でもあれば true */
-function simulation_win5_day_has_prob_data(array $win5_list): bool {
+function simulation_win5_day_has_prob_data(array $win5_list, string $now_date_time = ''): bool {
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+    $has_prob_values = false;
+    $kaisai_day = '';
     foreach ($win5_list as $race) {
         $race_code = (string)($race->race_code ?? '');
         if ($race_code === '') {
@@ -236,12 +254,19 @@ function simulation_win5_day_has_prob_data(array $win5_list): bool {
         }
         foreach ($base_rows as $row) {
             if (simulation_basedata_row_has_prob($row)) {
-                return true;
+                $has_prob_values = true;
+                if ($kaisai_day === '') {
+                    $kaisai_day = substr($race_code, 0, 8);
+                }
+                break 2;
             }
         }
     }
+    if (!$has_prob_values || $kaisai_day === '') {
+        return false;
+    }
 
-    return false;
+    return simulation_kaisai_prob_public_time_reached($kaisai_day, $now_date_time);
 }
 
 /** 開催日 YYYYMMDD の販売締切（HH:MM）を過ぎたか。開催日が過去なら true、未来なら false */
