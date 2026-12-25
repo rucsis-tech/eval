@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/simulation/sim_win5.css">
+    <link rel="stylesheet" href="/css/simulation/sim_win5.css?v=20261224">
 {/block}
 
 {block name="content"}
@@ -33,7 +33,7 @@
                 <div id="racePanels">
                     {foreach from=$win5_races item=wr name=win5loop}
                         {assign var=rj value=$wr.race_joho}
-                        <div class="race-panel" data-race-idx="{$smarty.foreach.win5loop.index}"{if $smarty.foreach.win5loop.index != 0} hidden{/if}>
+                        <div class="race-panel" data-race-idx="{$smarty.foreach.win5loop.index}" data-race-code="{$wr.race_code|default:''|escape:'html'}"{if $smarty.foreach.win5loop.index != 0} hidden{/if}>
                             <div class="race-info">
                                 {if $rj.jyo_name|default:'' != ''}
                                     <b>{$rj.jyo_name|escape}{$rj.race_bango|escape}R</b>
@@ -51,9 +51,14 @@
                             </div>
                             <div class="status-row">
                                 <span class="status-badge pre">確率 最終補正前</span>
-                                <span class="status-badge live"><span class="live-dot"></span>期待値 LIVE</span>
-                                <span class="status-note">14:35時点・5分毎更新</span>
                             </div>
+                            {if !$win5_can_view_horse_probs|default:false}
+                                <div class="w5-free">
+                                    <b>無料会員は、馬ごとの勝利確率・期待値を伏せて表示します</b>
+                                    <span>馬を選ぶと、選んだ組み合わせの<b>WIN5 的中確率（トータル）</b>だけ表示されます。</span>
+                                    {* <a href="/settle/settle_subsc">サブスクなら馬ごとの確率も見られる ›</a> *}
+                                </div>
+                            {/if}
                             <div class="sel-wrap">
                                 <table class="sel-t">
                                     <thead>
@@ -61,20 +66,25 @@
                                             <th style="width:34px">馬番</th>
                                             <th style="width:30px">印</th>
                                             <th>馬名（騎手）</th>
-                                            <th style="width:64px">勝利確率</th>
-                                            <th style="width:66px">単勝期待値<span class="th-live"><span class="live-dot"></span>LIVE</span></th>
+                                            <th style="width:64px">{if $win5_can_view_horse_probs|default:false}勝利確率{else}勝利確率<span class="th-lk">会員限定</span>{/if}</th>
+                                            <th style="width:66px">{if $win5_can_view_horse_probs|default:false}単勝期待値{else}単勝期待値<span class="th-lk">会員限定</span>{/if}</th>
                                             <th style="width:44px">選択</th>
                                         </tr>
                                     </thead>
                                     <tbody class="sel-body">
                                         {foreach from=$wr.uma_list item=uma}
                                             {if $uma['umaban']|default:0 > 0}
-                                                <tr data-umaban="{$uma['umaban']|escape}">
+                                                <tr data-umaban="{$uma['umaban']|escape}"{if $win5_can_view_horse_probs|default:false && $uma['win_a_pct']|default:'' != ''} data-win="{$uma['win_a_pct']|escape}"{/if}>
                                                     <td><span class="waku w{$uma['wakuban']|default:0|escape}">{$uma['umaban']|escape}</span></td>
                                                     <td><span class="mk none">−</span></td>
                                                     <td class="name">{$uma['bamei']|default:''|escape}<small>{$uma['kishumei_ryakusho']|default:''|escape}</small></td>
-                                                    <td class="rate win">−</td>
-                                                    <td class="rate ev">−</td>
+                                                    {if $win5_can_view_horse_probs|default:false}
+                                                        <td class="rate win{if $uma['prob_hi_win']|default:false} hi{/if}">{if $uma['win_a_disp']|default:'' == ''}−{else}{$uma['win_a_disp']|escape}%{/if}</td>
+                                                        <td class="rate ev{if $uma['ev_hi_win']|default:false} hi{/if}">{if $uma['tan_kitai_a_disp']|default:'' == ''}−{else}{$uma['tan_kitai_a_disp']|escape}%{/if}</td>
+                                                    {else}
+                                                        <td><span class="w5lk" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></td>
+                                                        <td><span class="w5lk" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></td>
+                                                    {/if}
                                                     <td><input class="pick" type="checkbox" data-num="{$uma['umaban']|escape}"></td>
                                                 </tr>
                                             {/if}
@@ -119,5 +129,11 @@
 
 {block name="scripts"}
     <script type="application/json" id="win5StepperMeta">{$win5_stepper_meta_json|default:'[]' nofilter}</script>
-    <script src="/js/simulation/sim_win5.js"></script>
+    <script>
+    window.WIN5_PAGE = {
+      canViewProbs: {if $win5_can_view_horse_probs|default:false}true{else}false{/if},
+      hitProbs: {$win5_hit_probs_json|default:'[]'|raw}
+    };
+    </script>
+    <script src="/js/simulation/sim_win5.js?v=20261224"></script>
 {/block}

@@ -190,9 +190,9 @@
     window.SIM_PAGE = {
       currentRaceCode: '{$current_raceCode|default:''|escape:'javascript'}',
       locked: {if $sim_show_lock|default:false}true{else}false{/if},
-      preparing: {if $sim_show_preparing|default:false}true{else}false{/if},
-      calcProb: {$sim_calc_prob_json|default:'{"umaren":{},"umatan":{},"sanrenpuku":{},"sanrentan":{}}'|raw}
+      preparing: {if $sim_show_preparing|default:false}true{else}false{/if}{if !$sim_show_lock|default:false && !$sim_show_preparing|default:false},
+      calcProb: {$sim_calc_prob_json|raw}{/if}
     };
     </script>
-    <script src="/js/simulation/sim_top.js?v=20261224c"></script>
+    <script src="/js/simulation/sim_top.js?v=20261224d"></script>
 {/block}

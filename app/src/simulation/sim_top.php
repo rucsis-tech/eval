@@ -193,10 +193,14 @@ function sim_top_build_kaisai_date_tab_entry(string $target_day, array $now_week
 }
 
 /** @param array<int, array<string, mixed>> $race_uma_shutsuba */
-function sim_top_race_has_prob_data(array $race_uma_shutsuba, string $race_code): bool {
+function sim_top_race_has_prob_data(array $race_uma_shutsuba, string $race_code, string $now_date_time = ''): bool {
     if ($race_uma_shutsuba === [] || $race_code === '') {
         return false;
     }
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+    $has_prob_values = false;
     try {
         $base_rows = BaseData::defaultUmaQuery($race_code)->all();
         foreach ($base_rows as $row) {
@@ -204,16 +208,25 @@ function sim_top_race_has_prob_data(array $race_uma_shutsuba, string $race_code)
             $tb = $row->tansho_b ?? null;
             $tk = $row->tan_kitai_b ?? null;
             if (($tb !== null && $tb !== '') || ($tk !== null && $tk !== '')) {
-                return true;
+                $has_prob_values = true;
+                break;
             }
         }
     } catch (Throwable $e) {
     }
-    return false;
+    if (!$has_prob_values) {
+        return false;
+    }
+    $kaisai_day = (strlen($race_code) >= 8) ? substr($race_code, 0, 8) : '';
+    if ($kaisai_day === '') {
+        return false;
+    }
+
+    return strtotime('-6 hour', strtotime($kaisai_day)) <= strtotime($now_date_time);
 }
 
 /** index.php の top_race_phase と同じ優先（none / entry / card / prob / result） */
-function sim_top_resolve_race_phase(int $result_open, array $race_uma_list, string $race_code): string {
+function sim_top_resolve_race_phase(int $result_open, array $race_uma_list, string $race_code, string $now_date_time = ''): string {
     $race_uma_special = [];
     $race_uma_shutsuba = [];
     foreach ($race_uma_list as $uma_row) {
@@ -232,7 +245,7 @@ function sim_top_resolve_race_phase(int $result_open, array $race_uma_list, stri
     if ($result_open === 1) {
         return 'result';
     }
-    if (sim_top_race_has_prob_data($race_uma_shutsuba, $race_code)) {
+    if (sim_top_race_has_prob_data($race_uma_shutsuba, $race_code, $now_date_time)) {
         return 'prob';
     }
     if ($race_uma_shutsuba !== []) {
@@ -689,7 +702,7 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     }
     //var_dump($race_uma_list);
 
-    $sim_race_phase = sim_top_resolve_race_phase($result_open, $race_uma_list, (string)$current_raceCode);
+    $sim_race_phase = sim_top_resolve_race_phase($result_open, $race_uma_list, (string)$current_raceCode, $now_date_time);
     // card 以前（未公開・特別登録のみ）＝シミュレーター本体は出さない
     $sim_show_preparing = in_array($sim_race_phase, ['none', 'entry'], true);
 
@@ -698,7 +711,8 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     $calc_prob_sanrenpuku = [];
     $calc_prob_sanrentan = [];
 
-    if (!$sim_show_preparing) {
+    // 閲覧権なし（sim_show_lock）では組み合わせ prob/kitai をクライアントへ渡さない
+    if (!$sim_show_preparing && $has_license) {
     //--------------------------------------------------
     //的中確率と期待値の計算
     //--------------------------------------------------
@@ -1021,7 +1035,7 @@ _999:
         $win5_deadline_hasso = simulation_win5_sale_deadline_display($first_ri['hasso_jikoku'] ?? '');
     }
     $win5_day_yyyymmdd = simulation_kaisai_day_yyyymmdd($kaisai_day);
-    $win5_has_prob_data = simulation_win5_day_has_prob_data($win5_list);
+    $win5_has_prob_data = simulation_win5_day_has_prob_data($win5_list, $now_date_time);
     $win5_past_sale_deadline = simulation_win5_sale_deadline_passed($win5_day_yyyymmdd, $win5_deadline_hasso);
     $win5_is_past_kaisai_day = ($win5_day_yyyymmdd !== '' && $win5_day_yyyymmdd < date('Ymd'));
     $win5_show_top = (count($win5_list) > 0) && $win5_has_prob_data && !$win5_past_sale_deadline;
@@ -1034,6 +1048,29 @@ _999:
     $Smarty->assign('win5_has_prob_data', $win5_has_prob_data);
     $Smarty->assign('win5_show_top', $win5_show_top);
     $Smarty->assign('win5_show_bottom', $win5_show_bottom);
+
+
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
 
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
@@ -1063,7 +1100,7 @@ _999:
     $Smarty->assign([
         'gnav_active' => 'sim',
         'user_point' => (int)($Smarty->Member->point ?? 0),
-        'today_hit_count' => 14,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 
