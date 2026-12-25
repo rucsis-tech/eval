@@ -30,6 +30,39 @@ function ranking_hasso_disp($hasso_jikoku) {
     return (string)$hasso_jikoku;
 }
 
+/** 開催日 YYYYMMDD の好走確率公開時刻到達（TOP index.php の has_prob_data と同基準＝開催日0時の6時間前） */
+function ranking_kaisai_prob_public_time_reached(string $day_code, string $now_date_time): bool {
+    if ($day_code === '' || strlen($day_code) < 8) {
+        return false;
+    }
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+
+    return strtotime('-6 hour', strtotime($day_code)) <= strtotime($now_date_time);
+}
+
+/**
+ * 当該開催日タブで好走確率ランキングを出すか（TOP と同様：値あり & 公開時刻到達／過去日は時刻不要）
+ *
+ * @param array<int, array<string, mixed>> $source_rows
+ */
+function ranking_day_has_prob_data(
+    string $day_code,
+    array $source_rows,
+    string $now_date_time,
+    bool $is_archive
+): bool {
+    if ($source_rows === []) {
+        return false;
+    }
+    if ($is_archive) {
+        return true;
+    }
+
+    return ranking_kaisai_prob_public_time_reached($day_code, $now_date_time);
+}
+
 /** ログイン前ゲスト向けマスク（過去日以外＝当日・未来・4位以下） */
 const RANKING_GUEST_MASK_LIMIT = 3;
 const RANKING_GUEST_LOCK_MSG = '無料登録で4位以下を表示';
@@ -347,6 +380,10 @@ function ranking_list_variants_for_day(
         $is_archive = ($day_code < $now_date);
         $is_today = ($day_code === $now_date);
         $raw_rows = $rows_by_day[$day_code] ?? [];
+        $has_prob_data = ranking_day_has_prob_data($day_code, $raw_rows, $now_date_time, $is_archive);
+        if (!$has_prob_data) {
+            $raw_rows = [];
+        }
         $meta = $race_meta_by_day[$day_code] ?? [];
 
         // BaseData 行にレースマスタの不足項目を補完
@@ -413,7 +450,7 @@ function ranking_list_variants_for_day(
         // }
 
         $cta = null;
-        if ($guest_mask) {
+        if ($guest_mask && $has_prob_data) {
             $cta = [
                 'cls' => 'guest',
                 'lead' => '4位以下のランキングは<b>無料登録</b>で<br>すべて見られます',
@@ -437,6 +474,7 @@ function ranking_list_variants_for_day(
             'is_active' => $tab['is_active'],
             'is_archive' => $is_archive,
             'is_today' => $is_today,
+            'has_prob_data' => $has_prob_data,
             'guest_mask' => $guest_mask,
             'guest_lock_msg' => RANKING_GUEST_LOCK_MSG,
             'list_variants' => $list_variants,

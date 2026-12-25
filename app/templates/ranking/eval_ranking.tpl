@@ -71,6 +71,8 @@
                         {foreach from=$variant.rows item=row}
                             {include file="ranking/eval_ranking_row.tpl" list_mode=$variant.mode}
                         {/foreach}
+                    {elseif !$day.has_prob_data && !$day.is_archive}
+                        <li class="rk-empty">好走確率は開催前日18:00ごろに公開予定です</li>
                     {else}
                         <li class="rk-empty">この条件の掲載データはありません</li>
                     {/if}
