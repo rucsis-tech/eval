@@ -202,7 +202,7 @@ require_once __DIR__ . '/win5_common.php';
 
     $Smarty->assign([
         'gnav_active' => 'sim',
-        'today_hit_count' => hit_count,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 
