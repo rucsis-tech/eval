@@ -742,9 +742,12 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     //exit;
 
     //オッズ情報取得
+    $odds_data = [];
     $odds_url = $BASE_URL. "keiba/api/json/odds/odds.php?racecode=" . $current_raceCode;
-    $odds_data = file_get_contents($odds_url);
-    $odds_data = json_decode($odds_data, true);
+    if (!empty($odds_url)) {
+        $odds_data = file_get_contents($odds_url);
+        $odds_data = json_decode($odds_data, true);
+    }
     //var_dump($odds_data);
     //exit;
 
