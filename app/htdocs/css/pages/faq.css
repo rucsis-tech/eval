@@ -52,3 +52,5 @@
   display:block;border-radius:10px;padding:12px;text-decoration:none;cursor:pointer;
   background:linear-gradient(150deg,#0e9a70,#046b4c);color:#fff;font-size:13px;font-weight:900;
 }
+.price-tbl-packs{margin-top:10px;}
+.price-packs-empty{text-align:center;color:var(--text-sub);}
