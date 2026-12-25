@@ -1331,6 +1331,9 @@ _999:
     $Smarty->assign('third_url', $third_url);
     $Smarty->assign('fourth_url', $fourth_url);
 
+    // TOPのみのタイトル出し分け用フラグ
+    $Smarty->assign('is_top', true);
+
     $Smarty->assign([
         'show_pc_top' => true,          // true: nav_pc.tpl（ホーム追加バナー・速報ティッカー・アンケート帯）
         'show_campaign_modal' => false,  // true: partials/modal.tpl（キャンペーン告知モーダル）
