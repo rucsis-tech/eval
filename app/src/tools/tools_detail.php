@@ -8,6 +8,59 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    $tool_type = "";
+    $tool_id = "";
+    if( isset($_GET['tool_type']) ){
+        $tool_type = $_GET['tool_type'];
+    }
+    if( isset($_GET['tool_id']) ){
+        $tool_id = $_GET['tool_id'];
+    }
+
+    if ( empty($tool_type) || empty($tool_id)  ) {
+        header("Location: /");
+        exit();
+    }
+
+
+    //攻略ツールの一覧を取得
+    $now_date = date("Y-m-d H:i:s");
+    $now_ymd = date("Ymd");
+    //$now_ymd = "20261220";デバッグ用
+    //tools_listを今後は取得予定（ひとまずダミー）
+    //最終的には「tool_type」と「tool_id」で抽出する
+    $tools_list = [];
+
+    if ($ENV != "RELEASE") {
+
+        $tools_list = array (
+            "tool_genre" => "eval_local",
+            "tool_icon" => "horse_racing",
+            "tool_title" => "地方競馬 好走確率",
+            "tool_title_en" => "LOCAL RACING",
+            "tool_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
+            "kaisai_code" => "20261220",
+            "kaisai_info" => "", //あとから挿入
+            "need_point" => 300,
+            "extra" => "point_only",
+            "extra_text" => "会員無料",
+            "is_new" => false,
+            "is_open" => false,
+            "ambassador_name" => "Eval公式",
+            "start_at" => "2026-12-19 20:00:00",
+        );
+
+        //タイトル表示を調整
+        $tools_list["tool_title"] .= "（" . date("m/d", strtotime($tools_list["kaisai_code"])) . "）";
+        if ( strtotime($now_date) > strtotime($tools_list["start_at"]) ) {
+            $tools_list["is_open"] = true;
+        }
+
+
+    }
+
+
+
     //=========================================
     //速報リストの取得（全頁共通）
     //=========================================
