@@ -17,12 +17,39 @@
 
         <div class="g-left">
             <div class="concept">
-                <p class="lead">Eval MODEが配信する<b>全出走馬の好走確率</b>は、どんな予想法にも使える<b>すべての予想の土台</b>です。攻略ツールは、Eval MODEの確率と組み合わせて使える分析・予想です。ご自身のスタンスに合わせてご活用ください。</p>
+                <p class="lead">Eval Modeが配信する<b>全出走馬の好走確率</b>は、どんな予想法にも使える<b>すべての予想の土台</b>です。攻略ツールは、Eval Modeの確率と組み合わせて使える分析・予想です。ご自身のスタンスに合わせてご活用ください。</p>
             </div>
         </div>
 
         <div class="g-main">
-            <div id="genreSections"></div>
+            <div id="genreSections">
+            <section>
+                <div class="sec-title">
+                    <h2>地方競馬 好走確率</h2>
+                    <span class="rel-tag">先行配信</span>
+                    <span class="cat-desc">補正なし・勝利／複勝確率</span>
+                </div>
+
+                <div class="goods">
+                {foreach $tools_list as $tools}
+                <a href="tools_detail?tool_type={$tools["tool_genre"]}&tool_id={$tools["kaisai_code"]}" {if $tools["is_open"] == false}style="pointer-events: none; opacity: 0.5;"{/if}>
+                        <span class="g-ico g-navy">{if $tools["tool_icon"] == "night"}🌙{else}🏇{/if}</span>
+                      <span class="g-body">
+                      <span class="g-title">
+                      {$tools["tool_title"]}
+                      {if $tools["is_new"] == true}<span class="new">NEW</span>{/if}
+                        </span>
+                    <span class="g-desc">{$tools["tool_text"]}</span>
+                  </span>
+                  <span class="g-price subfree">
+                    <b>{$tools["extra_text"]}</b>
+                    <small>／{$tools["need_point"]}pt</small>
+                  </span>
+                </a>
+                {/foreach}
+            </div>
+
+            </section>
 
             <section>
                 <div class="sec-title"><h2>アンバサダー</h2><span class="en">AMBASSADOR</span></div>
@@ -48,7 +75,7 @@
             </section>
 
             <div class="coexist">
-                <p>Eval MODEは、他の予想法や予想サービスを置き換えるものではありません。<b>あらゆる予想の「土台」となるマスターデータ</b>として、お使いの手法と組み合わせてご活用ください。</p>
+                <p>Eval Modeは、他の予想法や予想サービスを置き換えるものではありません。<b>あらゆる予想の「土台」となるマスターデータ</b>として、お使いの手法と組み合わせてご活用ください。</p>
             </div>
         </div>
 
@@ -56,5 +83,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/tools/tools_top.js"></script>
+    <!--<script src="/js/tools/tools_top.js"></script>-->
 {/block}

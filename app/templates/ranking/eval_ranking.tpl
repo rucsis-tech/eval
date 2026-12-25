@@ -40,9 +40,7 @@
 
         {foreach from=$ranking_days item=day}
         <div class="rk-day-panel"{if !$day.is_active} hidden{/if}
-             data-date-code="{$day.date_code|escape}"
-             data-guest-mask="{if $day.guest_mask}1{else}0{/if}"
-             data-guest-lock-msg="{$day.guest_lock_msg|escape}">
+             data-date-code="{$day.date_code|escape}">
             <div class="g-side">
                 <div class="day-sum">
                     <span class="ds-lbl">
@@ -63,16 +61,23 @@
                 {/if}
             </div>
 
-            <div class="g-main">
-                <ul class="rk-list">
-                    {if $day.rows|@count > 0}
-                        {foreach from=$day.rows item=row}
-                            {include file="ranking/eval_ranking_row.tpl"}
+            <div class="g-main rk-lists">
+                {foreach from=$day.list_variants item=variant}
+                <ul class="rk-list"
+                    data-mode="{$variant.mode|escape}"
+                    data-area="{$variant.area|escape}"
+                    {if !$variant.is_default}hidden{/if}>
+                    {if $variant.rows|@count > 0}
+                        {foreach from=$variant.rows item=row}
+                            {include file="ranking/eval_ranking_row.tpl" list_mode=$variant.mode}
                         {/foreach}
+                    {elseif !$day.has_prob_data && !$day.is_archive}
+                        <li class="rk-empty">好走確率は開催前日18:00ごろに公開予定です</li>
                     {else}
-                        <li class="rk-empty">この日の掲載データはありません</li>
+                        <li class="rk-empty">この条件の掲載データはありません</li>
                     {/if}
                 </ul>
+                {/foreach}
                 {* <p class="rk-note">{$day.note|escape}</p> *}
 
                 {if $day.cta}
@@ -90,5 +95,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/ranking/eval_ranking.js?v=20261222a"></script>
+    <script src="/js/ranking/eval_ranking.js?v=20261224"></script>
 {/block}

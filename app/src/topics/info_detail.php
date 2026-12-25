@@ -8,6 +8,46 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+    $id = 0;
+    if( isset($_GET['id']) ){
+        $id = $_GET['id'];
+    }
+
+   //お知らせの取得
+    $Infos_base = Info::where('type', 'info')
+        ->where('id', $id)
+        ->where('publish', 1)
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($Infos_base as $InfosInfo_base) {
+        $InfosInfo_base->datalize();
+    }
+    $Smarty->assign('Infos', $Infos_base);
+    //var_dump($Infos_base);
+
+
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
@@ -40,11 +80,11 @@
     }
 
     $Smarty->assign([
-        'notice_id' => $id,
-        'is_login' => true,
-        'member_type' => 'free',
-        'user_point' => 7777,
-        'today_hit_count' => 14,
+        'article_id' => $id,
+        //'is_login' => true,
+        //'member_type' => 'free',
+        //'user_point' => 7777,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 

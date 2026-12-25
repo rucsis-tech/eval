@@ -30,12 +30,125 @@ function ranking_hasso_disp($hasso_jikoku) {
     return (string)$hasso_jikoku;
 }
 
+/** 開催日 YYYYMMDD の好走確率公開時刻到達（TOP index.php の has_prob_data と同基準＝開催日0時の6時間前） */
+function ranking_kaisai_prob_public_time_reached(string $day_code, string $now_date_time): bool {
+    if ($day_code === '' || strlen($day_code) < 8) {
+        return false;
+    }
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+
+    return strtotime('-6 hour', strtotime($day_code)) <= strtotime($now_date_time);
+}
+
+/**
+ * 当該開催日タブで好走確率ランキングを出すか（TOP と同様：値あり & 公開時刻到達／過去日は時刻不要）
+ *
+ * @param array<int, array<string, mixed>> $source_rows
+ */
+function ranking_day_has_prob_data(
+    string $day_code,
+    array $source_rows,
+    string $now_date_time,
+    bool $is_archive
+): bool {
+    if ($source_rows === []) {
+        return false;
+    }
+    if ($is_archive) {
+        return true;
+    }
+
+    return ranking_kaisai_prob_public_time_reached($day_code, $now_date_time);
+}
+
 /** ログイン前ゲスト向けマスク（過去日以外＝当日・未来・4位以下） */
 const RANKING_GUEST_MASK_LIMIT = 3;
 const RANKING_GUEST_LOCK_MSG = '無料登録で4位以下を表示';
 
 function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
     return !$is_archive && $member_type === 'guest';
+}
+
+/** ゲストロック行：順位・鍵文言のみ（HTML に実データを載せない） */
+function ranking_scrub_locked_row(int $rank, string $lock_msg): array {
+    return [
+        'rank' => $rank,
+        'locked' => true,
+        'lock_msg' => $lock_msg,
+    ];
+}
+
+/**
+ * エリア・指標ごとにソートし、会員マスクを付けた表示用行配列を返す
+ *
+ * @param array<int, array<string, mixed>> $source_rows
+ * @return array<int, array<string, mixed>>
+ */
+function ranking_build_list_rows(
+    array $source_rows,
+    string $area_filter,
+    string $sort_key,
+    bool $guest_mask,
+    int $mask_limit,
+    string $lock_msg
+): array {
+    $rows = $source_rows;
+    if ($area_filter !== 'all') {
+        $rows = array_values(array_filter($rows, function ($r) use ($area_filter) {
+            return ($r['area'] ?? '') === $area_filter;
+        }));
+    }
+    usort($rows, function ($a, $b) use ($sort_key) {
+        return ((float)($b[$sort_key] ?? 0)) <=> ((float)($a[$sort_key] ?? 0));
+    });
+    $out = [];
+    foreach ($rows as $i => $row) {
+        $rank = $i + 1;
+        if ($guest_mask && $rank > $mask_limit) {
+            $out[] = ranking_scrub_locked_row($rank, $lock_msg);
+            continue;
+        }
+        $row['rank'] = $rank;
+        $row['locked'] = false;
+        $row['lock_msg'] = '';
+        $out[] = $row;
+    }
+    return $out;
+}
+
+/** 勝利/複勝 × 対象エリアの一覧パターン（Smarty で切替表示） */
+function ranking_list_variants_for_day(
+    array $source_rows,
+    bool $guest_mask,
+    string $lock_msg
+): array {
+    $defs = [
+        ['mode' => 'win', 'area' => 'all', 'sort' => 'sort_win'],
+        ['mode' => 'win', 'area' => 'jra', 'sort' => 'sort_win'],
+        ['mode' => 'win', 'area' => 'local', 'sort' => 'sort_win'],
+        ['mode' => 'fuku', 'area' => 'all', 'sort' => 'sort_fuku'],
+        ['mode' => 'fuku', 'area' => 'jra', 'sort' => 'sort_fuku'],
+        ['mode' => 'fuku', 'area' => 'local', 'sort' => 'sort_fuku'],
+    ];
+    $variants = [];
+    foreach ($defs as $def) {
+        $variants[] = [
+            'mode' => $def['mode'],
+            'area' => $def['area'],
+            'is_default' => ($def['mode'] === 'win' && $def['area'] === 'all'),
+            'rows' => ranking_build_list_rows(
+                $source_rows,
+                $def['area'],
+                $def['sort'],
+                $guest_mask,
+                RANKING_GUEST_MASK_LIMIT,
+                $lock_msg
+            ),
+        ];
+    }
+    return $variants;
 }
 
 (function () {
@@ -245,14 +358,6 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
         ];
     }
 
-    // 勝利確率で高いもの順（日別）
-    foreach ($rows_by_day as $day_key => $day_rows) {
-        usort($day_rows, function ($a, $b) {
-            return ((float)$b['sort_win']) <=> ((float)$a['sort_win']);
-        });
-        $rows_by_day[$day_key] = $day_rows;
-    }
-
     // 開催日ごとに race_info からレース名・発走時刻・確定フラグを引く
     $race_meta_by_day = [];
     foreach ($kaisai_date_list as $tab) {
@@ -275,6 +380,10 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
         $is_archive = ($day_code < $now_date);
         $is_today = ($day_code === $now_date);
         $raw_rows = $rows_by_day[$day_code] ?? [];
+        $has_prob_data = ranking_day_has_prob_data($day_code, $raw_rows, $now_date_time, $is_archive);
+        if (!$has_prob_data) {
+            $raw_rows = [];
+        }
         $meta = $race_meta_by_day[$day_code] ?? [];
 
         // BaseData 行にレースマスタの不足項目を補完
@@ -303,22 +412,20 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
 
         // ログイン前のみ・過去日以外で4位以下をマスク（確定アーカイブは全公開／無料・サブスクは常に全公開）
         $guest_mask = ranking_apply_guest_mask($member_type, $is_archive);
+        $list_variants = ranking_list_variants_for_day(
+            $display_rows,
+            $guest_mask,
+            RANKING_GUEST_LOCK_MSG
+        );
+        $default_rows = $list_variants[0]['rows'] ?? [];
         $visible_unlocked = 0;
-        foreach ($display_rows as $i => &$row) {
-            $rank = $i + 1;
-            $row['rank'] = $rank;
-            $row['locked'] = false;
-            $row['lock_msg'] = '';
-            if ($guest_mask && $rank > RANKING_GUEST_MASK_LIMIT) {
-                $row['locked'] = true;
-                $row['lock_msg'] = RANKING_GUEST_LOCK_MSG;
-            } else {
+        foreach ($default_rows as $row) {
+            if (empty($row['locked'])) {
                 $visible_unlocked++;
             }
         }
-        unset($row);
 
-        // サマリー帯：終了馬の成績（1〜3着数・3着内率）
+        // サマリー帯：終了馬の成績（1〜3着数・3着内率）— 掲載全頭ベース
         $finished = array_filter($display_rows, function ($r) {
             return $r['chakujun'] > 0;
         });
@@ -343,7 +450,7 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
         // }
 
         $cta = null;
-        if ($guest_mask) {
+        if ($guest_mask && $has_prob_data) {
             $cta = [
                 'cls' => 'guest',
                 'lead' => '4位以下のランキングは<b>無料登録</b>で<br>すべて見られます',
@@ -367,9 +474,10 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
             'is_active' => $tab['is_active'],
             'is_archive' => $is_archive,
             'is_today' => $is_today,
+            'has_prob_data' => $has_prob_data,
             'guest_mask' => $guest_mask,
             'guest_lock_msg' => RANKING_GUEST_LOCK_MSG,
-            'rows' => $display_rows,
+            'list_variants' => $list_variants,
             'stats' => [
                 'total' => count($display_rows),
                 'finished' => $fin_n,
@@ -387,13 +495,40 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
     $base_day_rate_list = [];
     foreach ($ranking_days as $rd) {
         if (!empty($rd['is_active'])) {
-            $base_day_rate_list = $rd['rows'];
-            break;
+            foreach ($rd['list_variants'] as $variant) {
+                if (!empty($variant['is_default'])) {
+                    $base_day_rate_list = $variant['rows'];
+                    break 2;
+                }
+            }
         }
     }
     $Smarty->assign('ranking_days', $ranking_days);
     $Smarty->assign('base_day_rate_list', $base_day_rate_list);
     //var_dump($base_day_rate_list);
+
+
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
 
 	//パンくず情報
 	$first_name = "";
@@ -415,11 +550,11 @@ function ranking_apply_guest_mask(string $member_type, bool $is_archive): bool {
     $Smarty->assign('fourth_url', $fourth_url);
 
     $Smarty->assign([
-        'gnav_active' => 'ranking',
-        'member_type' => $member_type,
-        'is_login' => ($member_type !== 'guest'),
-        'user_point' => 7777,
-        'today_hit_count' => 14,
+        //'gnav_active' => 'ranking',
+        //'member_type' => $member_type,
+        //'is_login' => ($member_type !== 'guest'),
+        //'user_point' => 7777,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 

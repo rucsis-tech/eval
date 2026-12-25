@@ -13,7 +13,7 @@
                 <div class="d-check">✓</div>
                 <p class="d-title">無料会員登録が完了しました！</p>
                 <p class="d-sub">このまま今日のレースの確率をチェックできます</p>
-                <span class="d-pt">🎁 登録特典 100pt を付与しました</span>
+                <span class="d-pt">🎁 登録特典 1000pt を付与しました</span>
             </div>
 
             <div class="unlocked">
@@ -22,10 +22,11 @@
                     <li>好走確率データ<span class="u-lim">（一部レースのみ）</span></li>
                     <li>リアルタイム期待値（LIVE期待値）<span class="u-lim">（一部レースのみ）</span></li>
                     <li>的中確率シミュレーション<span class="u-lim">（機能制限あり）</span></li>
-                    <li>予想印の保存・アンケートでpt獲得</li>
+                    <li>予想印の保存<!--・アンケートでpt獲得--></li>
                 </ul>
             </div>
 
+            {*
             <div class="offer-band" id="offerBand">
                 <span class="o-lbl">登録者限定</span>
                 <span class="o-txt">フル機能プランが初月無料<small>登録から24時間限定のオファーです</small></span>
@@ -116,6 +117,7 @@
                 <button type="button" class="d-reco" data-reco="chuo">中央</button>
                 <button type="button" class="d-reco" data-reco="chiho">地方</button>
             </div>
+            *}
         </div>
 
     </div>

@@ -6,3 +6,4 @@
 <a href="/pages/rules">利用規約</a>
 <a href="/pages/commercial_law">特定商取引法に基づく表記</a>
 <a href="/inquiry/form">お問い合わせ</a>
+<a href="/pages/requirements">推奨環境</a>

@@ -1,7 +1,6 @@
 ﻿/**
  * P4a WIN5 的中確率算出
- * 出走表: Smarty（DB）／ステッパー・選択・結果: モック準拠
- * order・marks・勝率分布: 暫定 JS
+ * 出走表・勝率（A側）・期待値: Smarty（DB）／印: TOP と同じ localStorage
  */
 (function () {
   'use strict';
@@ -9,98 +8,59 @@
   const metaEl = document.getElementById('win5StepperMeta');
   const RACE_META = metaEl ? JSON.parse(metaEl.textContent || '[]') : [];
   const raceCount = RACE_META.length;
-  const SUM_VIEW = raceCount; // 結果タブ（5レース時は data-v=5）
+  const SUM_VIEW = raceCount;
+
+  const win5Boot = window.WIN5_PAGE || {};
+  const canViewProbs = !!win5Boot.canViewProbs;
+  const SUM_HIT_LOCKED_MSG = '結果表示はサブスク限定です';
+
+  const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
 
   if (!raceCount) {
     return;
   }
 
-  // 暫定: モックの強さ順・印（DB 未実装）
-  const MOCK_ORDER = [
-    [4, 3, 7, 1, 12, 8, 2, 16, 5, 10, 6, 11, 9, 14, 13, 15],
-    [1, 6, 2, 10, 5, 7, 3, 14, 8, 11, 4, 12, 9, 13],
-    [13, 4, 1, 7, 5, 11, 3, 9, 2, 10, 6, 12, 8, 14],
-    [13, 11, 10, 5, 7, 4, 8, 6, 12, 3, 1, 9, 15, 14, 16, 2],
-    [17, 5, 1, 10, 7, 4, 2, 12, 9, 3, 11, 6, 14, 8, 16, 13, 15, 18],
-  ];
-  const MOCK_MARKS = [
-    { 3: '◎', 1: '◯', 7: '▲', 12: '△' },
-    { 1: '◎', 6: '◯', 2: '▲', 10: '△' },
-    { 13: '◎', 4: '◯', 1: '▲', 7: '△' },
-    { 13: '◎', 11: '◯', 10: '▲', 4: '△', 6: '△', 2: '×', 12: '☆' },
-    { 17: '◎', 5: '◯', 1: '▲', 10: '△' },
-  ];
-
   function panelEl(idx) {
     return document.querySelector(`.race-panel[data-race-idx="${idx}"]`);
   }
 
-  function getUmabansInPanel(panel) {
-    return Array.from(panel.querySelectorAll('tbody tr[data-umaban]'))
-      .map(tr => parseInt(tr.dataset.umaban, 10))
-      .filter(n => n > 0);
+  function readMarkStore() {
+    try {
+      const raw = localStorage.getItem(MARK_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
   }
 
-  function normalizeOrder(order, umabans) {
-    const set = new Set(umabans);
-    const out = (order || []).filter(n => set.has(n));
-    const seen = new Set(out);
-    umabans.forEach(n => {
-      if (!seen.has(n)) out.push(n);
-    });
-    return out;
+  function applyMkSpan(mk, mark) {
+    if (!mk) return;
+    if (!mark) {
+      mk.textContent = '−';
+      mk.classList.add('none');
+      return;
+    }
+    mk.textContent = mark;
+    mk.classList.remove('none');
   }
 
-  // 勝利確率：各レースのorder（強さ順・印/本命と整合）に順位分布を割り当て（合計≒97%）
-  function computeWinMap(order) {
-    const w = order.map((_, i) => 1 / Math.pow(i + 2.2, 1.6));  // 1番人気≒28-30%の現実的な分布
-    const total = w.reduce((s, x) => s + x, 0);
-    const map = new Map();
-    order.forEach((umaban, rankIdx) => {
-      const win = Math.max(0.1, Math.round((w[rankIdx] / total) * 970) / 10);
-      map.set(umaban, win);
-    });
-    return map;
-  }
-
-  // 暫定: order から勝率・期待値・印を DOM に反映
-  function applyRaceData(raceIdx) {
-    const panel = panelEl(raceIdx);
-    if (!panel) return;
-    const umabans = getUmabansInPanel(panel);
-    const order = normalizeOrder(MOCK_ORDER[raceIdx] || [], umabans);
-    const winMap = computeWinMap(order);
-    const marks = MOCK_MARKS[raceIdx] || {};
-
-    panel.querySelectorAll('tbody tr[data-umaban]').forEach(tr => {
-      const umaban = parseInt(tr.dataset.umaban, 10);
-      const win = winMap.get(umaban) ?? 0.1;                    // %
-      const ev = 60 + ((umaban * 17 + raceIdx * 31) * 13) % 81; // 期待値：60〜140%を決定的に分散（100%超＝妙味）
-
-      tr.dataset.win = String(win);
-      tr.dataset.ev = String(ev);
-
-      const winTd = tr.querySelector('td.rate.win');
-      const evTd = tr.querySelector('td.rate.ev');
-      if (winTd) {
-        winTd.textContent = `${win.toFixed(1)}%`;
-        winTd.classList.toggle('hi', win >= 10);
-      }
-      if (evTd) {
-        evTd.textContent = `${ev}%`;
-        evTd.classList.toggle('hi', ev >= 100);
-      }
-
-      const mark = marks[umaban] || '';
-      const mkEl = tr.querySelector('.mk');
-      if (mkEl) {
-        mkEl.textContent = mark || '−';
-        mkEl.classList.toggle('none', !mark);
-      }
+  function restoreRaceMarksFromStorage() {
+    const store = readMarkStore();
+    document.querySelectorAll('.race-panel').forEach(panel => {
+      const raceCode = String(panel.dataset.raceCode || '').trim();
+      if (!raceCode) return;
+      const marks = store[raceCode];
+      if (!marks || typeof marks !== 'object') return;
+      panel.querySelectorAll('tbody tr[data-umaban]').forEach(tr => {
+        const ub = String(tr.dataset.umaban || '');
+        const mkEl = tr.querySelector('.mk');
+        if (mkEl) applyMkSpan(mkEl, marks[ub] || '');
+      });
     });
   }
 
-  // 選択状態（初期は未選択）
   const sel = Array.from({ length: raceCount }, () => []);
 
   let view = 0;
@@ -117,15 +77,21 @@
     return panel.querySelector(`tbody tr[data-umaban="${umaban}"]`);
   }
 
-  function getWin(raceIdx, umaban) {
-    const tr = getRow(raceIdx, umaban);
-    if (!tr || tr.dataset.win === undefined) return 0;
-    return parseFloat(tr.dataset.win) || 0;
+  function allRacesHaveSelection() {
+    return sel.every(s => s.length > 0);
   }
 
-  // ---- ステッパー（モック準拠） ----
+  function getWin(raceIdx, umaban) {
+    if (canViewProbs) {
+      const tr = getRow(raceIdx, umaban);
+      if (!tr || tr.dataset.win === undefined) return 0;
+      return parseFloat(tr.dataset.win) || 0;
+    }
+    return 0;
+  }
+
   function renderStepper() {
-    const allFilled = sel.every(s => s.length > 0);
+    const allFilled = allRacesHaveSelection();
     stepper.innerHTML =
       RACE_META.map(
         (r, i) => `
@@ -148,7 +114,7 @@
       const el = e.target.closest('.step');
       if (!el) return;
       const v = +el.dataset.v;
-      if (v === SUM_VIEW && !sel.every(s => s.length > 0)) return;
+      if (v === SUM_VIEW && !allRacesHaveSelection()) return;
       view = v;
       renderAll();
     });
@@ -194,13 +160,14 @@
     const last = view === raceCount - 1;
     nextBtn.textContent = last ? '的中確率を算出 ▶' : '次のレースへ ▶';
     if (view < raceCount) {
-      nextBtn.classList.toggle('disabled', sel[view].length === 0);
+      const needAll = view === raceCount - 1;
+      const canProceed = needAll ? allRacesHaveSelection() : sel[view].length > 0;
+      nextBtn.classList.toggle('disabled', !canProceed);
     } else {
       nextBtn.classList.remove('disabled');
     }
   }
 
-  // ---- サマリービュー（モック準拠） ----
   function renderSummary() {
     const rows = RACE_META.map((r, i) => {
       const nums = [...sel[i]].sort((a, b) => a - b);
@@ -229,14 +196,26 @@
     if (sumList) sumList.innerHTML = rows;
 
     const pts = sel.reduce((s, x) => s * x.length, 1);
+    document.getElementById('sumPts').textContent = pts.toLocaleString() + '点';
+    const sumHitEl = document.getElementById('sumHit');
+    if (!canViewProbs) {
+      if (sumHitEl) {
+        sumHitEl.textContent = SUM_HIT_LOCKED_MSG;
+        sumHitEl.classList.add('locked-msg');
+      }
+      return;
+    }
+    if (sumHitEl) {
+      sumHitEl.classList.remove('locked-msg');
+    }
     const hit = sel.reduce(
       (p, nums, i) => p * nums.reduce((s, n) => s + getWin(i, n), 0) / 100,
       1
     );
-    document.getElementById('sumPts').textContent = pts.toLocaleString() + '点';
     const hp = hit * 100;
-    document.getElementById('sumHit').textContent =
-      hp >= 1 ? `${hp.toFixed(2)}%` : `${hp.toFixed(3)}%`;
+    if (sumHitEl) {
+      sumHitEl.textContent = hp >= 1 ? `${hp.toFixed(2)}%` : `${hp.toFixed(3)}%`;
+    }
   }
 
   const sumList = document.getElementById('sumList');
@@ -265,9 +244,7 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  for (let i = 0; i < raceCount; i++) {
-    applyRaceData(i);
-  }
+  restoreRaceMarksFromStorage();
   bindPickHandlers();
 
   if (prevBtn) {
@@ -283,8 +260,13 @@
     nextBtn.addEventListener('click', e => {
       e.preventDefault();
       if (view >= raceCount) return;
-      if (sel[view].length === 0) return;
-      view = view === raceCount - 1 ? SUM_VIEW : view + 1;
+      if (view === raceCount - 1) {
+        if (!allRacesHaveSelection()) return;
+        view = SUM_VIEW;
+      } else {
+        if (sel[view].length === 0) return;
+        view++;
+      }
       renderAll();
     });
   }

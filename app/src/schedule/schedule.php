@@ -222,6 +222,26 @@ function schedule_week_overlaps_ym(array $week_info, string $ym): bool {
 
 
 
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
 
 
 
@@ -251,10 +271,10 @@ function schedule_week_overlaps_ym(array $week_info, string $ym): bool {
     $Smarty->assign('fourth_url', $fourth_url);
 
     $Smarty->assign([
-        'member_type' => 'guest',
-        'is_login' => false,
-        'user_point' => 7777,
-        'today_hit_count' => 14,
+        //'member_type' => 'guest',
+        //'is_login' => false,
+        //'user_point' => 7777,
+        'today_hit_count' => $hit_count,
         'mypage_active' => false,
     ]);
 

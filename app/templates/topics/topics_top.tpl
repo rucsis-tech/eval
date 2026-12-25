@@ -97,12 +97,12 @@
                 *}
     
             <ul class="info-list">
-                {foreach $InfoInfos as $items}
+                {foreach $Infos as $items}
                     <li>
                         <a href="/topics/info_detail?id={$items->id}">
                             <span class="n-lbl"></span><!--機能/News/Info-->
-                            <span class="i-txt">出馬表に「予想印」機能を追加しました</span>
-                            <span class="date">07/21</span>
+                            <span class="i-txt">{$items->title}</span>
+                            <span class="date">{$items->start_at|date_format:'m/d'}</span>
                        </a>
                     </li>
                 {/foreach}

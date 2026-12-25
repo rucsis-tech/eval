@@ -1,6 +1,7 @@
 {* PC上部帯：ホーム画面追加・速報・アンケート（TOP モック .pc-top 準拠） *}
 {if $show_pc_top|default:false}
 <div class="pc-top">
+    {*
     <div class="a2hs" id="a2hs" hidden role="link" tabindex="0">
         <span class="a-ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
         <span class="a-txt">
@@ -10,7 +11,7 @@
         <span class="a-btn">追加する</span>
         <span class="a-x" id="a2hsClose" aria-label="閉じる">×</span>
     </div>
-
+    *}
     <div class="flash">
         <span class="lbl">速報</span>
         <div class="ticker" id="ticker">

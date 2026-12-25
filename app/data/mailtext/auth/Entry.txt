@@ -1,7 +1,7 @@
-件名：【Eval MODE】会員登録手続きのご案内
+件名：【Eval Mode】会員登録手続きのご案内
 
 本文：
-この度はEval MODEをご利用いただき誠にありがとうございます。
+この度はEval Modeをご利用いただき誠にありがとうございます。
 
 仮登録が完了しましたので、以下のURLにアクセスして会員登録手続きをお済ませください。
 %%url%%
@@ -12,6 +12,6 @@
 【ご注意】
 ※この手続きが完了するまでは会員登録が完了になりません。ご注意ください。
 
-【Eval MODE】
+【Eval Mode】
 URL : https://eval-mode.com
 お問い合わせ : https://eval-mode.com/inquiry/form

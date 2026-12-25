@@ -1,6 +1,37 @@
 <?php
 // WIN5 対象レースの並び・発走表示（sim_top / sim_win5 共通）
 
+/** 1レースの結果・払戻し公開（TOP／sim_top と同じ commit 5〜7） */
+function simulation_win5_race_result_open($race): bool {
+    $ri = is_array($race->info ?? null) ? $race->info : [];
+    $race_result = [];
+    if (!empty($race->result)) {
+        if (is_string($race->result)) {
+            $decoded = json_decode($race->result, true);
+            $race_result = is_array($decoded) ? $decoded : [];
+        } elseif (is_array($race->result)) {
+            $race_result = $race->result;
+        }
+    }
+    $commit = (int)($race_result['commit'] ?? $ri['commit'] ?? 0);
+
+    return $commit >= 5 && $commit <= 7;
+}
+
+/** WIN5 対象レースがすべて結果確定済みか */
+function simulation_win5_all_races_result_open(array $win5_race_objects): bool {
+    if ($win5_race_objects === []) {
+        return false;
+    }
+    foreach ($win5_race_objects as $race) {
+        if (!simulation_win5_race_result_open($race)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 /** @return int 発走時刻の比較用（HHMM）。未設定は末尾扱い */
 function simulation_hasso_sort_key($hasso_jikoku): int {
     $t = preg_replace('/\D/', '', (string)$hasso_jikoku);
@@ -102,6 +133,106 @@ function simulation_win5_kaisai_list_for_day($kaisai_day): array {
     return Race::getKaisaiList($ymd);
 }
 
+/** BaseData 好走確率系の10倍スケール → 表示用％（÷10） */
+function simulation_prob_pct_from_storage($val) {
+    if ($val === null || $val === '') {
+        return $val;
+    }
+    if (!is_numeric($val)) {
+        return $val;
+    }
+
+    return (float)$val / 10;
+}
+
+function simulation_prob_pct_display($val) {
+    if ($val === null || $val === '') {
+        return '';
+    }
+    if (!is_numeric($val)) {
+        return (string)$val;
+    }
+
+    return number_format((float)$val, 1, '.', '');
+}
+
+/**
+ * WIN5 用：前日公開値（A側 tansho / tan_kitai）を出走馬行へマージ
+ *
+ * @param array<int, array<string, mixed>> $uma_list
+ */
+function simulation_win5_merge_basedata_a(array &$uma_list, string $race_code): void {
+    if ($race_code === '' || $uma_list === []) {
+        return;
+    }
+    try {
+        $base_rows = BaseData::defaultUmaQuery($race_code)->all();
+        foreach ($base_rows as $row) {
+            $row->datalize();
+        }
+    } catch (Throwable $e) {
+        $base_rows = [];
+    }
+
+    $by_ub = [];
+    foreach ($base_rows as $items) {
+        $ub = (int)$items->umaban;
+        $by_ub[$ub] = [
+            'tansho' => $items->tansho,
+            'tan_kitai' => $items->tan_kitai,
+        ];
+    }
+
+    foreach ($uma_list as $i => $uma_row) {
+        if (!is_array($uma_row)) {
+            continue;
+        }
+        $ub = (int)($uma_row['umaban'] ?? 0);
+        if ($ub < 1 || !isset($by_ub[$ub])) {
+            continue;
+        }
+        $tansho_storage = $by_ub[$ub]['tansho'];
+        $tan_kitai_a = $by_ub[$ub]['tan_kitai'];
+        $tansho_pct = simulation_prob_pct_from_storage($tansho_storage);
+
+        $uma_list[$i]['win_a_storage'] = $tansho_storage;
+        $uma_list[$i]['win_a_disp'] = simulation_prob_pct_display($tansho_pct);
+        $uma_list[$i]['win_a_pct'] = is_numeric($tansho_pct) ? (float)$tansho_pct : null;
+        $uma_list[$i]['tan_kitai_a'] = $tan_kitai_a;
+        $uma_list[$i]['tan_kitai_a_disp'] = ($tan_kitai_a !== null && $tan_kitai_a !== '' && is_numeric($tan_kitai_a))
+            ? (string)(int)round((float)$tan_kitai_a)
+            : '';
+        // 好走確率の強調（TOP/sim_top と同様・表示 % で勝利≥8%）
+        $uma_list[$i]['prob_hi_win'] = (
+            is_numeric($tansho_pct) && (float)$tansho_pct >= 8
+        );
+        $uma_list[$i]['ev_hi_win'] = (
+            $tan_kitai_a !== null && $tan_kitai_a !== '' && (float)$tan_kitai_a > 100
+        );
+    }
+}
+
+/** @param array<int, array<string, mixed>> $uma_list */
+function simulation_win5_build_hit_probs_by_umaban(array $uma_list): array {
+    $out = [];
+    foreach ($uma_list as $uma_list_row) {
+        if (!is_array($uma_list_row)) {
+            continue;
+        }
+        $ub = (int)($uma_list_row['umaban'] ?? 0);
+        if ($ub < 1) {
+            continue;
+        }
+        $pct = $uma_list_row['win_a_pct'] ?? null;
+        if ($pct === null || !is_numeric($pct)) {
+            continue;
+        }
+        $out[(string)$ub] = (float)$pct;
+    }
+
+    return $out;
+}
+
 /** BaseData 1行に好走確率系が入っているか（TOP 同様・datalize 後を見る） */
 function simulation_basedata_row_has_prob($row): bool {
     try {
@@ -123,8 +254,26 @@ function simulation_basedata_row_has_prob($row): bool {
     return false;
 }
 
+/** 開催日（race_code 先頭8桁）の6時間前を過ぎているか（index.php / sim_top の has_prob_data と同基準） */
+function simulation_kaisai_prob_public_time_reached(string $race_code, string $now_date_time = ''): bool {
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+    $kaisai_day = (strlen($race_code) >= 8) ? substr($race_code, 0, 8) : '';
+    if ($kaisai_day === '') {
+        return false;
+    }
+
+    return strtotime('-6 hour', strtotime($kaisai_day)) <= strtotime($now_date_time);
+}
+
 /** 当日 WIN5 全レースのいずれかで好走確率（TOP の has_prob_data と同基準）が1頭でもあれば true */
-function simulation_win5_day_has_prob_data(array $win5_list): bool {
+function simulation_win5_day_has_prob_data(array $win5_list, string $now_date_time = ''): bool {
+    if ($now_date_time === '') {
+        $now_date_time = date('Ymd H:i:s');
+    }
+    $has_prob_values = false;
+    $kaisai_day = '';
     foreach ($win5_list as $race) {
         $race_code = (string)($race->race_code ?? '');
         if ($race_code === '') {
@@ -137,12 +286,19 @@ function simulation_win5_day_has_prob_data(array $win5_list): bool {
         }
         foreach ($base_rows as $row) {
             if (simulation_basedata_row_has_prob($row)) {
-                return true;
+                $has_prob_values = true;
+                if ($kaisai_day === '') {
+                    $kaisai_day = substr($race_code, 0, 8);
+                }
+                break 2;
             }
         }
     }
+    if (!$has_prob_values || $kaisai_day === '') {
+        return false;
+    }
 
-    return false;
+    return simulation_kaisai_prob_public_time_reached($kaisai_day, $now_date_time);
 }
 
 /** 開催日 YYYYMMDD の販売締切（HH:MM）を過ぎたか。開催日が過去なら true、未来なら false */

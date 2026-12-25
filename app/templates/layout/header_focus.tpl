@@ -8,7 +8,7 @@
         <span class="h-back" id="focusBackBtn" role="button" tabindex="0" aria-label="戻る">‹</span>
     {/if}
     <a class="logo" href="/">
-        <span class="mark">Eval<span> MODE</span></span>
+        <span class="mark"><img class="logo-img" src="/images/common/logo.png" alt="Eval Mode"></span>
     </a>
     {if $fht == 'auth'}
         {if $close_url|default:''}

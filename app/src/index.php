@@ -1062,8 +1062,9 @@ function top_build_prob_rank_by_umaban(array $uma_list): array {
         $race_uma_list_by_chakujun[$i]['probRank'] = $prob_rank_by_ub[$ub];
     }
 
-    // 1頭でも tansho_b または tan_kitai_b が入っていれば好走確率公開フェーズへ
+    // 1頭でも tansho_b または tan_kitai_b が入っている & 開催日6時間前以降 → 好走確率公開フェーズへ（タブ status と同基準）
     $has_prob_data = false;
+    $has_prob_values = false;
     foreach ($race_uma_list_prob as $uma_row) {
         if (!is_array($uma_row)) {
             continue;
@@ -1071,8 +1072,18 @@ function top_build_prob_rank_by_umaban(array $uma_list): array {
         $tb = $uma_row['tansho_b'] ?? null;
         $tk = $uma_row['tan_kitai_b'] ?? null;
         if (($tb !== null && $tb !== '') || ($tk !== null && $tk !== '')) {
-            $has_prob_data = true;
+            $has_prob_values = true;
             break;
+        }
+    }
+    if ($has_prob_values) {
+        $kaisai_day = (strlen((string)$current_raceCode) >= 8)
+            ? substr((string)$current_raceCode, 0, 8)
+            : '';
+        if ($kaisai_day !== ''
+            && strtotime('-6 hour', strtotime($kaisai_day)) <= strtotime($now_date_time)
+        ) {
+            $has_prob_data = true;
         }
     }
 
@@ -1080,7 +1091,7 @@ function top_build_prob_rank_by_umaban(array $uma_list): array {
     $top_race_phase = 'none';
     if ($result_open === 1) { // 4.結果・払戻しを公開 
         $top_race_phase = 'result';
-    } elseif ($has_prob_data) { // 3.好走確率を公開　※今後、&& で時間判定を追加する
+    } elseif ($has_prob_data) { // 3.好走確率を公開
         $top_race_phase = 'prob'; 
     } elseif ($race_uma_shutsuba !== []) { // 2.出馬表を公開
         $top_race_phase = 'card';
@@ -1245,6 +1256,7 @@ _999:
     
     //トピックスリストの取得
     $TopicsInfos_base = Info::where('type', 'topic')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
@@ -1258,6 +1270,7 @@ _999:
 
     //お知らせの取得
     $Infos_base = Info::where('type', 'info')
+        ->where('publish', 1)
         ->orderBy('start_at', 'DESC')
         ->all();
 
@@ -1317,6 +1330,9 @@ _999:
     $Smarty->assign('second_url', $second_url);
     $Smarty->assign('third_url', $third_url);
     $Smarty->assign('fourth_url', $fourth_url);
+
+    // TOPのみのタイトル出し分け用フラグ
+    $Smarty->assign('is_top', true);
 
     $Smarty->assign([
         'show_pc_top' => true,          // true: nav_pc.tpl（ホーム追加バナー・速報ティッカー・アンケート帯）

@@ -39,7 +39,7 @@
         'show_footer' => true,
     ]);
 
-    $title = "特定商取引法に基づく表記";
+    $title = "特定商取引法に基づく表示";
     $title_url = $home_url . "pages/commercial_law";
     $Smarty->assign('title', $title);
     $Smarty->assign('title_url', $title_url);

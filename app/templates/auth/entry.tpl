@@ -16,7 +16,7 @@
                 <span class="v-chip">好走確率データ</span>
                 <span class="v-chip">リアルタイム期待値・妙味チップ</span>
                 <span class="v-chip">的中確率シミュレーション</span>
-                <span class="v-chip">🎁登録特典100pt</span>
+                <span class="v-chip">🎁登録特典1000pt</span>
             </div>
 
             <div class="social-col">
