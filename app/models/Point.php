@@ -83,6 +83,8 @@ class Point extends Model {
 
 
     const CATEGORY_BASEDATA_RACE = 'basedata_race';   // BASEDATAレース指数消費
+    const CATEGORY_TOOL_LOCAL_DAY = 'tool_local_day';   // BASEDATAレース指数消費
+    const CATEGORY_TOOL_LOCAL_KAISAI = 'tool_local_kaisai';   // BASEDATAレース指数消費
     // -----------------
     // rid = windex_race.id
     // identifier = [race_code]

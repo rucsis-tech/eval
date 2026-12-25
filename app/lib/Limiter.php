@@ -16,6 +16,9 @@ class Limiter {
     private static $WEB_USAGE_FILE = '/tmp/ec2.cpu';
     private static $echo = '';
 
+    private static $IPS = [];
+
+
     /**
      *
      * @return void
@@ -49,78 +52,102 @@ class Limiter {
      */
 
     static public function loadStartBlock() {
+        self::$IPS = self::getIPS();
+
         // URL精査
         $REQUEST_URI = $_SERVER['REQUEST_URI'] ?? '';
         $QUERY_STRING = $_SERVER['QUERY_STRING'] ?? '';
+        if ($QUERY_STRING) $REQUEST_URI = substr($REQUEST_URI, 0, strlen($REQUEST_URI) - strlen($QUERY_STRING) - 1);
+
         // パスによる例外処置
         // meta-web indexer のアクセスがあまりに多すぎるので trq2は not found とする trq2失敗の一時処置
         if (str_contains($REQUEST_URI, '?trq2=') && empty($_COOKIE['uid'])) self::notFound();
         // 即ブロック
-        if (strlen($QUERY_STRING) > 50 && str_contains($QUERY_STRING, 'SELECT%')) self::teapot(); // SQLインジェクションしかない
+        if (str_contains($QUERY_STRING, 'SELECT%')) self::blockIllegal(); // SQLインジェクションしかない
+        if (str_contains($REQUEST_URI, '/.env')) self::blockIllegal();  // .env　探すとか攻撃しかない
 
-        if ($QUERY_STRING) $REQUEST_URI = substr($REQUEST_URI, 0, strlen($REQUEST_URI) - strlen($QUERY_STRING) - 1);
-        //if (empty($REQUEST_URI) || $REQUEST_URI == '/') return true; // ROOT
-        //if (str_contains($REQUEST_URI, '/auth/v3')) return true;     // auth
-        //if (str_contains($REQUEST_URI, '/api/')) return true;        // api
-
-        // .env　探すとか攻撃しかない
-        if (str_contains($REQUEST_URI, '/.env')) {
-            self::makeBlockFile(self::getIP());
-            self::teapot();
-        }
-
-    }
-
-
-    static public function balancer() {
-        // IPアドレスでチェック
-        self::markAccessBlock(Limiter::getIP());
+        // ブロック
+        foreach (self::$IPS as $IP) if (self::checkBlockFile($IP)) self::tooManyRequests();
+        // アクセス頻度の記録
+        foreach (self::$IPS as $IP) self::markAccess($IP);
 
         // CPU使用率の確認
         //if (file_exists(self::$API_USAGE_FILE)) self::$API_CPU_USAGE = intval(trim(file_get_contents(self::$API_USAGE_FILE)));
-        if (file_exists(self::$WEB_USAGE_FILE)) self::$WEB_CPU_USAGE = intval(trim(file_get_contents(self::$WEB_USAGE_FILE)));
+        //if (file_exists(self::$WEB_USAGE_FILE)) self::$WEB_CPU_USAGE = intval(trim(file_get_contents(self::$WEB_USAGE_FILE)));
 
-        if (self::$WEB_CPU_USAGE > 50) {
-            $print = self::getAccessPrint();
-            self::markAccessBlock($print);
+    }
+
+
+    /**
+     * 指定識別子でアクセスマークファイルを作成する
+     * アクセス過多ならブロック
+     * @param $identifier
+     * @return void
+     */
+
+    static private function markAccess($identifier): void {
+
+        // デプロイサーバ以外では動作しない
+        if (!file_exists(self::$RELEASE_CACHE_DIR)) return;
+
+        try {
+            // アクセス記録
+            $m_dir = self::$TMP_MARK_DIR . '/' . date('YmdHi');
+            if (!file_exists($m_dir)) mkdir($m_dir, 0777, true);
+            $mark_file = "{$m_dir}/{$identifier}";
+
+            if (!file_exists($mark_file)) {
+                touch($mark_file);
+                file_put_contents(self::$TMP_MARK_DIR . "/{$identifier}", print_r(self::getAccessHeaders(), true));
+            } else {
+                $fp = fopen($mark_file, 'a');
+                fwrite($fp, "1");
+                fclose($fp);
+            }
+        } catch (Throwable $exception) {
+            return;
         }
 
     }
+
+
 
     /**
      * 固有アクセス紋を取得
      * @return string
      */
-    static public function getAccessPrint(): string {
-        $aia = self::getAccessInfoArray();
-        return md5(implode('-', $aia));
+    static private function getAccessHeaderPrint(): string {
+
+        if (!empty($_COOKIE['uid'])) return $_COOKIE['uid'];
+        if (!empty($_COOKIE['trq2'])) return $_COOKIE['trq2'];
+
+        $aha = self::getAccessHeaders();
+        $ahp = md5(implode('-', $aha));
+        header("X-User-AHP: {$ahp}");
+        return $ahp;
     }
 
     /**
      * $_SERVER情報を整理する
      * @return array
      */
-    static public function getAccessInfoArray(): array {
-        $server = $_SERVER;
-        // ほぼ共通の項目　精査不要なため削除
-        $clears = [
-            'USER', 'HOME', 'SCRIPT_NAME', 'QUERY_STRING', 'REQUEST_METHOD', 'SERVER_PROTOCOL', 'GATEWAY_INTERFACE', 'REMOTE_PORT',
-            'SCRIPT_FILENAME', 'SERVER_ADMIN', 'CONTEXT_DOCUMENT_ROOT', 'CONTEXT_PREFIX', 'REQUEST_SCHEME', 'DOCUMENT_ROOT',
-            'REQUEST_URI', 'REMOTE_ADDR', 'SERVER_PORT', 'SERVER_ADDR', 'SERVER_NAME', 'SERVER_SOFTWARE', 'SERVER_SIGNATURE', 'PATH',
-            'HTTP_X_AMZN_TRACE_ID', 'HTTP_HOST', 'HTTP_X_FORWARDED_PORT', 'HTTP_X_FORWARDED_PROTO', 'UNIQUE_ID', 'FCGI_ROLE', 'PHP_SELF', 'REQUEST_TIME_FLOAT', 'REQUEST_TIME',
-
-            'MIBDIRS', 'MYSQL_HOME', 'PHP_PEAR_SYSCONF_DIR', 'OPENSSL_CONF', 'PHPRC', 'TMP', 'SystemRoot'
+    static private function getAccessHeaders(): array {
+        $allHeaders = getallheaders();
+        //$original_keys = array_keys($allHeaders);
+        $headers = [];
+        foreach ($allHeaders as $header => $value) $headers[strtolower($header)] = $value;
+        // UNIQあるいは信頼できない情報を消去
+        $resets = [
+            'referer', 'user-agent', 'content-length', 'cookie', 'origin',
+            'x-forwarded-for', 'x-forwarded-port', 'x-forwarded-proto', 'x-request-id', 'x-amzn-trace-id',
         ];
-        $clears = array_merge($clears, array_keys($_ENV));
-        foreach ($clears as $key) {
-            unset($server[$key]);
-            unset($server["REDIRECT_{$key}"]);
-        }
-        $server['COOKIES'] = count($_COOKIE);
-        return $server;
+        foreach ($resets as $key) if (isset($headers[$key])) $headers[$key] = '';
+        //$headers['original-headers'] = implode(',', $original_keys);
+
+        return $headers;
     }
 
-    static public function checkServerPrint($print): int {
+    static private function checkServerPrint($print): int {
 
         $evil = 0;
         if (empty($print['HTTP_ACCEPT_LANGUAGE'])) {
@@ -139,41 +166,18 @@ class Limiter {
     }
 
     /**
-     * 指定識別子でアクセスマークファイルを作成する
-     * アクセス過多ならブロック
      * @param $identifier
-     * @return void
+     * @return bool
      */
-
-    static public function markAccessBlock($identifier): void {
-
-        // デプロイサーバ以外では動作しない
-        if (!file_exists(self::$RELEASE_CACHE_DIR)) return;
-
-        try {
-            // アクセス停止指名ファイル確認
-            $block_file = self::$TMP_BLOCK_DIR . "/{$identifier}";
-            if (file_exists($block_file)) {
-                if (filemtime($block_file) > time() - 300) self::tooManyRequests();
-            };
-
-            // アクセス記録
-            $m_dir = self::$TMP_MARK_DIR . '/' . date('YmdHi');
-            if (!file_exists($m_dir)) mkdir($m_dir, 0777, true);
-            $mark_file = "{$m_dir}/{$identifier}";
-
-            if (!file_exists($mark_file)) {
-                touch($mark_file);
-            } else {
-                $fp = fopen($mark_file, 'a');
-                fwrite($fp, "1");
-                fclose($fp);
-            }
-        } catch (Throwable $exception) {
-            return;
-        }
-
+    private static function checkBlockFile($identifier): bool {
+        // アクセス停止指名ファイル確認
+        $block_file = self::$TMP_BLOCK_DIR . "/{$identifier}";
+        if (file_exists($block_file)) {
+            if (filemtime($block_file) > time() - 300) return true;
+        };
+        return false;
     }
+
 
     // -------------------------------------------------------------------------------------------------
     // -------------------------------------------------------------------------------------------------
@@ -197,8 +201,12 @@ class Limiter {
                 foreach (glob("{$dir}/*") as $mark_file) {
                     // 1分間に30リクエスト超  // 停止ファイル作成
                     if (filesize($mark_file) > 30) self::makeBlockFile(basename($mark_file));
-                    // 削除
-                    unlink($mark_file);
+                    try {
+                        // 削除
+                        unlink($mark_file);
+                    } catch (Throwable $exception) {
+                        continue;
+                    }
                 }
                 // ディレクトリ削除
                 rmdir($dir);
@@ -227,7 +235,11 @@ class Limiter {
         // 停止ファイル調査
         foreach (glob(self::$TMP_BLOCK_DIR . "/block.*") as $block_file) {
             if (filemtime($block_file) + 300 < time()) {
-                unlink($block_file);
+                try {
+                    unlink($block_file);
+                } catch (Throwable $exception) {
+                    continue;
+                }
             }
         }
     }
@@ -270,8 +282,16 @@ class Limiter {
         return implode("\n", array_keys($result));
     }
 
-    static public function getIP(): string {
-        return $_SERVER["HTTP_X_FORWARDED_FOR"] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    static public function getIPS(): array {
+        $x_ip = $_SERVER["HTTP_X_FORWARDED_FOR"] ?? ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        $list = [];
+        if (str_contains($x_ip, ',')) {
+            $list = explode(',', $x_ip);
+        } else {
+            $list = [$x_ip];
+        }
+        $list[] = self::getAccessHeaderPrint();
+        return $list;
     }
 
     public
@@ -290,6 +310,20 @@ class Limiter {
 
     // -------------------------------------------------------------------------------------------------
     // -------------------------------------------------------------------------------------------------
+
+    /**
+     * 即ブロック対象
+     * @return void
+     */
+    #[NoReturn]
+    static private function blockIllegal(): void {
+        foreach (self::$IPS as $IP) {
+            self::makeBlockFile($IP);
+        }
+        self::badRequest();
+    }
+
+
     /**
      * リクエスト過多で終了
      * @return void

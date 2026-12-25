@@ -27,8 +27,8 @@ class SmartyClass extends Smarty {
         parent::__construct();
 
         // アクセス制限チェック
-        Limiter::balancer();
         App::restrictServerAccess();
+        if (App::isLocal()) Limiter::tick();
 
         $this->method = $_SERVER["REQUEST_METHOD"] ?? '';
 

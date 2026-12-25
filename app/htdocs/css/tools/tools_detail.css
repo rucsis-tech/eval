@@ -134,6 +134,12 @@
   }
   .lock-ov .l-ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .lock-ov .l-msg{font-size:11.5px;font-weight:800;color:#fff;text-align:center;line-height:1.7;}
+  .lock-ov .l-sub{font-size:10px;color:var(--text-sub);text-align:center;line-height:1.6;}
+  .lock-ov .l-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+  .lock-ov .l-btns a{font-size:11px;font-weight:900;border-radius:16px;padding:7px 13px;cursor:pointer;text-decoration:none;}
+  .lock-ov .l-btns .pt{background:linear-gradient(150deg,#f5a623,#e8850c);color:#1a1305;}
+  .lock-ov .l-btns .sub{background:linear-gradient(150deg,#3468c4,#1a4d9e);color:#fff;}
+  .lock-ov .l-btns .lime{background:var(--lime);color:#1a2005;}
 
   /* ===== 購入CTAエリア（状態別） ===== */
   .cta-wrap{padding:14px;}
@@ -154,6 +160,9 @@
   }
   .cta-sub b{color:var(--blue-link);}
   .cta-note{font-size:9.5px;color:var(--text-sub);text-align:center;margin-top:10px;line-height:1.7;}
+  .cta-venue-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+  .cta-venue-buy{width:auto;padding:8px 14px;font-size:12px;}
+  .cta-venue-owned{margin:0;font-size:9.5px;}
 
   /* ===== 関連商品 ===== */
   .rel-list{padding:10px 12px 0;display:grid;gap:8px;}
@@ -174,6 +183,53 @@
   .rel-card .r-chev{color:#3d4658;font-size:13px;font-weight:800;flex:0 0 auto;}
   .note{font-size:9.5px;color:var(--text-sub);padding:12px 14px;line-height:1.8;}
   .note b{color:var(--text);}
+
+  /* ① 地方競馬 好走確率（コンテンツ形式: local） */
+  .pb-price.subfree{font-size:15px;color:#8db4ff;}
+  .price-band .pb-pair{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .price-band .pb-or{font-size:10px;color:var(--text-sub);font-weight:800;}
+  .lock-wrap .blurable{filter:blur(5px);pointer-events:none;user-select:none;}
+  .lc-t-locked .lc-prob-masked{color:var(--text-sub);font-weight:700;}
+  .lc-t-locked .lc-th-masked{cursor:default;}
+
+  .lc-venues{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 6px;background:var(--bg-card);scrollbar-width:none;}
+  .lc-venues::-webkit-scrollbar{display:none;}
+  .lc-venues a{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--text);border:1px solid #4a5468;border-radius:14px;padding:5px 12px;cursor:pointer;display:flex;align-items:center;gap:4px;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+  .lc-venues a.on{background:var(--red);border-color:var(--red);color:#fff;}
+  .lc-venues a .nt{font-size:11px;line-height:1;}
+  .lc-venues a .lk,
+  .lc-races a .lk{font-size:9px;opacity:.75;margin-left:1px;}
+  .lc-races a .lk{display:block;font-size:8px;margin-left:0;margin-top:1px;}
+  .lc-races{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:2px 12px 10px;background:var(--bg-card);}
+  .lc-races a{text-align:center;font-size:11.5px;font-weight:800;border:1px solid var(--line);border-radius:4px;color:var(--text);padding:6px 0 5px;background:var(--bg-sunken);cursor:pointer;line-height:1.25;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+  .lc-races a small{display:block;font-size:8px;color:var(--text-sub);font-weight:700;}
+  .lc-races a.on{background:var(--red);border-color:var(--red);color:#fff;}
+  .lc-races a.on small{color:#e6fff6;}
+  .lc-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--bg-card);border-top:1px solid var(--line);font-size:11px;color:var(--text-sub);flex-wrap:wrap;}
+  .lc-head b{color:#fff;font-size:13px;}
+  .lc-head .tm{margin-left:auto;background:var(--bg-sunken);border:1px solid var(--line);font-size:10px;padding:1px 8px;border-radius:2px;}
+  .lc-head .nocorr{font-size:9px;font-weight:900;color:#c3c9d4;background:#2a3142;border-radius:3px;padding:1px 7px;}
+  table.lc-t{width:100%;border-collapse:collapse;font-size:12px;background:var(--bg-card);}
+  .lc-t th{background:#1c2434;color:#fff;font-size:10px;font-weight:700;padding:8px 2px;cursor:pointer;white-space:nowrap;}
+  .lc-t th .s{font-size:8px;opacity:.85;}
+  .lc-t th .s.idle{opacity:.3;}
+  .lc-t td{border-bottom:1px solid var(--line);padding:4px 4px;text-align:center;height:40px;}
+  .lc-t tbody tr:nth-child(odd){background:rgba(255,255,255,.02);}
+  .lc-t td.name{text-align:left;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:0;}
+  .lc-t td.name small{font-weight:400;font-size:9px;color:var(--text-sub);margin-left:5px;}
+  .lc-t td.v{font-weight:800;font-variant-numeric:tabular-nums;}
+  .lc-t td.v.hi{color:var(--sig-soft);}
+  .waku{display:inline-grid;place-items:center;width:22px;height:22px;font-size:11px;font-weight:900;border-radius:3px;}
+  .w1{background:#fff;border:1px solid #999;color:#222;}
+  .w2{background:#231f20;color:#fff;border:1px solid #555;}
+  .w3{background:#d7263d;color:#fff;}
+  .w4{background:#1a4d9e;color:#fff;}
+  .w5{background:#e8b30c;color:#222;}
+  .w6{background:#0a7f45;color:#fff;}
+  .w7{background:#e8850c;color:#fff;}
+  .w8{background:#e77ba0;color:#fff;}
+  .ct-note{padding:9px 12px;font-size:10px;color:var(--text-sub);line-height:1.8;background:var(--bg-card);border-bottom:1px solid var(--line);}
+  .ct-note b{color:var(--text);}
 
   /* ===== 購入確認・完了ボトムシート（P7と同文法） ===== */
   .sheet-ov{
@@ -220,6 +276,7 @@
     color:#1a1305;font-size:13.5px;font-weight:900;text-decoration:none;cursor:pointer;
     -webkit-tap-highlight-color:transparent;font-family:inherit;
   }
+  .sh-cta.sh-cta-done{background:linear-gradient(150deg,#0e9a70,#046b4c);color:#fff;}
   .sh-cancel{
     display:block;text-align:center;margin-top:10px;padding:8px;
     font-size:11px;font-weight:800;color:var(--text-sub);cursor:pointer;

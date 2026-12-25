@@ -36,7 +36,7 @@ $WindexDay = Race::getKaisaiDay($target_day);
 
 
 // レース一覧
-$need_list = $WindexDay->work('need_list', ['ALL' => ToolLocal::$DEFAULT_ALL_POINT]);
+$need_list = $WindexDay->work('local_list', ['ALL' => ToolLocal::$DEFAULT_ALL_POINT]);
 $WindexRaces = ToolLocal::defaultRaceQuery($target_day)->all();
 foreach ($WindexRaces as $WindexRace) {
     ToolLocal::cast($WindexRace)->datalizeRace();
@@ -52,7 +52,7 @@ foreach ($WindexRaces as $WindexRace) {
 if (isset($_REQUEST['start_at'])) {
     $WindexDay->save(['start_at' => $_REQUEST['start_at']], 'race_day');
     foreach ($need_list as $key => $points) $need_list[$key] = $_REQUEST[$key];
-    $WindexDay->work(['need_list' => $need_list]);
+    $WindexDay->work(['local_list' => $need_list]);
     $WindexDay->saveWork('race_day');
 }
 
