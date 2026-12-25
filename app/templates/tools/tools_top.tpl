@@ -32,7 +32,7 @@
 
                 <div class="goods">
                 {foreach $tools_list as $tools}
-                <a href="tools_detail?tool_id={$tools["kaisai_code"]}" style="pointer-events: none; opacity: 0.5;">
+                <a href="tools_detail?tool_type={$tools["tool_genre"]}&tool_id={$tools["kaisai_code"]}" {if $tools["is_open"] == false}style="pointer-events: none; opacity: 0.5;"{/if}>
                         <span class="g-ico g-navy">{if $tools["tool_icon"] == "night"}🌙{else}🏇{/if}</span>
                       <span class="g-body">
                       <span class="g-title">

@@ -12,56 +12,59 @@
     $now_ymd = date("Ymd");
     //$now_ymd = "20261220";デバッグ用
     //tools_listを今後は取得予定（ひとまずダミー）
-    $tools_list = array (
-        array (
-            "tool_genre" => "eval_local",
-            "tool_icon" => "horse_racing",
-            "tool_title" => "地方競馬 好走確率",
-            "tool_title_en" => "LOCAL RACING",
-            "tool_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
-            "kaisai_code" => "20261220",
-            "need_point" => 300,
-            "extra" => "point_only",
-            "extra_text" => "会員無料",
-            "is_new" => false,
-            "is_open" => false,
-        ),
-        /*
-        array (
-            "tool_genre" => "eval_local",
-            "tool_icon" => "night",
-            "tool_title" => "地方競馬 好走確率",
-            "tool_title_en" => "LOCAL RACING",
-            "tool_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
-            "kaisai_code" => "20261221",
-            "need_point" => 300,
-            "extra" => "subsc_free",
-            "extra_text" => "会員無料",
-            "is_new" => false,
-            "is_open" => false,
-        ),
-        */
-    );
+    $tools_list = [];
+    if ($ENV != "RELEASE") {
+        $tools_list = array (
+            array (
+                "tool_genre" => "eval_local",
+                "tool_icon" => "horse_racing",
+                "tool_title" => "地方競馬 好走確率",
+                "tool_title_en" => "LOCAL RACING",
+                "tool_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
+                "kaisai_code" => "20261220",
+                "need_point" => 300,
+                "extra" => "point_only",
+                "extra_text" => "会員無料",
+                "is_new" => false,
+                "is_open" => false,
+            ),
+            /*
+            array (
+                "tool_genre" => "eval_local",
+                "tool_icon" => "night",
+                "tool_title" => "地方競馬 好走確率",
+                "tool_title_en" => "LOCAL RACING",
+                "tool_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
+                "kaisai_code" => "20261221",
+                "need_point" => 300,
+                "extra" => "subsc_free",
+                "extra_text" => "会員無料",
+                "is_new" => false,
+                "is_open" => false,
+            ),
+            */
+        );
 
-    foreach ($tools_list as $key => $item) {
-        if ($item["kaisai_code"] == $now_ymd) {
-            $tools_list[$key]["is_new"] = true;
-            $tools_list[$key]["tool_title"] .= "（本日" . date("m/d", strtotime($item["kaisai_code"])) . "）";
-        }else{
-            if (date("Ymd", strtotime($item["kaisai_code"])) == date("Ymd", strtotime($now_ymd) + 86400)) {
-                $tools_list[$key]["tool_title"] .= "（明日" . date("m/d", strtotime($item["kaisai_code"])) . "）";
+        foreach ($tools_list as $key => $item) {
+            if ($item["kaisai_code"] == $now_ymd) {
+                $tools_list[$key]["is_new"] = true;
+                $tools_list[$key]["tool_title"] .= "（本日" . date("m/d", strtotime($item["kaisai_code"])) . "）";
             }else{
-                $tools_list[$key]["tool_title"] .= "（" . date("m/d", strtotime($item["kaisai_code"])) . "）";
+                if (date("Ymd", strtotime($item["kaisai_code"])) == date("Ymd", strtotime($now_ymd) + 86400)) {
+                    $tools_list[$key]["tool_title"] .= "（明日" . date("m/d", strtotime($item["kaisai_code"])) . "）";
+                }else{
+                    $tools_list[$key]["tool_title"] .= "（" . date("m/d", strtotime($item["kaisai_code"])) . "）";
+                }
             }
-        }
 
-        if ( strtotime($now_date) > strtotime("-6 hours", $item["kaisai_code"]) )  {
-            $tools_list[$key]["is_open"] = true;
+            if (strtotime($now_date) > strtotime($item["kaisai_code"]) - 6 * 3600) {
+                $tools_list[$key]["is_open"] = true;
+            }
         }
     }
 
     $Smarty->assign('tools_list', $tools_list);
-    var_dump( $tools_list);
+    //var_dump( $tools_list);
 
 
     
