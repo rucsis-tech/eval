@@ -153,6 +153,28 @@ require_once __DIR__ . '/win5_common.php';
     $Smarty->assign('win5_deadline_hasso', $win5_deadline_hasso);
 
 
+    //=========================================
+    //速報リストの取得（全頁共通）
+    //=========================================
+    $now_date = date('Y-m-d');
+    $NewsInfos_base = Info::where('type', 'news')
+        ->orderBy('start_at', 'DESC')
+        ->all();
+
+    foreach ($NewsInfos_base as $NewsInfo_base) {
+            $NewsInfo_base->datalize();
+    }
+
+    $NewsInfos = [];
+    foreach ($NewsInfos_base as $items)  {
+        if (substr($items->start_at, 0, 10) == $now_date) {
+            $NewsInfos[] = $items;
+        }
+    }
+    $hit_count = count($NewsInfos);
+    //最下部のassign に代入
+
+
     // フルパス記述用トップURL取得
     $protocol = (empty($_SERVER['HTTPS']) ? 'https://' : 'https://'); //取得できていないので必ずhttpsにする
     $host = $_SERVER['HTTP_HOST'];
@@ -180,7 +202,7 @@ require_once __DIR__ . '/win5_common.php';
 
     $Smarty->assign([
         'gnav_active' => 'sim',
-        'today_hit_count' => 14,
+        'today_hit_count' => hit_count,
         'mypage_active' => false,
     ]);
 
