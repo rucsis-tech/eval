@@ -1,6 +1,37 @@
 <?php
 // WIN5 対象レースの並び・発走表示（sim_top / sim_win5 共通）
 
+/** 1レースの結果・払戻し公開（TOP／sim_top と同じ commit 5〜7） */
+function simulation_win5_race_result_open($race): bool {
+    $ri = is_array($race->info ?? null) ? $race->info : [];
+    $race_result = [];
+    if (!empty($race->result)) {
+        if (is_string($race->result)) {
+            $decoded = json_decode($race->result, true);
+            $race_result = is_array($decoded) ? $decoded : [];
+        } elseif (is_array($race->result)) {
+            $race_result = $race->result;
+        }
+    }
+    $commit = (int)($race_result['commit'] ?? $ri['commit'] ?? 0);
+
+    return $commit >= 5 && $commit <= 7;
+}
+
+/** WIN5 対象レースがすべて結果確定済みか */
+function simulation_win5_all_races_result_open(array $win5_race_objects): bool {
+    if ($win5_race_objects === []) {
+        return false;
+    }
+    foreach ($win5_race_objects as $race) {
+        if (!simulation_win5_race_result_open($race)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 /** @return int 発走時刻の比較用（HHMM）。未設定は末尾扱い */
 function simulation_hasso_sort_key($hasso_jikoku): int {
     $t = preg_replace('/\D/', '', (string)$hasso_jikoku);
@@ -171,8 +202,9 @@ function simulation_win5_merge_basedata_a(array &$uma_list, string $race_code): 
         $uma_list[$i]['tan_kitai_a_disp'] = ($tan_kitai_a !== null && $tan_kitai_a !== '' && is_numeric($tan_kitai_a))
             ? (string)(int)round((float)$tan_kitai_a)
             : '';
+        // 好走確率の強調（TOP/sim_top と同様・表示 % で勝利≥8%）
         $uma_list[$i]['prob_hi_win'] = (
-            $tansho_storage !== null && $tansho_storage !== '' && (float)$tansho_storage >= 8
+            is_numeric($tansho_pct) && (float)$tansho_pct >= 8
         );
         $uma_list[$i]['ev_hi_win'] = (
             $tan_kitai_a !== null && $tan_kitai_a !== '' && (float)$tan_kitai_a > 100

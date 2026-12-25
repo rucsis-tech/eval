@@ -12,7 +12,7 @@
 
   const win5Boot = window.WIN5_PAGE || {};
   const canViewProbs = !!win5Boot.canViewProbs;
-  const hitProbs = Array.isArray(win5Boot.hitProbs) ? win5Boot.hitProbs : [];
+  const SUM_HIT_LOCKED_MSG = '結果表示はサブスク限定です';
 
   const MARK_STORAGE_KEY = 'evm_top_race_marks_v1';
 
@@ -77,20 +77,21 @@
     return panel.querySelector(`tbody tr[data-umaban="${umaban}"]`);
   }
 
+  function allRacesHaveSelection() {
+    return sel.every(s => s.length > 0);
+  }
+
   function getWin(raceIdx, umaban) {
     if (canViewProbs) {
       const tr = getRow(raceIdx, umaban);
       if (!tr || tr.dataset.win === undefined) return 0;
       return parseFloat(tr.dataset.win) || 0;
     }
-    const raceMap = hitProbs[raceIdx];
-    if (!raceMap || typeof raceMap !== 'object') return 0;
-    const v = raceMap[String(umaban)];
-    return v != null && !Number.isNaN(Number(v)) ? Number(v) : 0;
+    return 0;
   }
 
   function renderStepper() {
-    const allFilled = sel.every(s => s.length > 0);
+    const allFilled = allRacesHaveSelection();
     stepper.innerHTML =
       RACE_META.map(
         (r, i) => `
@@ -113,7 +114,7 @@
       const el = e.target.closest('.step');
       if (!el) return;
       const v = +el.dataset.v;
-      if (v === SUM_VIEW && !sel.every(s => s.length > 0)) return;
+      if (v === SUM_VIEW && !allRacesHaveSelection()) return;
       view = v;
       renderAll();
     });
@@ -159,7 +160,9 @@
     const last = view === raceCount - 1;
     nextBtn.textContent = last ? '的中確率を算出 ▶' : '次のレースへ ▶';
     if (view < raceCount) {
-      nextBtn.classList.toggle('disabled', sel[view].length === 0);
+      const needAll = view === raceCount - 1;
+      const canProceed = needAll ? allRacesHaveSelection() : sel[view].length > 0;
+      nextBtn.classList.toggle('disabled', !canProceed);
     } else {
       nextBtn.classList.remove('disabled');
     }
@@ -193,14 +196,26 @@
     if (sumList) sumList.innerHTML = rows;
 
     const pts = sel.reduce((s, x) => s * x.length, 1);
+    document.getElementById('sumPts').textContent = pts.toLocaleString() + '点';
+    const sumHitEl = document.getElementById('sumHit');
+    if (!canViewProbs) {
+      if (sumHitEl) {
+        sumHitEl.textContent = SUM_HIT_LOCKED_MSG;
+        sumHitEl.classList.add('locked-msg');
+      }
+      return;
+    }
+    if (sumHitEl) {
+      sumHitEl.classList.remove('locked-msg');
+    }
     const hit = sel.reduce(
       (p, nums, i) => p * nums.reduce((s, n) => s + getWin(i, n), 0) / 100,
       1
     );
-    document.getElementById('sumPts').textContent = pts.toLocaleString() + '点';
     const hp = hit * 100;
-    document.getElementById('sumHit').textContent =
-      hp >= 1 ? `${hp.toFixed(2)}%` : `${hp.toFixed(3)}%`;
+    if (sumHitEl) {
+      sumHitEl.textContent = hp >= 1 ? `${hp.toFixed(2)}%` : `${hp.toFixed(3)}%`;
+    }
   }
 
   const sumList = document.getElementById('sumList');
@@ -245,8 +260,13 @@
     nextBtn.addEventListener('click', e => {
       e.preventDefault();
       if (view >= raceCount) return;
-      if (sel[view].length === 0) return;
-      view = view === raceCount - 1 ? SUM_VIEW : view + 1;
+      if (view === raceCount - 1) {
+        if (!allRacesHaveSelection()) return;
+        view = SUM_VIEW;
+      } else {
+        if (sel[view].length === 0) return;
+        view++;
+      }
       renderAll();
     });
   }

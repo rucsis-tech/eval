@@ -167,6 +167,7 @@
   }
   .sum-hit .lb{font-size:11px;font-weight:800;color:var(--text-sub);letter-spacing:.06em;}
   .sum-hit .val{font-size:30px;font-weight:900;color:#5fe8bd;font-variant-numeric:tabular-nums;line-height:1.3;}
+  .sum-hit .val.locked-msg{font-size:16px;color:var(--text-sub);font-weight:800;line-height:1.5;}
   .sum-hit .sub{font-size:10px;color:var(--text-sub);margin-top:4px;line-height:1.6;}
   .btm-btns{padding:0 12px 12px;display:grid;gap:8px;}
   .btm-btns a{
