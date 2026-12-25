@@ -11,7 +11,7 @@
         <div class="page-head">
             <h1>アンケート</h1>
             <span class="en">SURVEY</span>
-            <p class="lead">回答すると<b>🎁ポイント</b>がもらえます。あなたの声がEval MODEを育てます。</p>
+            <p class="lead">回答すると<b>🎁ポイント</b>がもらえます。あなたの声がEval Modeを育てます。</p>
         </div>
         <div class="c-tabs">
             <a href="#" class="on" data-tab="open">開催中</a>

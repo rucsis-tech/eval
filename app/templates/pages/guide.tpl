@@ -13,14 +13,14 @@
     <div class="page-head">
     <h1>🔰 初めての方ガイド</h1>
     <span class="en">BEGINNER'S GUIDE</span>
-    <p class="lead">Eval MODEは<b>説明書がいらない設計</b>を目指していますが、このページでは3分で全体像をつかめるように、数字の読み方と1日の使い方をまとめました。</p>
+    <p class="lead">Eval Modeは<b>説明書がいらない設計</b>を目指していますが、このページでは3分で全体像をつかめるように、数字の読み方と1日の使い方をまとめました。</p>
     </div>
 
     <!-- 目次 -->
     </div><!-- /g-full -->
     <div class="g-left">
     <div class="toc">
-    <a href="#g1">Eval MODEとは</a>
+    <a href="#g1">Eval Modeとは</a>
     <a href="#g2">確率テーブルの見方</a>
     <a href="#g3">用語の読み方</a>
     <a href="#g4">1日の使い方</a>
@@ -28,12 +28,12 @@
     <a href="#g6">ポイント</a>
     </div>
 
-    <!-- 1. Eval MODEとは -->
+    <!-- 1. Eval Modeとは -->
     </div><!-- /g-left -->
     <div class="g-main">
-    <div class="sec-title" id="g1"><span class="no">1</span><h2>Eval MODEとは</h2></div>
+    <div class="sec-title" id="g1"><span class="no">1</span><h2>Eval Modeとは</h2></div>
     <div class="idea">
-    Eval MODEの土台は、<b>全出走馬の「好走確率」＝予想のマスターデータ</b>です。<br>
+    Eval Modeの土台は、<b>全出走馬の「好走確率」＝予想のマスターデータ</b>です。<br>
     そこにあなたのスタンス（血統派・ラップ派・パドック派…）を上乗せして、<b>自分だけの予想</b>を組み立ててください。ほかの予想法を否定しません。あらゆる予想の土台になることが、このサービスの価値です。
     </div>
     <p class="body-txt">中央・地方の<b>全レース・全出走馬</b>が対象です。確率は独自解析で算出し、<span class="g">毎日</span>その結果を的中実績ページで答え合わせできます。</p>

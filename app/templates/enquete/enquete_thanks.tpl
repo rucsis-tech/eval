@@ -18,7 +18,7 @@
                 {elseif $thanks_variant == 'high' || $thanks_variant == 'low'}
                     <p class="tk-sub">ポイントを付与しました。</p>
                 {else}
-                    <p class="tk-sub">ポイントを付与しました。引き続きEval MODEをお楽しみください。</p>
+                    <p class="tk-sub">ポイントを付与しました。引き続きEval Modeをお楽しみください。</p>
                 {/if}
                 {* 付与ptは仮固定（回答処理実装時に変数化） *}
                 <span class="tk-pt">🎁 <span>100</span>pt 獲得</span>
@@ -38,7 +38,7 @@
         {if $thanks_variant == 'high'}
         <div class="lead-card">
             <p class="stars">★★★★★</p>
-            <p class="lc-main">Eval MODEを気に入っていただけたなら、<br>ストアレビューで応援をお願いします！</p>
+            <p class="lc-main">Eval Modeを気に入っていただけたなら、<br>ストアレビューで応援をお願いします！</p>
             <p class="lc-sub">30秒で完了します（レビュー後に🎁20ptプレゼント）</p>
             <a class="lc-btn" href="#">ストアでレビューを書く ▶</a>
         </div>

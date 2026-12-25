@@ -49,11 +49,27 @@
   .doc p b{color:var(--text);}
   .doc ol{margin:0 0 8px 18px;font-size:11px;color:var(--text-sub);line-height:1.9;}
   .doc a{color:var(--blue-link);text-decoration:none;}
+  /* 2026-12-25：正式版の規約・ポリシー用（章見出し・入れ子の箇条書き・表・制定日） */
+  .doc h3{font-size:12px;font-weight:900;color:var(--red);letter-spacing:.06em;margin:26px 0 -4px;padding-bottom:6px;border-bottom:1px solid var(--line);}
+  .doc ol li, .doc ul li{margin-bottom:3px;}
+  .doc ul{margin:0 0 8px 16px;font-size:11px;color:var(--text-sub);line-height:1.9;}
+  .doc li > ul{margin:2px 0 4px 14px;list-style:disc;}
+  .doc b{color:var(--text);}
+  .doc-tbl{width:100%;border-collapse:collapse;font-size:10px;margin:4px 0 10px;}
+  .doc-tbl th,.doc-tbl td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;line-height:1.7;color:var(--text-sub);}
+  .doc-tbl thead th{background:var(--bg-sunken);color:var(--text);font-weight:800;font-size:9.5px;}
+  .doc-tbl td:first-child{color:var(--text);font-weight:700;}
+  .doc .doc-end{text-align:right;margin-top:22px;color:var(--text);font-variant-numeric:tabular-nums;}
+  .kv td b{color:#fff;}
+  .form-note a{color:var(--blue-link);cursor:pointer;}.form-note b{color:var(--text);}
+  @media (min-width:1024px){ .doc p,.doc ol,.doc ul{font-size:12.5px;} .doc h2{font-size:14.5px;} .doc h3{font-size:13.5px;} .doc-tbl{font-size:12px;} .doc-tbl thead th{font-size:11.5px;} }
 
   /* ===== 表型（会社概要・特商法・資金決済法） ===== */
   .kv{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px;}
   .kv th,.kv td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top;line-height:1.7;}
   .kv th{background:var(--bg-sunken);color:var(--text-sub);font-weight:800;width:108px;font-size:10px;}
+  /* S4 特商法：項目名が長い行向け（モック tokusho 2026-12-25） */
+  .kv.kv-commercial-law th{width:auto;min-width:108px;max-width:42%;}
   .kv td{color:var(--text);}
   .kv td small{color:var(--text-sub);}
   .kv td a{color:var(--blue-link);text-decoration:none;cursor:pointer;word-break:break-all;}

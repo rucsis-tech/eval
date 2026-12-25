@@ -1,5 +1,5 @@
 /**
- * Eval MODE - partials/modal.js
+ * Eval Mode - partials/modal.js
  * キャンペーン告知モーダル（複数枚・連続表示）。
  * 暫定: modal_data.js でスライド生成。本番: modal.tpl の Smarty 描画を優先。
  */
