@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/simulation/sim_win5.css?v=20261224">
+    <link rel="stylesheet" href="/css/simulation/sim_win5.css?v=20261225">
 {/block}
 
 {block name="content"}
@@ -111,13 +111,12 @@
                 <div class="sum-total">
                     <span class="lb">組数</span><span class="val" id="sumPts">−</span>
                 </div>
-                <div class="sum-hit">
+                <div class="sum-hit{if !$win5_can_view_horse_probs|default:false} sum-hit--locked{/if}">
                     <p class="lb">WIN5 的中確率</p>
                     <p class="val" id="sumHit">−</p>
-                    <p class="sub">各レースで選択した馬の勝利確率の合計を5レース分掛け合わせた参考値です（<b style="color:var(--text)">全レース最終補正前の勝率で計算</b>。各レースの好走確率は発走約30分前に最終補正されるため、最終確定値とは異なる場合があります）。<br>レース行をタップすると選び直せます。</p>
+                    <p class="sub" id="sumHitSub"{if !$win5_can_view_horse_probs|default:false} hidden{/if}>各レースで選択した馬の勝利確率の合計を5レース分掛け合わせた参考値です（<b style="color:var(--text)">全レース最終補正前の勝率で計算</b>。各レースの好走確率は発走約30分前に最終補正されるため、最終確定値とは異なる場合があります）。<br>レース行をタップすると選び直せます。</p>
                 </div>
                 <div class="btm-btns">
-                    <a class="ghost" href="#">この買い目を保存する</a>
                     <a class="plain" href="/simulation/sim_top">単レースのシミュレーションへ</a>
                     <a class="plain" href="/">TOPへ戻る</a>
                 </div>
@@ -131,9 +130,8 @@
     <script type="application/json" id="win5StepperMeta">{$win5_stepper_meta_json|default:'[]' nofilter}</script>
     <script>
     window.WIN5_PAGE = {
-      canViewProbs: {if $win5_can_view_horse_probs|default:false}true{else}false{/if},
-      hitProbs: {$win5_hit_probs_json|default:'[]'|raw}
+      canViewProbs: {if $win5_can_view_horse_probs|default:false}true{else}false{/if}
     };
     </script>
-    <script src="/js/simulation/sim_win5.js?v=20261224"></script>
+    <script src="/js/simulation/sim_win5.js?v=20261225b"></script>
 {/block}
