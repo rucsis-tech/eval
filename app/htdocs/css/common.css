@@ -75,8 +75,12 @@
     backdrop-filter:blur(6px);
   }
   .logo{display:flex;align-items:baseline;gap:6px;text-decoration:none;}
-  .logo .mark{font-weight:900;font-size:20px;color:#fff;letter-spacing:.02em;}
+  .logo .mark{
+    font-weight:900;font-size:20px;color:#fff;letter-spacing:.02em;
+  }
   .logo .mark span{color:var(--red);}
+  /* 2026-12-25：ロゴを画像に差し替え（logo.png＝白・背景透過。高さは文字サイズに連動） */
+  .logo-img{height:1.35em;width:auto;display:block;align-self:center;color:#fff;font-weight:900;}
   .h-icons{display:flex;align-items:center;gap:10px;}
   .h-point{
     display:flex;align-items:center;gap:4px;
@@ -379,7 +383,6 @@
      ・位置：下ナビ（またはページ下部の固定CTA）のすぐ上・左寄せ。位置はJSで下部固定バーの高さから算出
      ・下へスクロール中は隠し、上へ戻す／ページ最上部・最下部では表示
      ・タップ：同一サイト内の前ページがあれば history.back()、無ければ（通知から直接開いた等）TOPへ
-     ・モック確認用：URL末尾に ?app=1 を付けるとアプリ表示を再現（以降のページ遷移でも維持。?app=0 で解除）
      ===================================================================== */
   .app-back{
     position:fixed;left:12px;bottom:var(--app-back-b,88px);z-index:99;

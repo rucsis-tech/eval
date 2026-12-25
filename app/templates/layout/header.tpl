@@ -1,7 +1,7 @@
-{* 共通ヘッダー（P1 モック準拠） *}
+{* 共通ヘッダー *}
 <header>
     <a class="logo" href="/">
-        <span class="mark">Eval<span> MODE</span></span>
+        <span class="mark"><img class="logo-img" src="/images/common/logo.png" alt="Eval Mode"></span>
     </a>
     <div class="h-icons">
         {*<a class="h-point" href="/settle/settle_point">*}

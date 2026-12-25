@@ -704,7 +704,7 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
 
     $sim_race_phase = sim_top_resolve_race_phase($result_open, $race_uma_list, (string)$current_raceCode, $now_date_time);
     // card 以前（未公開・特別登録のみ）＝シミュレーター本体は出さない
-    $sim_show_preparing = in_array($sim_race_phase, ['none', 'entry'], true);
+    $sim_show_preparing = in_array($sim_race_phase, ['none', 'entry', 'card'], true);
 
     $calc_prob_umaren = [];
     $calc_prob_umatan = [];
@@ -975,7 +975,7 @@ _999:
 
     $sim_show_preparing_flag = (bool)$sim_show_preparing;
     $sim_show_lock = !$has_license && $error_code === ERROR_NONE && !$sim_show_preparing_flag
-        && !in_array((string)$sim_race_phase, ['none', 'entry'], true);
+        && !in_array((string)$sim_race_phase, ['none', 'entry', 'card'], true);
     $sim_lock_label = '';
     if ($sim_show_lock) {
         $jn = trim($race_joho['jyo_name'] ?? '');
