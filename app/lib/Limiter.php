@@ -98,7 +98,7 @@ class Limiter {
 
             if (!file_exists($mark_file)) {
                 touch($mark_file);
-                file_put_contents(self::$TMP_MARK_DIR . "/{$identifier}", print_r(self::getAccessHeaders(), true));
+                //file_put_contents(self::$TMP_MARK_DIR . "/{$identifier}", print_r(self::getAccessHeaders(), true));
             } else {
                 $fp = fopen($mark_file, 'a');
                 fwrite($fp, "1");
