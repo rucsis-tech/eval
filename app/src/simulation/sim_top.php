@@ -744,7 +744,9 @@ function sim_top_merge_basedata_probs(array &$race_uma_list, string $race_code):
     //オッズ情報取得
     $odds_data = [];
     $odds_url = $BASE_URL. "keiba/api/json/odds/odds.php?racecode=" . $current_raceCode;
-    if (!empty($odds_url)) {
+    $headers = @get_headers($odds_url); //実在確認
+
+    if ($headers && strpos($headers[0], '200') !== false) {
         $odds_data = file_get_contents($odds_url);
         $odds_data = json_decode($odds_data, true);
     }
