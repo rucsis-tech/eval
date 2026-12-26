@@ -83,7 +83,19 @@
         $TopicsInfo_base->datalize();
     }
 
-    $TopicsInfos_base = [];
+    //初期リリース用コンテンツ
+    //$TopicsInfos_base = [];
+    $TopicsInfos_base = array(
+        array(
+            'id' => 2,
+            'category' => 'ニュース',
+            'title' => '✨｜プレ体験会｜Evalサブスク会員限定｜新サービス『Eval Mode』プレ体験会を実施中',
+            'start_at' => '2026-12-25 18:00',
+            'end_at' => '2027-01-01',
+            'hero_image' => '/images/topics/id2_header.png',
+            'hero_image_alt' => 'Eval Mode プレ体験会',
+        ),    
+    );
     $Smarty->assign('TopicsInfos', $TopicsInfos_base);
     //var_dump($TopicsInfos_base);
 
