@@ -210,14 +210,13 @@
                                     <span class="time">発走 {$race_joho['hasso']|escape}</span>
                                 {/if}
                             </div>
-                            {* レースのステータスで切り替わる　一旦コメントアウト *}
-                            {* <div class="race-info status-row" style="padding-top:0;">
+                            <div class="race-info status-row" style="padding-top:0;">
                                 <span class="status-badge final" id="statusBadge">確率 最終</span>
                                 <span class="status-note" id="statusNote">10:40確定</span>
                                 <span class="status-badge live" id="evBadge"><span class="live-dot"></span>期待値 LIVE</span>
                                 <span class="status-note" id="evNote">10:55時点・発走まで5分毎更新</span>
                                 <button class="rf-btn avail" id="evRefresh" title="最新のオッズ・期待値に更新"><svg viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
-                            </div> *}
+                            </div>
 
                             <div id="viewShutsuba"{if $initial_result_view} hidden{/if}>
                                 {capture name=lock_icon}<svg class="l" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{/capture}
