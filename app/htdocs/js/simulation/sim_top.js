@@ -242,10 +242,11 @@ function perms(arr, n){
 const CALC_PROB = (() => {
   const raw = simBoot.calcProb;
   if (!raw || typeof raw !== 'object') {
-    return { umaren: {}, umatan: {}, sanrenpuku: {}, sanrentan: {} };
+    return { umaren: {}, wide: {}, umatan: {}, sanrenpuku: {}, sanrentan: {} };
   }
   return {
     umaren: raw.umaren && typeof raw.umaren === 'object' ? raw.umaren : {},
+    wide: raw.wide && typeof raw.wide === 'object' ? raw.wide : {},
     umatan: raw.umatan && typeof raw.umatan === 'object' ? raw.umatan : {},
     sanrenpuku: raw.sanrenpuku && typeof raw.sanrenpuku === 'object' ? raw.sanrenpuku : {},
     sanrentan: raw.sanrentan && typeof raw.sanrentan === 'object' ? raw.sanrentan : {},
@@ -253,7 +254,8 @@ const CALC_PROB = (() => {
 })();
 
 function calcProbTableForKind(k){
-  if (k === 'wide' || k === 'umaren') return CALC_PROB.umaren;
+  if (k === 'wide') return CALC_PROB.wide;
+  if (k === 'umaren') return CALC_PROB.umaren;
   if (k === 'umatan') return CALC_PROB.umatan;
   if (k === 'sanfuku') return CALC_PROB.sanrenpuku;
   if (k === 'santan') return CALC_PROB.sanrentan;

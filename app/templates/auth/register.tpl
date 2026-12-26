@@ -21,7 +21,7 @@
                 <input class="code-box" maxlength="1" inputmode="numeric" aria-label="認証コード 6桁目">
             </div>
             <div class="mail-form mail-form--code">
-                <button class="btn-main" id="codeBtn" type="button">認証して登録を完了する ▶</button>
+                <button class="btn-main" id="codeBtn" type="button">認証を完了する ▶</button>
             </div>
             <p class="resend">コードが届かない場合は <a href="#">再送信</a>（迷惑メールフォルダもご確認ください）</p>
         </div>

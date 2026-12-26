@@ -661,16 +661,7 @@ function mockIcon(kind, c1, c2, txt){
 
 const AMB_OFFICIAL_ICON = mockIcon('logo', '#0d2b52', '#00c98d');
 const AMBASSADORS = [
-  {name:'うまログ太郎',     x:'umalog_taro',      tags:['中央競馬','穴馬'],         desc:'人気薄の激走パターンを毎週分析。Evalの確率と人気の“ズレ”から狙える穴馬をポストしています。',  icon:mockIcon('person', '#ff9a5a', '#fff3e6', '#e0485e')},
-  {name:'Kei｜地方競馬',    x:'kei_chiho',        tags:['地方競馬','ナイター'],     desc:'南関東を中心に地方競馬を毎日チェック。平日の買い目の組み立て方を発信中。',                      icon:mockIcon('mono',   '#14233d', '#5fb4ff', 'K')},
-  {name:'血統メモ',         x:'kettou_memo',      tags:['血統','中央競馬'],         desc:'血統×コース適性の視点から、確率上位馬の“裏付け”を解説します。',                                  icon:mockIcon('stripes','#2b1d3f', '#a77bff')},
-  {name:'みお🐴',           x:'mio_keiba',        tags:['パドック','初心者向け'],   desc:'競馬歴2年。パドック写真と一緒に、初心者目線でEvalの使い方を紹介しています。',                  icon:mockIcon('person', '#ffd1dc', '#ffffff', '#ff8fb1')},
-  {name:'WIN5職人',         x:'win5_shokunin',    tags:['WIN5'],                    desc:'毎週日曜はWIN5一本勝負。点数を抑えた買い方と、シミュレーションの活用例をポスト。',                icon:mockIcon('target', '#0f2a22', '#c8f31d')},
-  {name:'データ馬場',       x:'data_baba',        tags:['データ分析','回収率'],     desc:'馬場状態と確率の関係を数字で検証。長期の回収率レポートを月1回まとめています。',                  icon:mockIcon('mono',   '#f3f5f8', '#0b0c10', 'DB')},
-  {name:'ナイター大井',     x:'night_ooi',        tags:['地方競馬','ナイター'],     desc:'仕事帰りの大井ナイター専門。発走前の最終確率チェックをリアルタイムで共有。',                      icon:mockIcon('shoe',   '#101a3a', '#f0c44a')},
-  {name:'さくら｜一口馬主', x:'sakura_hitokuchi', tags:['一口馬主','POG'],          desc:'出資馬の応援が中心。新馬戦・未勝利戦の確率の見方をやさしく解説しています。',                    icon:mockIcon('person', '#7fd6c2', '#f4fffb', '#2f8f9d')},
-  {name:'ハル@回収率重視の三連単フォーメーション研究所', x:'haru_roi_sanrentan_lab', tags:['回収率','3連単','データ分析'], desc:'3連単フォーメーションの点数配分を研究。的中率より回収率を重視した組み方を発信。', icon:mockIcon('mono',   '#e6394f', '#ffffff', 'H')},
-  {name:'ゆうき｜POG',      x:'yuki_pog',         tags:['POG','血統'],              desc:'2歳馬の評価とPOG指名馬の追跡。デビュー前後の確率推移をまとめています。',                        icon:mockIcon('person', '#5b8def', '#eaf1ff', '#283a8f')}
+  {name:'--',     x:'--',      tags:['--','--'],         desc:'--',  icon:mockIcon('person', '#ff9a5a', '#fff3e6', '#e0485e')},
 ];
 (function renderAmbStrip(){
   const PC_MAX = 5; // PC右サイドに出す人数

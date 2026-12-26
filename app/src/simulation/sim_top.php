@@ -351,10 +351,11 @@ function sim_top_running_umabans(array $race_uma_list, array $base_rate_by_umaba
  * キーはオッズAPIと同じ（馬連・3連複は昇順、馬単・3連単は着順）。
  *
  * @param int[] $umabans
- * @return array{umaren: array<string, array<string, mixed>>, umatan: array<string, array<string, mixed>>, sanrenpuku: array<string, array<string, mixed>>, sanrentan: array<string, array<string, mixed>>}
+ * @return array{umaren: array<string, array<string, mixed>>, wide: array<string, array<string, mixed>>, umatan: array<string, array<string, mixed>>, sanrenpuku: array<string, array<string, mixed>>, sanrentan: array<string, array<string, mixed>>}
  */
 function sim_top_build_all_combo_odds(array $umabans): array {
     $umaren = [];
+    $wide = [];
     $umatan = [];
     $sanrenpuku = [];
     $sanrentan = [];
@@ -377,6 +378,12 @@ function sim_top_build_all_combo_odds(array $umabans): array {
                 $umaren_key = $a . '-' . $b;
                 $umaren[$umaren_key] = [
                     'kumiban' => $umaren_key,
+                    'odds' => null,
+                    'ninkijun' => null,
+                ];
+                $wide_key = $a . '-' . $b;
+                $wide[$wide_key] = [
+                    'kumiban' => $wide_key,
                     'odds' => null,
                     'ninkijun' => null,
                 ];
@@ -406,6 +413,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
 
     return [
         'umaren' => $umaren,
+        'wide' => $wide,
         'umatan' => $umatan,
         'sanrenpuku' => $sanrenpuku,
         'sanrentan' => $sanrentan,
@@ -801,6 +809,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
 
     $calc_prob_umaren = [];
     $calc_prob_umatan = [];
+    $calc_prob_wide = [];
     $calc_prob_sanrenpuku = [];
     $calc_prob_sanrentan = [];
 
@@ -859,6 +868,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
        //必要な券種のみに絞る
         $odds_data_umaren = [];
         $odds_data_umatan = [];
+        $odds_data_wide = [];
         $odds_data_sanrenpuku = [];
         $odds_data_sanrentan = [];
         foreach ($odds_data['odds'] as $key => $value) {
@@ -866,6 +876,8 @@ function sim_top_build_all_combo_odds(array $umabans): array {
                 $odds_data_umaren = $value;
             } elseif ($key === 'umatan') {
                 $odds_data_umatan = $value;
+            } elseif ($key === 'wide') {
+                $odds_data_wide = $value;
             } elseif ($key === 'sanrenpuku') {
                 $odds_data_sanrenpuku = $value;
             } elseif ($key === 'sanrentan') {
@@ -881,8 +893,8 @@ function sim_top_build_all_combo_odds(array $umabans): array {
         //オッズ情報の組み合わせを生かして配列として扱う
         //その際にベースレートの情報から組み合わせごとの確率を計算する
 
-        //馬連バージョン　（ワイドも同じ配列）
-        //1頭目の2着内率×2頭目の2着内率で算出。0.1%未満は四捨五入。使用するデータはオッズ取得前後でAB切替
+        //馬連バージョン
+        //1頭目の2着内率×2頭目の2着内率÷4で算出。0.1%未満は四捨五入。使用するデータはオッズ取得前後でAB切替
         //1頭目の複勝期待値×2頭目の複勝期待値×1.2で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
         //keyを馬番に分解し、確率を算出
         //分母: prob は nichaku(10倍格納)の積÷10000、kitai は fuku_kitai_b(％)の積×1.2÷100
@@ -891,7 +903,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
             $odds_data_umaren_key_1 = $odds_data_umaren_keys[0];
             $odds_data_umaren_key_2 = $odds_data_umaren_keys[1];
             $calc_prob_umaren [$key] = array( 
-                'prob' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['nichaku'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['nichaku'] / 10000, 1),
+                'prob' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['nichaku'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['nichaku'] / 4 / 10000, 1),
                 'kitai' => round($base_rate_by_umaban[$odds_data_umaren_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_umaren_key_2]['fuku_kitai_b'] * 1.2 / 100, 1),
                 'ninkijun' => $value['ninkijun'],
             );
@@ -914,8 +926,24 @@ function sim_top_build_all_combo_odds(array $umabans): array {
             );
         }
 
+        //ワイドバージョン
+        //1頭目の3着内率（全馬合計300%）×2頭目の3着内率（全馬合計300%）÷３
+        //「1頭目の複勝期待値×2頭目の複勝期待値」
+        //keyを馬番に分解し、確率を算出
+        //分母: prob は sanchaku(10倍格納)の積÷10000、kitai は fuku_kitai_b(％)の積×1.2÷100
+        foreach ($odds_data_wide as $key => $value) {
+            $odds_data_wide_keys = explode('-', $key);
+            $odds_data_wide_key_1 = $odds_data_wide_keys[0];
+            $odds_data_wide_key_2 = $odds_data_wide_keys[1];
+            $calc_prob_wide [$key] = array( 
+                'prob' => round($base_rate_by_umaban[$odds_data_wide_key_1]['sanchaku'] * $base_rate_by_umaban[$odds_data_wide_key_2]['sanchaku'] / 3 / 10000, 1),
+                'kitai' => round($base_rate_by_umaban[$odds_data_wide_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_wide_key_2]['fuku_kitai_b']  / 100, 1),
+                'ninkijun' => $value['ninkijun'],
+            );
+        }
+
         //3連複バージョン
-        //1頭目の3着内率×2頭目の3着内率×3頭目の3着内率で算出。0.1%未満は四捨五入。使用するデータあはオッズ取得前後でAB切替
+        //1頭目の3着内率×2頭目の3着内率×3頭目の3着内率÷27で算出。0.1%未満は四捨五入。使用するデータあはオッズ取得前後でAB切替
         //1頭目の複勝期待値×2頭目の複勝期待値×3頭目の複勝期待値×1.5で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
         //keyを馬番に分解し、確率を算出
         //分母: prob は sanchaku(10倍格納)の積÷1000000、kitai は fuku_kitai_b(％)の積×1.5÷10000
@@ -925,7 +953,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
             $odds_data_sanrenpuku_key_2 = $odds_data_sanrenpuku_keys[1];
             $odds_data_sanrenpuku_key_3 = $odds_data_sanrenpuku_keys[2];
             $calc_prob_sanrenpuku [$key] = array(
-                'prob' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['sanchaku'] / 1000000, 1),
+                'prob' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['sanchaku'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['sanchaku'] / 27 / 1000000, 1),
                 'kitai' => round($base_rate_by_umaban[$odds_data_sanrenpuku_key_1]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_2]['fuku_kitai_b'] * $base_rate_by_umaban[$odds_data_sanrenpuku_key_3]['fuku_kitai_b'] * 1.5 / 10000, 1),
                 'ninkijun' => $value['ninkijun'],
             );
@@ -969,6 +997,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
 
     $Smarty->assign('calc_prob_umaren', $calc_prob_umaren);
     $Smarty->assign('calc_prob_umatan', $calc_prob_umatan);
+    $Smarty->assign('calc_prob_wide', $calc_prob_wide);
     $Smarty->assign('calc_prob_sanrenpuku', $calc_prob_sanrenpuku);
     $Smarty->assign('calc_prob_sanrentan', $calc_prob_sanrentan);
 
@@ -1216,6 +1245,7 @@ _999:
     $Smarty->assign('title_url', $title_url);
     $Smarty->assign('sim_calc_prob_json', json_encode([
         'umaren' => $calc_prob_umaren ?? [],
+        'wide' => $calc_prob_wide ?? [],
         'umatan' => $calc_prob_umatan ?? [],
         'sanrenpuku' => $calc_prob_sanrenpuku ?? [],
         'sanrentan' => $calc_prob_sanrentan ?? [],
