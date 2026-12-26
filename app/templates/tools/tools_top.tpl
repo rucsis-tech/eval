@@ -55,7 +55,7 @@
                 <div class="sec-title"><h2>アンバサダー</h2><span class="en">AMBASSADOR</span></div>
                 <div class="amb-intro">
                     <div class="amb-card">
-                        <span class="amb-av"><img src="" alt="" id="ambOfficialIcon"></span>
+                        <span class="amb-av"><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%230d2b52%22%2F%3E%3Cpath%20d%3D%22M50%2018%20L80%2050%20L50%2082%20L20%2050%20Z%22%20fill%3D%22%2300c98d%22%2F%3E%3Cpath%20d%3D%22M50%2034%20L66%2050%20L50%2066%20L34%2050%20Z%22%20fill%3D%22%230d2b52%22%2F%3E%3C%2Fsvg%3E" alt="Eval" id="ambOfficialIcon"></span>
                         <div class="body">
                             <div class="head">
                                 <span class="who">Eval</span>
