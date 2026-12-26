@@ -36,18 +36,23 @@
 
             {foreach $TopicsInfos as $items}
                 <li class="card">
-                    <a href="/topics/topics_detail?id={$items->id}">
+                    <a href="/topics/topics_detail?id={$items["id"]}">
+                        {*
                         <div class="thumb th-navy">
                             WIN5
                             <br>
                             確率構成
                         </div>
+                        *}
+                        <div class="thumb">
+                            <img src="{$items["hero_image"]}" alt="{$items["hero_image_alt"]}" width="100%">
+                        </div>
                         <div class="body">
-                            <h3>{$items->title|escape}</h3>
+                            <h3>{$items["title"]|escape}</h3>
                             <div class="meta">
-                                <span class="b-cat">WIN5攻略</span>{$items->start_at|date_format:'Y-m-d H:i'}
+                                <span class="b-cat">{$items["category"]}</span>{$items["start_at"]|date_format:'Y-m-d H:i'}
                                 <span class="b-new">NEW</span>
-                                <!--<span class="like">♡ 34</span>-->
+                                {* <span class="like">♡ 34</span> *}
                             </div>
                         </div>
                     </a>

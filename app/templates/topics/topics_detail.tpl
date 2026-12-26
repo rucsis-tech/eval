@@ -16,13 +16,17 @@
             {if !empty($TopicsInfos)}
             <div class="art" id="artWrap">
             <div class="a-meta">
-              <span class="b-cat">{$TopicsInfos[0]->category}</span>
-              <span>{$TopicsInfos[0]->start_at|date_format:"Y-m-d H:i"}</span>
+              <span class="b-cat">{$TopicsInfos["category"]}</span>
+              <span>{$TopicsInfos["start_at"]|date_format:"Y-m-d H:i"}</span>
             </div>
-            <h1 class="a-title">{$TopicsInfos[0]->title}</h1>
-            <div class="a-hero th-navy">{$TopicsInfos[0]->image_id}</div>
+            <h1 class="a-title">{$TopicsInfos["title"]}</h1>
+            {*<div class="a-hero th-navy">{$TopicsInfos["image_id"]}</div>*}
+            <div class="a-hero">
+              <img src="{$TopicsInfos["hero_image"]}" alt="{$TopicsInfos["hero_image_alt"]}" width="100%">
+              <p>{$TopicsInfos["hero_image_description"]}</p>
+            </div>
             <div class="a-body">
-              <p>{$TopicsInfos[0]->content}</p>
+              <p>{$TopicsInfos["content"]}</p>
             </div>
             <div class="a-actions">
               {*
@@ -31,7 +35,7 @@
                 <span id="likeN">34</span>
               </button>
               *}
-              <a class="a-share" href="#">𝕏 シェア</a>
+              <a href="https://x.com/intent/tweet?url=https://eval-mode.com/topics/topics_detail?id={$TopicsInfos["id"]}" target="_blank" rel="noopener noreferrer" class="x-share-btn a-share">𝕏 シェア</a>
             </div>
             {*
             <div class="a-tool">
