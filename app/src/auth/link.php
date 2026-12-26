@@ -34,7 +34,9 @@ $Smarty->actionGET(function ($Smarty) {
     }
 
     if ($state_type == AuthClass::STATE_LINK) {
-        User::where('uid', User::logined()->uid)->update(['link_state' => $state]);
+        $User = User::where('uid', User::logined()->uid)->first();
+        if (empty($User)) $Smarty->location('/error', 'ログインしていません');
+        $User->save(['link_state' => $state]);
         $auth_redirect = '/mypage/mypage';
     }
 
