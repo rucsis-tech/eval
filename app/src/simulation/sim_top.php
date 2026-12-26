@@ -351,10 +351,11 @@ function sim_top_running_umabans(array $race_uma_list, array $base_rate_by_umaba
  * キーはオッズAPIと同じ（馬連・3連複は昇順、馬単・3連単は着順）。
  *
  * @param int[] $umabans
- * @return array{umaren: array<string, array<string, mixed>>, umatan: array<string, array<string, mixed>>, sanrenpuku: array<string, array<string, mixed>>, sanrentan: array<string, array<string, mixed>>}
+ * @return array{umaren: array<string, array<string, mixed>>, wide: array<string, array<string, mixed>>, umatan: array<string, array<string, mixed>>, sanrenpuku: array<string, array<string, mixed>>, sanrentan: array<string, array<string, mixed>>}
  */
 function sim_top_build_all_combo_odds(array $umabans): array {
     $umaren = [];
+    $wide = [];
     $umatan = [];
     $sanrenpuku = [];
     $sanrentan = [];
@@ -377,6 +378,12 @@ function sim_top_build_all_combo_odds(array $umabans): array {
                 $umaren_key = $a . '-' . $b;
                 $umaren[$umaren_key] = [
                     'kumiban' => $umaren_key,
+                    'odds' => null,
+                    'ninkijun' => null,
+                ];
+                $wide_key = $a . '-' . $b;
+                $wide[$wide_key] = [
+                    'kumiban' => $wide_key,
                     'odds' => null,
                     'ninkijun' => null,
                 ];
@@ -406,6 +413,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
 
     return [
         'umaren' => $umaren,
+        'wide' => $wide,
         'umatan' => $umatan,
         'sanrenpuku' => $sanrenpuku,
         'sanrentan' => $sanrentan,
@@ -934,8 +942,6 @@ function sim_top_build_all_combo_odds(array $umabans): array {
             );
         }
 
-
-
         //3連複バージョン
         //1頭目の3着内率×2頭目の3着内率×3頭目の3着内率÷27で算出。0.1%未満は四捨五入。使用するデータあはオッズ取得前後でAB切替
         //1頭目の複勝期待値×2頭目の複勝期待値×3頭目の複勝期待値×1.5で算出。1%未満は四捨五入。使用する期待値はオッズ取得前後でAB切替
@@ -1239,6 +1245,7 @@ _999:
     $Smarty->assign('title_url', $title_url);
     $Smarty->assign('sim_calc_prob_json', json_encode([
         'umaren' => $calc_prob_umaren ?? [],
+        'wide' => $calc_prob_wide ?? [],
         'umatan' => $calc_prob_umatan ?? [],
         'sanrenpuku' => $calc_prob_sanrenpuku ?? [],
         'sanrentan' => $calc_prob_sanrentan ?? [],
