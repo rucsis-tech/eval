@@ -68,6 +68,7 @@ class AuthClass {
 
     static public function explodeLoginState($state): array {
         $Tmp = MyAuthClass::getTmp($state);
+        if (empty($Tmp)) return [];
         return [
             'provider' => $Tmp->work('provider'),
             'state_type' => $Tmp->type,
