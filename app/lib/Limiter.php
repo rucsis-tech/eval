@@ -29,9 +29,9 @@ class Limiter {
         if (!file_exists(self::$RELEASE_CACHE_DIR)) return;
 
         // テンポラリディレクトリ確認
-        if (!file_exists(self::$TMP_LIMITER_DIR)) mkdir(self::$TMP_LIMITER_DIR, 0777);
-        if (!file_exists(self::$TMP_BLOCK_DIR)) mkdir(self::$TMP_BLOCK_DIR, 0777);
-        if (!file_exists(self::$TMP_MARK_DIR)) mkdir(self::$TMP_MARK_DIR, 0777);
+        if (!file_exists(self::$TMP_LIMITER_DIR)) self::mkchdir(self::$TMP_LIMITER_DIR);
+        if (!file_exists(self::$TMP_BLOCK_DIR)) self::mkchdir(self::$TMP_BLOCK_DIR);
+        if (!file_exists(self::$TMP_MARK_DIR)) self::mkchdir(self::$TMP_MARK_DIR);
 
         // アクセスマークの管理とブロックファイル作成
         self::checkMarkAndBlockFile();
@@ -43,6 +43,16 @@ class Limiter {
         if (!file_exists(self::$GOOGLE_IP_FILE) || filemtime(self::$GOOGLE_IP_FILE) < time() - 86400) {
             $gip24 = self::getGoogleIP24();
             file_put_contents(self::$GOOGLE_IP_FILE, $gip24);
+        }
+    }
+
+    static private function mkchdir($dir) {
+        try {
+            mkdir($dir, 0777);
+            chgrp($dir, 'apache');
+            chown($dir, 'ec2-user');
+        } catch (Throwable $e) {
+
         }
     }
 

@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../lib/Limiter.php';
-//Limiter::loadStartBlock();
+Limiter::loadStartBlock();
 
 //------------------------------
 
