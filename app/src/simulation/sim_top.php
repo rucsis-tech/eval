@@ -430,7 +430,7 @@ function sim_top_build_all_combo_odds(array $umabans): array {
     if ($ENV === 'DEVELOP' || $ENV === 'LOCAL') {
         $BASE_URL = "https://dev.eval-mode.com/";
     } else {
-        $BASE_URL = BASE_URL;
+        $BASE_URL = "https://api.eval-mode.com/";
     }
 
 
