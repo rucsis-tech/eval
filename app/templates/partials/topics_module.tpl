@@ -9,11 +9,12 @@
     <ul class="card-list" id="list-topics">
         {foreach from=$TopicsInfos item=topics_item name=topics_list}
             {if $smarty.foreach.topics_list.iteration <= 5}
-                <li class="card"><a href="/topics/topics_detail?id={$topics_item->id}">
-                    <div class="thumb th-navy">WIN5<br>確率構成</div>
+                <li class="card"><a href="/topics/topics_detail?id={$topics_item["id"]}">
+                    {*<div class="thumb th-navy">WIN5<br>確率構成</div>*}
+                    <div class="thumb"><img src="{$topics_item["hero_image"]}" alt="{$topics_item["hero_image_alt"]}" width="100%"></div>
                     <div class="body">
-                        <h3>{$topics_item->title}</h3>
-                    <div class="meta">{$topics_item->start_at|date_format:'Y-m-d H:i'} <span class="b-new">NEW</span><span class="like">♡ {$topics_item->good}</span></div>
+                        <h3>{$topics_item["title"]}</h3>
+                    <div class="meta">{$topics_item["start_at"]|date_format:'Y-m-d H:i'} <span class="b-new">NEW</span>{*<span class="like">♡ {$topics_item["good"]}</span>*}</div>
                     </div>
                 </a></li>
             {/if}
