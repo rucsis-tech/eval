@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/top/top.css?v=20261217b">
+    <link rel="stylesheet" href="/css/top/top.css?v=20261226a">
 {/block}
 
 {block name="content"}
@@ -210,7 +210,7 @@
                                     <span class="time">発走 {$race_joho['hasso']|escape}</span>
                                 {/if}
                             </div>
-                            <div class="race-info status-row" style="padding-top:0;">
+                            <div class="race-info status-row" style="padding-top:0; display: none;">
                                 <span class="status-badge final" id="statusBadge">確率 最終</span>
                                 <span class="status-note" id="statusNote">10:40確定</span>
                                 <span class="status-badge live" id="evBadge"><span class="live-dot"></span>期待値 LIVE</span>
@@ -414,7 +414,7 @@
         <!-- ===== アンバサダー（2026-10-01）：アイコン＋名前の横スクロール。タップでアンバサダーページの該当者の位置へ ===== -->
         <section class="amb-top">
             <div class="sec-title"><h2>アンバサダー</h2><span class="en">AMBASSADOR</span><span class="right">一覧 ▶</span>
-            {*<ul class="amb-strip" id="ambStrip"></ul>*}
+            <ul class="amb-strip" id="ambStrip" style="display: none;"></ul>
         </section>
 
         {include file="partials/topics_module.tpl"}
