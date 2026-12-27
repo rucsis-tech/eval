@@ -8,43 +8,167 @@
     $ENV = config('APP_ENV');
     $Smarty->assign('ENV', $ENV);
 
+
     // 一覧・TOP からは tool_type / tool_id で遷移（本番は DB で商品を特定）
     $tool_type = isset($_GET['tool_type']) ? (string)$_GET['tool_type'] : '';
     $tool_id = isset($_GET['tool_id']) ? (string)$_GET['tool_id'] : '';
+    $venue = isset($_GET['venue']) ? (int)$_GET['venue'] : 0;
+    $race_number = isset($_GET['r']) ? (int)$_GET['r'] : 1;
 
     if ($tool_type === '' || $tool_id === '') {
         header('Location: /');
         exit();
     }
 
+    $Smarty->assign('tool_type', $tool_type);
+    $Smarty->assign('tool_id', $tool_id);
+    $Smarty->assign('venue', $venue);
+    $Smarty->assign('race_number', $race_number);
+ 
     // 攻略ツール商品（非 RELEASE ではダミー。RELEASE は今後 API／DB 化）
     $now_date = date('Y-m-d H:i:s');
     $tool_product = null;
 
-    if ($ENV !== 'RELEASE') {
+    //該当日（$tool_id）全CSVデータ取得
+    $local_race_datas = ToolLocal::defaultRaceQuery($tool_id)->all();
+    foreach ($local_race_datas as $item) {
+        $item->datalize();
+    }
+    //var_dump($local_race_datas);
+    //exit();
+
+    //該当日の開催情報（場所・レース数）
+    if ($ENV !== 'RELEASE' && !empty($local_race_datas)) {
+
+        //開催場所コードリスト
+        $place_name_list = array (
+            "30" => "門別",
+            "35" => "盛岡",
+            "36" => "水沢",
+            "42" => "浦和",
+            "43" => "船橋",
+            "44" => "大井",
+            "45" => "川崎",
+            "46" => "金沢",
+            "47" => "笠松",
+            "48" => "名古屋",
+            "50" => "園田",
+            "51" => "姫路",
+            "54" => "高知",
+            "55" => "佐賀",
+        );
+
+        $place_code_list = [];
+        foreach ($local_race_datas as $item) {
+            $place_code_list[] = $item->place;
+        }
+        $place_code_list = array_unique($place_code_list);
+
+        $place_list = [];
+        foreach ($place_code_list as $key => $value) {
+            $place_name = $place_name_list[$value];
+            $place_list[] = array (
+                "place_code" => $value,
+                "place_name" => $place_name,
+                "is_night" => false
+            );
+        }
+        $Smarty->assign('place_list', $place_list);
+        //var_dump($place_list);
+        //exit();
+
+        $week = ['日', '月', '火', '水', '木', '金', '土'];
+        $date_tmp = new DateTime($tool_id);
+        $w_tmp = $date_tmp->format('w');
+        $display_date = $date_tmp->format('n/j') . '（' . $week[$w_tmp] . '）';
+        $display_date2 = $date_tmp->format('n/j') . ' ' . $week[$w_tmp];
+
         $tool_product = [
             'tool_genre' => 'eval_local',
+            'tool_label' => '地方競馬',
             'tool_icon' => 'horse_racing',
             'tool_title' => '地方競馬 好走確率',
             'tool_title_en' => 'LOCAL RACING',
+            'tool_taisho_text' => $display_date. '地方 '. count($place_list) . '場 '. count($local_race_datas) . 'R',
             'tool_text' => '開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）',
-            'kaisai_code' => '20261220',
+            'kaisai_code' => $tool_id,
             'kaisai_info' => '',
-            'need_point' => 300,
             'extra' => 'point_only',
             'extra_text' => '会員無料',
             'is_new' => false,
             'is_open' => false,
             'ambassador_name' => 'Eval公式',
-            'start_at' => '2026-12-19 20:00:00',
+            'start_at' => '2026-12-19 20:00',
             'content_tpl' => 'local', // ①地方 好走確率
             'price_type' => 'freebie',  // モック段階は全場無料・表示制限なし
         ];
-        $tool_product['tool_title'] .= '（' . date('m/d', strtotime($tool_product['kaisai_code'])) . '）';
+        $tool_product['tool_title_display'] = $tool_product['tool_title'] . '（' . $display_date2 . '）';
         if (strtotime($now_date) > strtotime($tool_product['start_at'])) {
             $tool_product['is_open'] = true;
         }
-    } else {
+
+        //開催場所ごとの必要ポイント取得
+        $race_day = Model::table('race_day')->first('day', $tool_id);
+        $need_point_base = json_decode($race_day->work, true);
+        $need_point_local = [];
+        foreach ($place_list as $key => $value) {
+            $need_point_local[$value['place_name']] = $need_point_base['local_list'][$value['place_code']];
+        }
+        $need_point_local['ALL'] = $need_point_base['local_list']['ALL'];
+        $Smarty->assign('need_point_local', $need_point_local);
+        //var_dump($need_point_local);
+        //exit();
+
+        $local_race_data_rc_betsu= [];
+        foreach ($local_race_datas as $item) {
+            for ($i = 0; $i < count($place_list); $i++) {
+                if ($item->place == $place_list[$i]['place_code']) {
+                    $local_race_data_rc_betsu[$item->race_code] = array(
+                        "kaisai_code" => substr($item->race_code, 0, 10),
+                        "place" => $place_list[$i]['place_code'],
+                        "place_name" => $place_list[$i]['place_name'],
+                        "race_number" => intval (substr($item->race_code, 14, 2 ) ),
+                        "race_name" => json_decode($item->info, true)['kyosomei'],
+                        "hasso_jikoku" => json_decode($item->info, true)['hasso_jikoku'],
+                        "track_kyori" => json_decode($item->info, true)['track_kyori'],
+                        "tosu" => json_decode($item->info, true)['tosu'],
+                        "is_locked" => false,
+                    );
+                }
+            }   
+        }
+
+        if (isset($_GET['rc'])) {
+            $current_race_code = $_GET['rc'];
+        }else{
+            $current_race_code = key($local_race_data_rc_betsu);
+        }
+        $Smarty->assign('current_race_code', $current_race_code);
+
+        $current_kaisai_code = substr($current_race_code, 0, 10);
+        $Smarty->assign('current_kaisai_code', $current_kaisai_code);
+        $current_race_number = intval(substr($current_race_code, 14, 2));
+        $Smarty->assign('current_race_number', $current_race_number);
+
+        $Smarty->assign('local_race_data_rc_betsu', $local_race_data_rc_betsu);
+        //var_dump($local_race_data_rc_betsu);
+        //exit();
+
+        //CSV出走データ取得
+        $local_uma_datas = ToolLocal::defaultQuery()
+            ->where('race_code', $current_race_code)
+            ->all();
+        foreach ($local_uma_datas as $item) {
+            $item->datalize();
+        }
+        foreach ($local_uma_datas as $uma_data) {
+            $uma_data -> jockey = json_decode($uma_data->work, true)['jockey'];
+        }
+        $Smarty->assign('local_uma_datas', $local_uma_datas);
+        //var_dump($local_uma_datas);
+        //exit();
+
+        } else {
         // RELEASE: DB 未接続の間は地方好走確率のみ同定（将来 tool_type + tool_id で取得）
         $tool_product = [
             'tool_genre' => $tool_type,
@@ -60,6 +184,10 @@
         header('Location: /tools/tools_top');
         exit();
     }
+
+    $Smarty->assign('tool_product', $tool_product);
+    //var_dump($tool_product);
+
 
     /**
      * 地方タブ用 URL パラメータ（実装では毎回フルリロード）
