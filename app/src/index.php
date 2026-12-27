@@ -211,12 +211,12 @@ function top_build_prob_rank_by_umaban(array $uma_list): array {
             $first_day = $kaisai_days[0];
             $second_day = $kaisai_days[1];
             $third_day = date('Y-m-d', strtotime('+7 day', strtotime($kaisai_days[0])));
-            if ( $third_day == "2027-01-02") {//年末年始だけの特別対応
-                $third_day = "2027-01-04";
+            if ( $first_day == "2027-01-04") {//年末年始だけの特別対応
+                $third_day = "2027-01-09";
             }
             $fourth_day = date('Y-m-d', strtotime('+8 day', strtotime($kaisai_days[0])));
-            if ( $fourth_day == "2027-01-03") {//年末年始だけの特別対応
-                $fourth_day = "2027-01-05";
+            if ( $second_day == "2027-01-05") {//年末年始だけの特別対応
+                $fourth_day = "2027-01-10";
             }
         }else{
             if ( count($kaisai_days) == 1 ) { //開催日が1日か？年末年始などの変則の場合はそれぞれ都度対応
