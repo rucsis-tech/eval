@@ -123,6 +123,21 @@
         foreach ($local_race_datas as $item) {
             for ($i = 0; $i < count($place_list); $i++) {
                 if ($item->place == $place_list[$i]['place_code']) {
+                    //is_locked確認
+                    $is_locked = true;
+                    if (!empty($Smarty->Member->uid)) {
+                        $is_lock_check = ToolLocal::defaultRaceQuery($tool_id,$place_list[$i]['place_code'],$Smarty->Member->uid)->all();
+                        foreach ($is_lock_check as $is_lock_check_item) {
+                            $is_lock_check_item->datalize();
+                        }    
+                        if ($is_lock_check[intval (substr($item->race_code, 14, 2 ) ) - 1]->licensed_all_at !== null || $is_lock_check[intval (substr($item->race_code, 14, 2 ) ) - 1]->licensed_kaisai_at !== null) {
+                            $is_locked = false;
+                        } else {
+                            $is_locked = true;
+                        }
+                    }
+                    //無料で公開する場合は、ここで強制的に
+                    //$is_locked = false;
                     $local_race_data_rc_betsu[$item->race_code] = array(
                         "kaisai_code" => substr($item->race_code, 0, 10),
                         "place" => $place_list[$i]['place_code'],
@@ -132,11 +147,15 @@
                         "hasso_jikoku" => json_decode($item->info, true)['hasso_jikoku'],
                         "track_kyori" => json_decode($item->info, true)['track_kyori'],
                         "tosu" => json_decode($item->info, true)['tosu'],
-                        "is_locked" => false,
+                        "is_locked" => $is_locked,
                     );
                 }
             }   
         }
+        $Smarty->assign('local_race_data_rc_betsu', $local_race_data_rc_betsu);
+        //var_dump($local_race_data_rc_betsu);
+        //exit();
+
 
         if (isset($_GET['rc'])) {
             $current_race_code = $_GET['rc'];
@@ -147,12 +166,13 @@
 
         $current_kaisai_code = substr($current_race_code, 0, 10);
         $Smarty->assign('current_kaisai_code', $current_kaisai_code);
+
+        $current_place_code = substr($current_race_code, 8, 2);
+        $Smarty->assign('current_place_code', $current_place_code);
+
         $current_race_number = intval(substr($current_race_code, 14, 2));
         $Smarty->assign('current_race_number', $current_race_number);
 
-        $Smarty->assign('local_race_data_rc_betsu', $local_race_data_rc_betsu);
-        //var_dump($local_race_data_rc_betsu);
-        //exit();
 
         //CSV出走データ取得
         $local_uma_datas = ToolLocal::defaultQuery()
@@ -166,6 +186,26 @@
         }
         $Smarty->assign('local_uma_datas', $local_uma_datas);
         //var_dump($local_uma_datas);
+        //exit();
+
+        //has_licenseチェック
+        $has_license = true;//デバッグ確認用（通常は初期値としてfalse）
+        if (!empty($Smarty->Member->uid)) {
+            $local_race_license = ToolLocal::defaultRaceQuery($tool_id,$current_place_code,$Smarty->Member->uid)->all();
+            foreach ($local_race_license as $item) {
+                $item->datalize();
+            }    
+        }
+        if (!empty($local_race_license)) {
+            if ($local_race_license[$current_race_number - 1]->licensed_all_at !== null || $local_race_license[$current_race_number - 1]->licensed_kaisai_at !== null) {
+                $has_license = true;
+            }
+        }
+
+        //無料で公開する場合は、ここで強制的に
+        //$has_license = true;
+        $Smarty->assign('has_license', $has_license);
+        //var_dump($has_license);
         //exit();
 
         } else {

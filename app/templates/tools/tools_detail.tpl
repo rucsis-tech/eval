@@ -37,6 +37,7 @@
         </div>
 
         <div class="g-main">
+          {if !empty($local_race_data_rc_betsu)}
             {* 商品ヘッダー・説明は JS のモック商品データで描画（本番は Smarty + DB） *}
             <div class="prod-head">
             <span class="p-cat" id="_catLabel">{$tool_product['tool_label']}</span>
@@ -126,7 +127,11 @@
                 <span class="tm">発走 {$local_race_data_rc_betsu[$current_race_code]['hasso_jikoku']}</span>
               </div>
               <div class="lock-wrap">
-                <div class="_blurable">
+              {if $has_license == true}
+                <div class="_blurable">{*隠すときはblurableを有効にする*}
+              {else}
+                <div class="blurable">
+              {/if}
                   <table class="lc-t lc-t-locked" data-locked="1">
                     <thead>
                       <tr>
@@ -149,14 +154,27 @@
                           {$item->name}
                           <small>{$item->jockey}</small>
                         </td>
-                        <td class="v lc-prob-masked" aria-hidden="true">―</td>
-                        <td class="v lc-prob-masked" aria-hidden="true">―</td>
+                        {if $has_license == true}
+                            <td class="v _lc-prob-masked" aria-hidden="true">{$item->tansho / 10}%</td>
+                            {if $local_race_data_rc_betsu[$current_race_code]['tosu'] < 8}
+                              <td class="v _lc-prob-masked" aria-hidden="true">{$item->nichaku / 10}%</td>
+                            {else}
+                              <td class="v _lc-prob-masked" aria-hidden="true">{$item->sanchaku / 10}%</td>
+                            {/if}
+                        {else}
+                            <td class="v lc-prob-masked" aria-hidden="true">―</td>
+                            <td class="v lc-prob-masked" aria-hidden="true">―</td>
+                        {/if}
                       </tr>
                       {/foreach}
                     </tbody>
                   </table>
                 </div>
+              {if $has_license == true}{*隠すときはhiddenを無効にする*}
                 <div class="lock-ov" hidden>
+              {else}
+                <div class="lock-ov">
+              {/if}
                   <span class="l-ico">
                     <svg viewBox="0 0 24 24">
                       <rect x="5" y="11" width="14" height="9" rx="2"></rect>
@@ -178,7 +196,6 @@
             </div>
           </div>
         </div>
-
         <div class="g-side">
             <div class="cta-wrap" id="ctaWrap"></div>
         </div>
@@ -191,6 +208,13 @@
                 <div class="sheet" id="sheet"></div>
             </div>
         </div>
+      {else}
+        <div class="g-main">
+          <div class="prod-head">
+            <p>データがありません</p>
+          </div>
+        </div>
+      {/if}
 
     </div>
 {/block}
