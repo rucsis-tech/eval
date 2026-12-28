@@ -2,7 +2,7 @@
 {extends file="layout/base.tpl"}
 
 {block name="extra_css"}
-    <link rel="stylesheet" href="/css/tools/tools_detail.css">
+    <link rel="stylesheet" href="/css/tools/tools_detail.css?v=20261228">
     <style>
     .lc-races {
       display: grid;
@@ -241,5 +241,5 @@
 {/block}
 
 {block name="scripts"}
-    <script src="/js/tools/tools_detail.js"></script>
+    <script src="/js/tools/tools_detail.js?v=20261228"></script>
 {/block}
