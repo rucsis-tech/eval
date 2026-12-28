@@ -437,7 +437,7 @@
     // member_type / is_login は SmartyClass が assign 済み
     $user_point = 0;
     if (!empty($Smarty->Member->uid)) {
-        $user_point = (int)($Smarty->Member->point ?? 0);
+        $user_point = $Smarty->Member->premium_point + $Smarty->Member->gift_point;
     }
 
     if (!isset($has_license)) {
