@@ -37,7 +37,7 @@ class Limiter {
         self::checkMarkAndBlockFile();
 
         // 古いブロックファイル除去
-        self::sweepBlockFile();
+        self::sweepBlockFile(86400);
 
         // GoogleIPリスト取得・作成
         if (!file_exists(self::$GOOGLE_IP_FILE) || filemtime(self::$GOOGLE_IP_FILE) < time() - 86400) {
@@ -61,7 +61,7 @@ class Limiter {
      * @return void
      */
 
-    static public function loadStartBlock() {
+    static public function loadStartBlock(): void {
         self::$IPS = self::getIPS();
 
         // URL精査
@@ -69,12 +69,17 @@ class Limiter {
         $QUERY_STRING = $_SERVER['QUERY_STRING'] ?? '';
         if ($QUERY_STRING) $REQUEST_URI = substr($REQUEST_URI, 0, strlen($REQUEST_URI) - strlen($QUERY_STRING) - 1);
 
-        // パスによる例外処置
         // meta-web indexer のアクセスがあまりに多すぎるので trq2は not found とする trq2失敗の一時処置
         if (str_contains($REQUEST_URI, '?trq2=') && empty($_COOKIE['uid'])) self::notFound();
         // 即ブロック
         if (str_contains($QUERY_STRING, 'SELECT%')) self::blockIllegal(); // SQLインジェクションしかない
         if (str_contains($REQUEST_URI, '/.env')) self::blockIllegal();  // .env　探すとか攻撃しかない
+
+        // パスによる例外処置
+        if (str_contains($REQUEST_URI, '/auth/v3')) return;     // auth
+        if (str_contains($REQUEST_URI, '/cms/')) return;        // cms
+        if (str_contains($REQUEST_URI, '/admin/')) return;      // admin
+        if (str_contains($REQUEST_URI, '/api/')) return;        // api
 
         // ブロック
         foreach (self::$IPS as $IP) if (self::checkBlockFile($IP)) self::tooManyRequests();
@@ -241,10 +246,10 @@ class Limiter {
      * 古いブロックファイルの削除
      * @return void
      */
-    static public function sweepBlockFile(): void {
+    static public function sweepBlockFile($sec = 300): void {
         // 停止ファイル調査
         foreach (glob(self::$TMP_BLOCK_DIR . "/block.*") as $block_file) {
-            if (filemtime($block_file) + 300 < time()) {
+            if (filemtime($block_file) + $sec < time()) {
                 try {
                     unlink($block_file);
                 } catch (Throwable $exception) {
@@ -262,7 +267,7 @@ class Limiter {
      */
 
     static function isGoogleIP($ip): bool {
-        if (!file_exists(self::$GOOGLE_IP_FILE)) self::init();
+        if (!file_exists(self::$GOOGLE_IP_FILE)) file_put_contents(self::$GOOGLE_IP_FILE, self::getGoogleIP24());
 
         $gip24 = file_get_contents(self::$GOOGLE_IP_FILE);
         $ipv4 = explode('.', $ip);
