@@ -38,7 +38,7 @@
     //exit();
 
     //該当日の開催情報（場所・レース数）
-    if ($ENV !== 'RELEASE' && !empty($local_race_datas)) {
+    if (!empty($local_race_datas)) {
 
         //開催場所コードリスト
         $place_name_list = array (
@@ -67,12 +67,15 @@
         $place_list = [];
         foreach ($place_code_list as $key => $value) {
             $place_name = $place_name_list[$value];
-            $place_list[] = array (
+            $place_list[] = array(
                 "place_code" => $value,
                 "place_name" => $place_name,
-                "is_night" => false
+                "is_night" => false,    //ナイター: 開催データに区分が無いため今は false 固定
             );
         }
+        usort($place_list, static function (array $a, array $b): int {
+            return (int)$a['place_code'] <=> (int)$b['place_code'];
+        });
         $Smarty->assign('place_list', $place_list);
         //var_dump($place_list);
         //exit();
@@ -82,6 +85,7 @@
         $w_tmp = $date_tmp->format('w');
         $display_date = $date_tmp->format('n/j') . '（' . $week[$w_tmp] . '）';
         $display_date2 = $date_tmp->format('n/j') . ' ' . $week[$w_tmp];
+        $product_start_at = date('Y-m-d H:i:s', strtotime($tool_id . ' -4 hours'));
 
         $tool_product = [
             'tool_genre' => 'eval_local',
@@ -98,9 +102,9 @@
             'is_new' => false,
             'is_open' => false,
             'ambassador_name' => 'Eval公式',
-            'start_at' => '2026-12-19 20:00',
+            'start_at' => $product_start_at,
             'content_tpl' => 'local', // ①地方 好走確率
-            'price_type' => 'freebie',  // モック段階は全場無料・表示制限なし
+            'price_type' => 'subfree',  // サブスク無料／それ以外はポイント（price-band・CTA と一致）
         ];
         $tool_product['tool_title_display'] = $tool_product['tool_title'] . '（' . $display_date2 . '）';
         if (strtotime($now_date) > strtotime($tool_product['start_at'])) {
@@ -123,8 +127,23 @@
         foreach ($local_race_datas as $item) {
             for ($i = 0; $i < count($place_list); $i++) {
                 if ($item->place == $place_list[$i]['place_code']) {
+                    //is_locked確認
+                    $is_locked = true;
+                    if (!empty($Smarty->Member->uid)) {
+                        $is_lock_check = ToolLocal::defaultRaceQuery($tool_id,$place_list[$i]['place_code'],$Smarty->Member->uid)->all();
+                        foreach ($is_lock_check as $is_lock_check_item) {
+                            $is_lock_check_item->datalize();
+                        }    
+                        if ($is_lock_check[intval (substr($item->race_code, 14, 2 ) ) - 1]->licensed_all_at !== null || $is_lock_check[intval (substr($item->race_code, 14, 2 ) ) - 1]->licensed_kaisai_at !== null) {
+                            $is_locked = false;
+                        } else {
+                            $is_locked = true;
+                        }
+                    }
+                    //無料で公開する場合は、ここで強制的に
+                    //$is_locked = false;
                     $local_race_data_rc_betsu[$item->race_code] = array(
-                        "kaisai_code" => substr($item->race_code, 0, 10),
+                        "kaisai_code" => substr($item->race_code, 0, 14),
                         "place" => $place_list[$i]['place_code'],
                         "place_name" => $place_list[$i]['place_name'],
                         "race_number" => intval (substr($item->race_code, 14, 2 ) ),
@@ -132,27 +151,141 @@
                         "hasso_jikoku" => json_decode($item->info, true)['hasso_jikoku'],
                         "track_kyori" => json_decode($item->info, true)['track_kyori'],
                         "tosu" => json_decode($item->info, true)['tosu'],
-                        "is_locked" => false,
+                        "is_locked" => $is_locked,
                     );
                 }
             }   
         }
-
-        if (isset($_GET['rc'])) {
-            $current_race_code = $_GET['rc'];
-        }else{
-            $current_race_code = key($local_race_data_rc_betsu);
-        }
-        $Smarty->assign('current_race_code', $current_race_code);
-
-        $current_kaisai_code = substr($current_race_code, 0, 10);
-        $Smarty->assign('current_kaisai_code', $current_kaisai_code);
-        $current_race_number = intval(substr($current_race_code, 14, 2));
-        $Smarty->assign('current_race_number', $current_race_number);
-
         $Smarty->assign('local_race_data_rc_betsu', $local_race_data_rc_betsu);
         //var_dump($local_race_data_rc_betsu);
         //exit();
+
+        // 場別レース一覧（TOP の resolveTabRaceRc と同趣旨：同 R 優先、無ければ当該場の最大 R）
+        $local_races_for_place = static function (string $place_code) use ($local_race_data_rc_betsu): array {
+            $races = [];
+            foreach ($local_race_data_rc_betsu as $rc => $row) {
+                if ((string)$row['place'] === $place_code) {
+                    $races[$rc] = $row;
+                }
+            }
+            return $races;
+        };
+        $resolve_local_tab_rc = static function (array $races_for_place, int $want_r): string {
+            if ($races_for_place === []) {
+                return '';
+            }
+            $by_number = [];
+            foreach ($races_for_place as $rc => $row) {
+                $by_number[(int)$row['race_number']] = $rc;
+            }
+            ksort($by_number, SORT_NUMERIC);
+            $numbers = array_keys($by_number);
+            $max_r = (int)end($numbers);
+            $first_rc = (string)reset($by_number);
+            if ($want_r < 1) {
+                $want_r = 1;
+            }
+            if (isset($by_number[$want_r])) {
+                return (string)$by_number[$want_r];
+            }
+            if ($want_r > $max_r) {
+                return (string)$by_number[$max_r];
+            }
+            for ($r = $want_r; $r >= 1; $r--) {
+                if (isset($by_number[$r])) {
+                    return (string)$by_number[$r];
+                }
+            }
+            return $first_rc;
+        };
+
+        $race_bango_req = isset($_GET['r']) ? (int)$_GET['r'] : 0;
+        $rc_get = isset($_GET['rc']) ? (string)$_GET['rc'] : '';
+        if ($race_bango_req < 1 && $rc_get !== '' && isset($local_race_data_rc_betsu[$rc_get])) {
+            $race_bango_req = (int)$local_race_data_rc_betsu[$rc_get]['race_number'];
+        }
+        if ($race_bango_req < 1) {
+            $race_bango_req = 1;
+        }
+
+        if ($rc_get !== '' && isset($local_race_data_rc_betsu[$rc_get])) {
+            $current_race_code = (string)$rc_get;
+        } else {
+            $venue_idx_req = isset($_GET['venue']) ? (int)$_GET['venue'] : 0;
+            $venue_idx_req = max(0, min($venue_idx_req, count($place_list) - 1));
+            $place_code_req = (string)$place_list[$venue_idx_req]['place_code'];
+            $current_race_code = $resolve_local_tab_rc(
+                $local_races_for_place($place_code_req),
+                $race_bango_req
+            );
+            if ($current_race_code === '') {
+                $current_race_code = (string)key($local_race_data_rc_betsu);
+            }
+        }
+        $Smarty->assign('current_race_code', $current_race_code);
+
+        $current_kaisai_code = substr($current_race_code, 0, 14);
+        $Smarty->assign('current_kaisai_code', $current_kaisai_code);
+
+        $current_place_code = substr($current_race_code, 8, 2);
+        $Smarty->assign('current_place_code', $current_place_code);
+
+        $current_race_number = (int)substr($current_race_code, 14, 2);
+        $Smarty->assign('current_race_number', $current_race_number);
+
+        $current_venue_idx = 0;
+        foreach ($place_list as $idx => $pl) {
+            if ((string)$pl['place_code'] === (string)$current_place_code) {
+                $current_venue_idx = $idx;
+                break;
+            }
+        }
+        $Smarty->assign('current_venue_idx', $current_venue_idx);
+
+        $detail_query_base = 'tool_type=' . rawurlencode($tool_type) . '&tool_id=' . rawurlencode($tool_id);
+        $preserve_r = $current_race_number;
+        $local_venue_tab_list = [];
+        foreach ($place_list as $idx => $pl) {
+            $tab_rc = $resolve_local_tab_rc(
+                $local_races_for_place((string)$pl['place_code']),
+                $preserve_r
+            );
+            $href = '/tools/tools_detail?' . $detail_query_base
+                . '&venue=' . $idx
+                . '&r=' . $preserve_r;
+            if ($tab_rc !== '') {
+                $href .= '&rc=' . rawurlencode($tab_rc);
+            }
+            $local_venue_tab_list[] = [
+                'place_name' => $pl['place_name'],
+                'href' => $href,
+                'is_current' => ($idx === $current_venue_idx),
+            ];
+        }
+        $Smarty->assign('local_venue_tab_list', $local_venue_tab_list);
+
+        $local_race_tab_list = [];
+        $current_place_for_tabs = (string)$place_list[$current_venue_idx]['place_code'];
+        foreach ($local_race_data_rc_betsu as $rc => $row) {
+            if ((string)$row['place'] !== $current_place_for_tabs) {
+                continue;
+            }
+            $rn = (int)$row['race_number'];
+            $local_race_tab_list[] = [
+                'race_number' => $rn,
+                'hasso_jikoku' => $row['hasso_jikoku'],
+                'href' => '/tools/tools_detail?' . $detail_query_base
+                    . '&venue=' . $current_venue_idx
+                    . '&r=' . $rn
+                    . '&rc=' . rawurlencode($rc),
+                'is_current' => ((string)$rc === (string)$current_race_code),
+            ];
+        }
+        usort($local_race_tab_list, static function (array $a, array $b): int {
+            return $a['race_number'] <=> $b['race_number'];
+        });
+        $Smarty->assign('local_race_tab_list', $local_race_tab_list);
+
 
         //CSV出走データ取得
         $local_uma_datas = ToolLocal::defaultQuery()
@@ -164,8 +297,72 @@
         foreach ($local_uma_datas as $uma_data) {
             $uma_data -> jockey = json_decode($uma_data->work, true)['jockey'];
         }
+        $lc_tosu = (int)($local_race_data_rc_betsu[$current_race_code]['tosu'] ?? 0);
+        $win_sorted = $local_uma_datas;
+        usort($win_sorted, static function ($a, $b) {
+            return ((int)($b->tansho ?? 0)) <=> ((int)($a->tansho ?? 0));
+        });
+        $win_top_umaban = [];
+        foreach (array_slice($win_sorted, 0, 3) as $top_item) {
+            $win_top_umaban[] = (int)$top_item->umaban;
+        }
+        foreach ($local_uma_datas as $uma_data) {
+            $waku = (int)($uma_data->wakuban ?? 1);
+            if ($waku < 1) {
+                $waku = 1;
+            } elseif ($waku > 8) {
+                $waku = 8;
+            }
+            $uma_data->display_waku = $waku;
+            $place_raw = ($lc_tosu < 8) ? ($uma_data->nichaku ?? 0) : ($uma_data->sanchaku ?? 0);
+            $uma_data->prob_tan_display = ((int)($uma_data->tansho ?? 0)) / 10;
+            $uma_data->prob_place_display = ((int)$place_raw) / 10;
+            $uma_data->hi_win = in_array((int)$uma_data->umaban, $win_top_umaban, true);
+            $uma_data->hi_place = $uma_data->prob_place_display >= 50;
+        }
         $Smarty->assign('local_uma_datas', $local_uma_datas);
+        $Smarty->assign('lc_use_nichaku', $lc_tosu < 8);
         //var_dump($local_uma_datas);
+        //exit();
+
+        //has_licenseチェック（現在レース）
+        $has_license = false;
+        $local_race_license = [];
+        if (!empty($Smarty->Member->uid)) {
+            $local_race_license = ToolLocal::defaultRaceQuery($tool_id,$current_place_code,$Smarty->Member->uid)->all();
+            foreach ($local_race_license as $item) {
+                $item->datalize();
+            }    
+        }
+        if (!empty($local_race_license)) {
+            if ($local_race_license[$current_race_number - 1]->licensed_all_at !== null || $local_race_license[$current_race_number - 1]->licensed_kaisai_at !== null) {
+                $has_license = true;
+            }
+        }
+
+        //無料で公開する場合は、ここで強制的に true にする
+        // $has_license = true;
+        $Smarty->assign('has_license', $has_license);
+
+        // サイド CTA：開催場ごとの購入済み（place_list の idx と対応）
+        $place_license_list = [];
+        foreach ($place_list as $idx => $pl) {
+            $place_licensed = false;
+            if (!empty($Smarty->Member->uid)) {
+                $place_license_rows = ToolLocal::defaultRaceQuery($tool_id, $pl['place_code'], $Smarty->Member->uid)->all();
+                foreach ($place_license_rows as $row) {
+                    if ($row->licensed_all_at !== null || $row->licensed_kaisai_at !== null) {
+                        $place_licensed = true;
+                        break;
+                    }
+                }
+            }
+            $place_license_list[$idx] = $place_licensed;
+        }
+        $Smarty->assign('place_license_list', $place_license_list);
+        //var_dump($has_license);
+        // var_dump($place_license_list);
+        // var_dump($place_list);
         //exit();
 
         } else {
@@ -189,33 +386,8 @@
     //var_dump($tool_product);
 
 
-    /**
-     * 地方タブ用 URL パラメータ（実装では毎回フルリロード）
-     * - venue: 開催場インデックス（モックは 0=大井 …）
-     * - r: レース番号（1 始まり）。場を切り替えても同じ R を優先（TOP の resolveTabRaceRc と同趣旨）
-     *
-     * モックの開催場・レース件数は JS 側 LOCAL[] と一致させる（本番は DB の races）
-     */
-    $mock_venue_count = 4;
-    $mock_race_counts = [12, 11, 11, 10]; // 各大井・船橋・高知・佐賀の R 数
-
-    $venue_idx = isset($_GET['venue']) ? (int)$_GET['venue'] : 0;
-    $venue_idx = max(0, min($venue_idx, $mock_venue_count - 1));
-
-    $race_bango_req = isset($_GET['r']) ? (int)$_GET['r'] : 1;
-    if ($race_bango_req < 1) {
-        $race_bango_req = 1;
-    }
-
-    // 同 R が無い場合は当該場の最終 R（TOP と同様に「有効な代替」へ寄せる簡易版）
-    $resolve_local_race_bango = static function (int $venue_i, int $want_r, array $race_counts): int {
-        $max_r = $race_counts[$venue_i] ?? 1;
-        if ($want_r <= $max_r) {
-            return $want_r;
-        }
-        return $max_r;
-    };
-    $race_bango = $resolve_local_race_bango($venue_idx, $race_bango_req, $mock_race_counts);
+    $local_venue_idx = isset($current_venue_idx) ? (int)$current_venue_idx : 0;
+    $local_race_bango = isset($current_race_number) ? (int)$current_race_number : 1;
 
     //=========================================
     //速報リストの取得（全頁共通）
@@ -263,10 +435,17 @@
     $Smarty->assign('third_url', $third_url);
     $Smarty->assign('fourth_url', $fourth_url);
 
-    // member_type / is_login は SmartyClass が assign 済み
-    $user_point = 0;
-    if (!empty($Smarty->Member->uid)) {
-        $user_point = (int)($Smarty->Member->point ?? 0);
+    if (!isset($has_license)) {
+        $has_license = false;
+    }
+    $member_type = $Smarty->Member->member_type ?? Member::MEMBER_TYPE_GUEST;
+    $local_can_view = $has_license;
+    if (!$local_can_view && !empty($Smarty->Member->uid)) {
+        if ($tool_product['price_type'] === 'freebie') {
+            $local_can_view = true;
+        } elseif ($tool_product['price_type'] === 'subfree' && $member_type === Member::MEMBER_TYPE_SUBSC) {
+            $local_can_view = true;
+        }
     }
 
     $Smarty->assign([
@@ -275,11 +454,11 @@
         'tool_product' => $tool_product,
         'content_tpl' => $tool_product['content_tpl'],
         'price_type' => $tool_product['price_type'],
-        'local_venue_idx' => $venue_idx,
-        'local_race_bango' => $race_bango,
+        'local_venue_idx' => $local_venue_idx,
+        'local_race_bango' => $local_race_bango,
         'today_hit_count' => $hit_count,
         'mypage_active' => false,
-        'user_point' => $user_point,
+        'local_can_view' => $local_can_view,
     ]);
 
     $title = "商品詳細";

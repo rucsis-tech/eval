@@ -136,7 +136,9 @@
   .lock-ov .l-msg{font-size:11.5px;font-weight:800;color:#fff;text-align:center;line-height:1.7;}
   .lock-ov .l-sub{font-size:10px;color:var(--text-sub);text-align:center;line-height:1.6;}
   .lock-ov .l-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
-  .lock-ov .l-btns a{font-size:11px;font-weight:900;border-radius:16px;padding:7px 13px;cursor:pointer;text-decoration:none;}
+  .lock-ov .l-btns a,
+  .lock-ov .l-btns button{font-size:11px;font-weight:900;border-radius:16px;padding:7px 13px;cursor:pointer;text-decoration:none;border:none;}
+  .lock-ov .l-sub a{color:var(--lime);font-weight:800;text-decoration:none;}
   .lock-ov .l-btns .pt{background:linear-gradient(150deg,#f5a623,#e8850c);color:#1a1305;}
   .lock-ov .l-btns .sub{background:linear-gradient(150deg,#3468c4,#1a4d9e);color:#fff;}
   .lock-ov .l-btns .lime{background:var(--lime);color:#1a2005;}
@@ -197,9 +199,8 @@
   .lc-venues a{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--text);border:1px solid #4a5468;border-radius:14px;padding:5px 12px;cursor:pointer;display:flex;align-items:center;gap:4px;text-decoration:none;-webkit-tap-highlight-color:transparent;}
   .lc-venues a.on{background:var(--red);border-color:var(--red);color:#fff;}
   .lc-venues a .nt{font-size:11px;line-height:1;}
-  .lc-venues a .lk,
-  .lc-races a .lk{font-size:9px;opacity:.75;margin-left:1px;}
-  .lc-races a .lk{display:block;font-size:8px;margin-left:0;margin-top:1px;}
+  .lc-venues a .lk{font-size:9px;opacity:.7;}
+  .lc-venues a.on .lk{opacity:.85;}
   .lc-races{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:2px 12px 10px;background:var(--bg-card);}
   .lc-races a{text-align:center;font-size:11.5px;font-weight:800;border:1px solid var(--line);border-radius:4px;color:var(--text);padding:6px 0 5px;background:var(--bg-sunken);cursor:pointer;line-height:1.25;text-decoration:none;-webkit-tap-highlight-color:transparent;}
   .lc-races a small{display:block;font-size:8px;color:var(--text-sub);font-weight:700;}
@@ -238,6 +239,7 @@
     backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
   }
   .sheet-ov.show{display:flex;}
+  .sheet-panel[hidden]{display:none !important;}
   .sheet{
     width:100%;max-width:414px;background:var(--bg-card);
     border-radius:16px 16px 0 0;border:1px solid var(--line);border-bottom:none;
@@ -269,6 +271,8 @@
   }
   .sh-bal b{color:var(--pt-soft);}
   .sh-terms{font-size:9.5px;color:var(--text-sub);margin-top:11px;line-height:1.8;}
+  .sh-buy-form{display:block;margin:0;padding:0;}
+  .sh-buy-form .sh-cta{width:100%;}
   .sh-cta{
     display:flex;align-items:center;justify-content:center;gap:6px;
     margin-top:14px;padding:14px;border-radius:10px;border:none;width:100%;

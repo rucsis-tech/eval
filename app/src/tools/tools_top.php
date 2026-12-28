@@ -11,9 +11,69 @@
     $now_date = date("Y-m-d H:i:s");
     $now_ymd = date("Ymd");
     //$now_ymd = "20261220";デバッグ用
+
+    $tool_id = "20261229";
+
+    //該当日（$tool_id）全CSVデータ取得
+    $local_race_datas = ToolLocal::defaultRaceQuery($tool_id)->all();
+    foreach ($local_race_datas as $item) {
+        $item->datalize();
+    }
+
+    //開催場所コードリスト
+        $place_name_list = array (
+            "30" => "門別",
+            "35" => "盛岡",
+            "36" => "水沢",
+            "42" => "浦和",
+            "43" => "船橋",
+            "44" => "大井",
+            "45" => "川崎",
+            "46" => "金沢",
+            "47" => "笠松",
+            "48" => "名古屋",
+            "50" => "園田",
+            "51" => "姫路",
+            "54" => "高知",
+            "55" => "佐賀",
+        );
+
+        $place_code_list = [];
+        foreach ($local_race_datas as $item) {
+            $place_code_list[] = $item->place;
+        }
+        $place_code_list = array_unique($place_code_list);
+
+        $place_list = [];
+        foreach ($place_code_list as $key => $value) {
+            $place_name = $place_name_list[$value];
+            $place_list[] = array(
+                "place_code" => $value,
+                "place_name" => $place_name,
+                "is_night" => false,    //ナイター: 開催データに区分が無いため今は false 固定
+            );
+        }
+        usort($place_list, static function (array $a, array $b): int {
+            return (int)$a['place_code'] <=> (int)$b['place_code'];
+        });
+        $Smarty->assign('place_list', $place_list);
+
+
+    //開催場所ごとの必要ポイント取得
+        $race_day = Model::table('race_day')->first('day', $tool_id);
+        $need_point_base = json_decode($race_day->work, true);
+        $need_point_local = [];
+        foreach ($place_list as $key => $value) {
+            $need_point_local[$value['place_name']] = $need_point_base['local_list'][$value['place_code']];
+        }
+        $need_point_local['ALL'] = $need_point_base['local_list']['ALL'];
+        $Smarty->assign('need_point_local', $need_point_local);
+        //var_dump($need_point_local['ALL']);
+        //exit();
+
+
     //tools_listを今後は取得予定（ひとまずダミー）
     $tools_list = [];
-    if ($ENV != "RELEASE") {
         $tools_list = array (
             array (
                 "tool_genre" => "eval_local",
@@ -21,11 +81,11 @@
                 "tool_title" => "地方競馬 好走確率",
                 "tool_title_en" => "LOCAL RACING",
                 "tool_text" => "開催全場・全レースの勝利確率と複勝確率（前日公開値・補正なし）",
-                "kaisai_code" => "20261220",
-                "need_point" => 300,
+                "kaisai_code" => $tool_id,
+                "need_point" => $need_point_local['ALL'],
                 "extra" => "point_only",
                 "extra_text" => "会員無料",
-                "is_new" => false,
+                "is_new" => true,
                 "is_open" => false,
             ),
             /*
@@ -57,11 +117,14 @@
                 }
             }
 
-            if (strtotime($now_date) > strtotime($item["kaisai_code"]) - 6 * 3600) {
+            if (strtotime($now_date) > strtotime($item["kaisai_code"]) - 4 * 3600) {
                 $tools_list[$key]["is_open"] = true;
+            }else{
+                if ($ENV != "RELEASE") {
+                    $tools_list[$key]["is_open"] = true;
+                }
             }
         }
-    }
 
     $Smarty->assign('tools_list', $tools_list);
     //var_dump( $tools_list);
