@@ -20,6 +20,12 @@
 {/block}
 
 {block name="content"}
+    {* 保有pt（ヘッダーと同じ gift + premium）。子 include（CTA・ロック・購入シート）も共有 *}
+    {if !empty($is_login)}
+        {assign var=user_point value=($Member.gift_point|default:0)+($Member.premium_point|default:0)}
+    {else}
+        {assign var=user_point value=0}
+    {/if}
     <div class="pc-wrap pc-item pc-grid"
          id="toolsDetailRoot"
          data-tool-type="{$tool_type|escape}"
