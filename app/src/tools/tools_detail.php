@@ -85,6 +85,7 @@
         $w_tmp = $date_tmp->format('w');
         $display_date = $date_tmp->format('n/j') . '（' . $week[$w_tmp] . '）';
         $display_date2 = $date_tmp->format('n/j') . ' ' . $week[$w_tmp];
+        $product_start_at = date('Y-m-d H:i:s', strtotime($tool_id . ' -4 hours'));
 
         $tool_product = [
             'tool_genre' => 'eval_local',
@@ -101,7 +102,7 @@
             'is_new' => false,
             'is_open' => false,
             'ambassador_name' => 'Eval公式',
-            'start_at' => '2026-12-19 20:00',
+            'start_at' => $product_start_at,
             'content_tpl' => 'local', // ①地方 好走確率
             'price_type' => 'subfree',  // サブスク無料／それ以外はポイント（price-band・CTA と一致）
         ];
@@ -434,12 +435,6 @@
     $Smarty->assign('third_url', $third_url);
     $Smarty->assign('fourth_url', $fourth_url);
 
-    // member_type / is_login は SmartyClass が assign 済み
-    $user_point = 0;
-    if (!empty($Smarty->Member->uid)) {
-        $user_point = $Smarty->Member->premium_point + $Smarty->Member->gift_point;
-    }
-
     if (!isset($has_license)) {
         $has_license = false;
     }
@@ -463,7 +458,6 @@
         'local_race_bango' => $local_race_bango,
         'today_hit_count' => $hit_count,
         'mypage_active' => false,
-        'user_point' => $user_point,
         'local_can_view' => $local_can_view,
     ]);
 

@@ -38,7 +38,8 @@
             {/foreach}
         </div>
         {if $price_type == 'subfree'}
-            <a class="cta-sub" href="/settle/settle_subsc"><b>サブスク会員なら無料</b>で見放題 ›</a>
+            {*<a class="cta-sub" href="/settle/settle_subsc"><b>サブスク会員なら無料</b>で見放題 ›</a>*}
+            <p class="cta-sub"><b>サブスク会員なら無料</b>で見放題 ›</p>
         {/if}
         <p class="cta-note">保有ポイント {$user_point|number_format}pt</p>
     {/if}

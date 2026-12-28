@@ -47,7 +47,8 @@
           {/if}
         </div>
         {if $price_type == 'subfree'}
-            <p class="l-sub"><a href="/settle/settle_subsc"><b>サブスク会員なら無料</b>で見放題</a></p>
+            {*<p class="l-sub"><a href="/settle/settle_subsc"><b>サブスク会員なら無料</b>で見放題</a></p>*}
+            <p class="l-sub"><b>サブスク会員なら無料</b>で見放題</p>
         {/if}
         <p class="l-sub">保有ポイント {$user_point|number_format}pt</p>
     {/if}
