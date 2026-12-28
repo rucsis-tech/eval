@@ -38,7 +38,7 @@
     //exit();
 
     //該当日の開催情報（場所・レース数）
-    if ($ENV !== 'RELEASE' && !empty($local_race_datas)) {
+    if (!empty($local_race_datas)) {
 
         //開催場所コードリスト
         $place_name_list = array (

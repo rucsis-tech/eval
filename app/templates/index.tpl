@@ -3,6 +3,41 @@
 
 {block name="extra_css"}
     <link rel="stylesheet" href="/css/top/top.css?v=20261226a">
+    <style>
+      .goods {
+            background: var(--bg-card);
+            padding: 8px 12px 12px;
+            display: grid;
+            gap: 6px;
+        }
+        .goods a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--bg-sunken);
+            padding: 8px 12px;
+            text-decoration: none;
+        }
+        .goods .g-title {
+            flex: 1;
+            min-width: 0;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #fff;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .goods .g-title .new {
+            color: var(--sig);
+            font-size: 9px;
+            font-weight: 900;
+            margin-left: 4px;
+        }
+}
+</style>
 {/block}
 
 {block name="content"}
@@ -392,8 +427,13 @@
 
         <!-- ===== 本日の攻略情報（圧縮版／詳細・一覧は攻略ツールページへ） ===== -->
         <section>
-            <div class="sec-title"><h2>本日の攻略情報</h2><span class="en">TODAY'S PICKS</span><span class="right">一覧 ▶</span>
+            <div class="sec-title"><h2>本日の攻略情報</h2><span class="en">TODAY'S PICKS</span><span class="right">一覧 ▶</span></div>
             <div class="goods">
+                <a href="/tools/tools_top">
+                    <span class="g-title">🐎 地方競馬好走確率<span class="new">NEW</span></span>
+                    <span class="g-price">500pt</span>
+                </a>
+
                 {*
                 <a href="/tools/tools_detail">
                     <span class="g-title">🐎 本日の推奨馬リスト<span class="new">NEW</span></span>

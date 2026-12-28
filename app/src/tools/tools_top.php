@@ -74,7 +74,6 @@
 
     //tools_listを今後は取得予定（ひとまずダミー）
     $tools_list = [];
-    if ($ENV != "RELEASE") {
         $tools_list = array (
             array (
                 "tool_genre" => "eval_local",
@@ -126,7 +125,6 @@
                 }
             }
         }
-    }
 
     $Smarty->assign('tools_list', $tools_list);
     //var_dump( $tools_list);
