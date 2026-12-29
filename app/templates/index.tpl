@@ -430,7 +430,7 @@
             <div class="sec-title"><h2>本日の攻略情報</h2><span class="en">TODAY'S PICKS</span><span class="right">一覧 ▶</span></div>
             <div class="goods">
                 <a href="/tools/tools_top">
-                    <span class="g-title">🐎 地方競馬好走確率<span class="new">NEW</span></span>
+                    <span class="g-title">🐎 地方競馬好走確率{*<span class="new">NEW</span>*}</span>
                     <span class="g-price">500pt</span>
                 </a>
 
