@@ -6,11 +6,11 @@
     // --------------------------------------------------
     // 対象アイテム
     $id = $_REQUEST['id'] ?? 0;
-    $Topic = Info::where('type', Info::TYPE_TOPIC)
+    $Topic = Info::cast(Info::where('type', Info::TYPE_TOPIC)
         ->where('info.id', $id)
         ->leftJoin('image', 'image.id=image_id')
         ->select(['info.*', 'image.src AS image_path'])
-        ->first();
+        ->first());
     if (empty($Topic)) $Smarty->location('index');
 
 

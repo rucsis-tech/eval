@@ -117,15 +117,21 @@ class KeibaEx {
     static function getUmabashira($race_code) {
         $Race = Race::from('race_info')->where('race_code', $race_code)->first();
         $codes = self::extract($race_code);
-        $data = gzip_get_contents(self::api() . "uma/eval_umabashira.php?date={$codes['nen']}{$codes['tsuki']}{$codes['hi']}&jyo={$codes['keibajo']}&bango={$codes['race_bango']}");
-        $data = json_decode($data, true);
+        $url = self::api() . "uma/eval_umabashira.php?date={$codes['nen']}{$codes['tsuki']}{$codes['hi']}&jyo={$codes['keibajo']}&bango={$codes['race_bango']}";
+        try {
+            $res = gzip_get_contents($url);
+            $data = json_decode($res, true);
+            $race_result = $data['race'];
+            $race_code = $race_result['race_code'];
+            $uma_list = $data['uma'];
 
-        $race_result = $data['race'];
-        $race_code = $race_result['race_code'];
+        } catch (Exception $e) {
+            AppLog::except($e, ['url' => $url, 'res' => $res]);
+            return [];
+        }
 
         // 各馬情報保存
         $result = [];
-        $uma_list = $data['uma'];
         $exists = [];
         foreach ($uma_list as $uma) {
             $umaban = $uma['umaban'];

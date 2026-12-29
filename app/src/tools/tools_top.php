@@ -85,7 +85,7 @@
                 "need_point" => $need_point_local['ALL'],
                 "extra" => "point_only",
                 "extra_text" => "会員無料",
-                "is_new" => true,
+                "is_new" => false,
                 "is_open" => false,
             ),
             /*
@@ -107,7 +107,7 @@
 
         foreach ($tools_list as $key => $item) {
             if ($item["kaisai_code"] == $now_ymd) {
-                $tools_list[$key]["is_new"] = true;
+                $tools_list[$key]["is_new"] = false;
                 $tools_list[$key]["tool_title"] .= "（本日" . date("m/d", strtotime($item["kaisai_code"])) . "）";
             }else{
                 if (date("Ymd", strtotime($item["kaisai_code"])) == date("Ymd", strtotime($now_ymd) + 86400)) {

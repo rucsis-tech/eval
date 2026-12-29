@@ -228,7 +228,7 @@ class SessionClass extends DBClass {
         } else {
             // 新規作成 7桁
             $yn = date('yn');
-            $trq2 = substr($yn, 1, 1) . dechex(substr($yn, 2)) . substr(hash('sha256', random_bytes(10)), 0, 5);
+            $trq2 = substr($yn, 1, 1) . dechex(substr($yn, 2)) . substr(hash('sha256', random_bytes(10)), 0, 8);
         }
 
         if (empty($_COOKIE['trq2'])) setcookie('trq2', $trq2, time() + 86400 * 30, '/');

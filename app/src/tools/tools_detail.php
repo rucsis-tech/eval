@@ -341,13 +341,13 @@
         }
 
         //無料で公開する場合は、ここで強制的に true にする
-        // $has_license = true;
+        $has_license = true;
         $Smarty->assign('has_license', $has_license);
 
         // サイド CTA：開催場ごとの購入済み（place_list の idx と対応）
         $place_license_list = [];
         foreach ($place_list as $idx => $pl) {
-            $place_licensed = false;
+            $place_licensed = true; //本来のデフォルトは「false」但し開催日を過ぎていたら強制的に全場所のライセンスも解除（現時点ではその判別がないので一律解除）
             if (!empty($Smarty->Member->uid)) {
                 $place_license_rows = ToolLocal::defaultRaceQuery($tool_id, $pl['place_code'], $Smarty->Member->uid)->all();
                 foreach ($place_license_rows as $row) {
