@@ -124,7 +124,7 @@ class Info extends Model {
     }
 
     private function storeTopics($post): void {
-        $this->image_id = trim($post['category']);
+        if (isset($post['image_id'])) $this->image_id = trim($post['image_id']);
         $this->category = trim($post['category']);
         $this->work([
             'content' => trim($post['content']),
